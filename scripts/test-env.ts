@@ -9,3 +9,7 @@ if (!url || !new URL(url).pathname.endsWith('_test')) {
   throw new Error('Set TEST_DATABASE_URL in .env.local to a database whose name ends in _test.');
 }
 process.env.DATABASE_URL = url;
+
+// The same goes for files.
+process.env.FILES = 'local';
+process.env.FILES_FOLDER = '.data/test-files';
