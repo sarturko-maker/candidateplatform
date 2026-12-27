@@ -6,7 +6,7 @@ Chunk 1, Foundations, is finished. Chunk 2, "The editor, proven", comes next.
 
 ## 2. What works
 
-- `npm run dev`, then http://localhost:3000 in Chrome: the home page, with one button, "How it works".
+- `npm run dev`, then http://localhost:3000 in Chrome: the home page. Its one button, "How it works", opens a page with four steps.
 - `npm run reset` wipes the local database and puts in two made-up companies: Larkfield Legal (Priya Example) and Tamsin & Vale (Owen Example). No page shows them yet, because sign-in comes in chunk 3.
 - `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes.
 
