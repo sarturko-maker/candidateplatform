@@ -77,7 +77,9 @@ test('the AI edit shows as a redline and is still there after a save and a reloa
 });
 
 test('the original can be rebuilt after all kinds of editing', async ({ page }) => {
-  test.setTimeout(180_000); // To tell whether WebKit is slow here or stuck.
+  // WebKit on GitHub's computers needs most of a minute. It falls behind while the
+  // test types, and a save waits for it to catch up.
+  test.setTimeout(180_000);
   await open(page);
   await select(page, 'one year');
   await page.keyboard.type('three years');
