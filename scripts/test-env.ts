@@ -13,3 +13,8 @@ process.env.DATABASE_URL = url;
 // The same goes for files.
 process.env.FILES = 'local';
 process.env.FILES_FOLDER = '.data/test-files';
+
+// Never the real AI, which costs money and gives a different answer each time.
+// The key is emptied and not deleted, or Next.js would read it from .env.local again.
+process.env.AI = 'prepared';
+process.env.AI_KEY = '';

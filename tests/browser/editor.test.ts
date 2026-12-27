@@ -22,9 +22,9 @@ async function putInEdit(page: Page) {
   await button(page, 'Put in the AI edit').click();
   await expect(status(page)).toHaveText('The AI edit is in clause 5, and saved.');
 }
-async function save(page: Page) {
+async function save(page: Page, timeout?: number) {
   await button(page, 'Save').click();
-  await expect(status(page)).toHaveText('Saved.');
+  await expect(status(page)).toHaveText('Saved.', { timeout });
 }
 // What the server holds.
 async function saved(page: Page) {
@@ -77,6 +77,9 @@ test('the AI edit shows as a redline and is still there after a save and a reloa
 });
 
 test('the original can be rebuilt after all kinds of editing', async ({ page }) => {
+  // WebKit on GitHub's computers needs most of a minute. It falls behind while the
+  // test types, and a save waits for it to catch up.
+  test.setTimeout(180_000);
   await open(page);
   await select(page, 'one year');
   await page.keyboard.type('three years');
@@ -97,7 +100,7 @@ test('the original can be rebuilt after all kinds of editing', async ({ page }) 
   // Type over words that run from one clause into the next.
   await select(page, 'keep the other’s', 'The law of England');
   await page.keyboard.type('new words');
-  await save(page);
+  await save(page, 90_000);
 
   const file = await saved(page);
   const now = (await currentParagraphs(file)).join('\n');
@@ -162,11 +165,13 @@ test('a made-up address or a file that isn’t from Word is refused', async ({ p
 
 test('the editor pages have no serious accessibility fault', async ({ page }) => {
   const faults = async () => (await new AxeBuilder({ page }).analyze()).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`);
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html}`));
   await page.goto('/editor');
   expect(await faults()).toEqual([]);
   await button(page, 'Write a contract').click();
   await ready(page);
   await putInEdit(page);
+  // The buttons fade back from grey, and halfway there they are too pale to pass.
+  for (const name of ['Put in the AI edit', 'Save']) await expect(button(page, name)).toHaveCSS('opacity', '1');
   expect(await faults()).toEqual([]);
 });

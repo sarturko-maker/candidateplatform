@@ -13,6 +13,11 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # A throwaway database that exists only for this run. Not a secret.
+  TEST_DATABASE_URL: postgres://site:site@localhost:5432/site_test
+  NEXT_TELEMETRY_DISABLED: '1'
+
 jobs:
   check:
     name: check
@@ -31,10 +36,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      # A throwaway database that exists only for this run. Not a secret.
-      TEST_DATABASE_URL: postgres://site:site@localhost:5432/site_test
-      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,6 +49,35 @@ jobs:
         if: failure()
         with:
           name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The browser tests again, in Firefox and in the engine behind Safari. The
+  # laptop has only Chromium, so this runs on GitHub alone.
+  other-browsers:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # One browser failing must not hide how the other did.
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report
           if-no-files-found: ignore
           retention-days: 7
