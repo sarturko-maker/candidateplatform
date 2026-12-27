@@ -22,9 +22,9 @@ async function putInEdit(page: Page) {
   await button(page, 'Put in the AI edit').click();
   await expect(status(page)).toHaveText('The AI edit is in clause 5, and saved.');
 }
-async function save(page: Page) {
+async function save(page: Page, timeout?: number) {
   await button(page, 'Save').click();
-  await expect(status(page)).toHaveText('Saved.');
+  await expect(status(page)).toHaveText('Saved.', { timeout });
 }
 // What the server holds.
 async function saved(page: Page) {
@@ -77,6 +77,7 @@ test('the AI edit shows as a redline and is still there after a save and a reloa
 });
 
 test('the original can be rebuilt after all kinds of editing', async ({ page }) => {
+  test.setTimeout(180_000); // To tell whether WebKit is slow here or stuck.
   await open(page);
   await select(page, 'one year');
   await page.keyboard.type('three years');
@@ -97,7 +98,7 @@ test('the original can be rebuilt after all kinds of editing', async ({ page }) 
   // Type over words that run from one clause into the next.
   await select(page, 'keep the other’s', 'The law of England');
   await page.keyboard.type('new words');
-  await save(page);
+  await save(page, 90_000);
 
   const file = await saved(page);
   const now = (await currentParagraphs(file)).join('\n');
