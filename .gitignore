@@ -1,0 +1,19 @@
+# Private: how tests are designed and marked
+SPEC.md
+BUILD-NOTES.md
+.fuse_hidden*
+*.zip
+
+# Keys and settings
+.env
+.env.*
+!.env.example
+
+# Local data and build output
+node_modules
+.next
+.data
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
