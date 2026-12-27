@@ -19,6 +19,8 @@ test('the button can be reached by keyboard and shows an outline', async ({ page
   const shadow = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
   const before = await shadow();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
   await expect.poll(shadow).not.toBe(before);
 });

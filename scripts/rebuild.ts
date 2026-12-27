@@ -13,7 +13,7 @@ export async function rebuild({ sampleData }: { sampleData: boolean }) {
   const numbered = readdirSync(folder).filter((name) => /^\d{3}-.+\.sql$/.test(name)).sort();
   const files = ['local-only.sql', ...numbered, ...(sampleData ? ['sample-data.sql'] : [])];
   await asSystem(async (db) => {
-    await db.query('drop schema if exists app, auth cascade');
+    await db.query('drop schema if exists app, auth, local cascade');
     for (const name of files) await db.query(read(name));
   });
 }

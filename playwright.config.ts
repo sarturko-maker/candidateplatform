@@ -11,6 +11,7 @@ const browser = (process.env.BROWSER_ENGINE || 'chromium') as keyof typeof looks
 
 export default defineConfig({
   testDir: 'tests/browser',
+  globalSetup: './tests/browser/setup.ts', // The checks' own database, never the owner's.
   forbidOnly: !!process.env.CI,
   fullyParallel: true, // Each test makes its own data.
   retries: 0, // A test that fails now and then gets fixed, never rerun.

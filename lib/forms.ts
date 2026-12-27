@@ -1,0 +1,25 @@
+// Reading what someone typed into a form, or put in an address. Never trust either.
+export const field = (form: FormData, name: string) => {
+  const value = form.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+};
+export const isId = (text: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(text);
+// Plain letters only, so that no address can pass for another that looks like it.
+export const isEmail = (text: string) => text.length <= 254 && /^[\x21-\x7e]+$/.test(text) && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]+$/.test(text);
+export const isName = (text: string) => text.length > 0 && text.length <= 200;
+
+// A real day, written like 2027-01-31, which is what a date box gives.
+export function isDay(text: string) {
+  const day = /^20\d\d-\d\d-\d\d$/.test(text) ? new Date(`${text}T00:00:00Z`) : null;
+  return !!day && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+}
+// "250" or "£1,250.50" in pence, or null if it isn't an amount of money.
+export function pence(text: string) {
+  const plain = text.replace(/^£/, '').replaceAll(',', '');
+  return /^\d{1,7}(\.\d\d)?$/.test(plain) ? Math.round(Number(plain) * 100) : null;
+}
+
+export const showDay = (day: string) => new Date(`${day}T00:00:00Z`)
+  .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const showMoney = (amount: number) => (amount / 100)
+  .toLocaleString('en-GB', { style: 'currency', currency: 'GBP', trailingZeroDisplay: 'stripIfInteger' });

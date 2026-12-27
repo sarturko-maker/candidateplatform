@@ -26,3 +26,20 @@ Choices that the spec and build notes left open.
 8. **Compression.** The site no longer compresses what it sends. On the laptop it slowed the editor by over a second, and Vercel does it anyway.
 9. **Licences.** The editor's licence files, and those of the fonts and other parts inside it, are at `/licences/betteroffice/` on the site.
 10. **Failed tests** leave a picture rather than a full recording, which made the tests several times slower.
+
+## Chunk 3
+
+1. **Sign-in links** work once, for one hour. A sign-in lasts a week on that browser, or until the person signs out.
+2. **What strangers learn.** The sign-in page says the same thing whether or not an address has an account.
+3. **One address, one account.** Nobody can be on two companies' teams, or on a team and a candidate, with the same email address. A company that tries to add an address already in use is told only that we can't add it.
+4. **Teams.** Everyone on a team can do the same things. They can add and remove colleagues but not remove themselves. The admin can add or remove anyone on a team.
+5. **No email to new team members.** The page asks the company to tell them. Signing in needs nothing more.
+6. **Who adds companies.** Only the admin, with a billing contact and the first person on the team.
+7. **Orders** are typed in by the admin: date, number of roles, amount, reference, and whether it is paid. They don't stop a company from adding more roles than it ordered, but the admin sees both numbers.
+8. **Roles.** A role needs a job title, a test and a closing date of today or later. Results are deleted 12 months after closing unless the company picks an earlier date.
+9. **Choosing a test.** A company sees a test's title and nothing else about it.
+10. **While marking.** The database's own rules keep back whatever a marker shouldn't see yet, so a mistake on a page can't show it.
+11. **Files.** A link to a file also checks who is opening it, so it is no use to another company.
+12. **The wrong page.** Someone who opens a page that isn't theirs is told that we can't find it.
+13. **A new setting, `SITE_URL`,** holds the site's own address for links in emails.
+14. **Browsers.** Firefox and Safari's engine must pass before anything is merged. The longest editor test may take three minutes, because Safari's engine is slow on GitHub's computers.

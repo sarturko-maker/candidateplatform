@@ -1,0 +1,248 @@
+// Every kind of person, and someone signed out, against every table.
+import { beforeAll, expect, test } from 'vitest';
+import { asPerson, asSystem } from '@/lib/db';
+import { newPerson, newVersion, newWorld, states, type Company, type Someone, type State } from '../world';
+
+type World = Awaited<ReturnType<typeof newWorld>>;
+type Db = Parameters<Parameters<typeof asSystem>[0]>[0];
+let world: World;
+let names: Map<string, string>; // What to call each row, so that a failure can be read.
+beforeAll(async () => {
+  world = await newWorld();
+  names = new Map([[world.admin.id, 'admin']]);
+  for (const side of ['a', 'b'] as const) {
+    const c = world[side];
+    c.team.forEach((p, i) => names.set(p.id, `${side} team ${i}`));
+    for (const id of [c.id, c.versionId, c.trapId, c.roleId, c.orderId, c.scoreId]) names.set(id, side);
+    for (const s of states) {
+      names.set(c.candidates[s].id, `${side} ${s}`);
+      for (const id of [c.candidates[s].attemptId, c.marks[s]]) names.set(id, `${side} ${s}`);
+      names.set(`work ${c.workLog[s]}`, `${side} ${s}`);
+    }
+  }
+});
+
+const refused = 'refused';
+const tables = ['ai_score', 'answer', 'attempt', 'company', 'customer_order', 'log', 'mark', 'person', 'role',
+  'sign_in_link', 'test_version', 'trap', 'work_log'] as const;
+type Seen = Record<(typeof tables)[number], string[] | typeof refused>;
+
+const nothing: Seen = {
+  ai_score: refused, customer_order: refused, log: refused, sign_in_link: refused,
+  answer: [], attempt: [], company: [], mark: [], person: [], role: [], test_version: [], trap: [], work_log: [],
+};
+const key = (table: string) => (table === 'answer' ? 'attempt_id' : 'id');
+
+// What each table gives, leaving out rows that belong to other tests.
+async function seen(read: <T>(work: (db: Db) => Promise<T>) => Promise<T>): Promise<Seen> {
+  const result = {} as Seen;
+  for (const table of tables) {
+    try {
+      const { rows } = await read((db) => db.query(`select ${key(table)} as id from app.${table}`));
+      result[table] = rows.map(({ id }) => names.get(table === 'work_log' ? `work ${id}` : id) ?? '')
+        .filter(Boolean).sort();
+    } catch (e) {
+      expect((e as Error).message).toMatch(/permission denied/);
+      result[table] = refused;
+    }
+  }
+  return result;
+}
+const seenBy = (person: Someone) => seen((work) => asPerson(person.signInId, work));
+const of = (side: string, list: readonly State[]) => list.map((s) => `${side} ${s}`).sort();
+
+test('this file covers every table, and each has its access rules switched on', async () => {
+  const { rows } = await asSystem((db) => db.query(
+    `select relname as name, relrowsecurity as rules from pg_class
+     where relnamespace = 'app'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f') order by relname`));
+  expect(rows).toEqual(tables.map((name) => ({ name, rules: true })));
+});
+
+test.each(['a', 'b'] as const)('company %s sees its own records and nobody else’s', async (side) => {
+  const notDeleted = states.filter((s) => s !== 'deleted');
+  const everyone: Seen = {
+    ...nothing,
+    company: [side],
+    role: [side],
+    person: [...of(side, notDeleted), `${side} team 0`, `${side} team 1`].sort(),
+    attempt: of(side, notDeleted),
+    // Titles only. "a" is live, so both may choose it. "b" is retired, so only its own company sees it.
+    test_version: side === 'a' ? ['a'] : ['a', 'b'],
+    trap: [side],
+    answer: of(side, ['done', 'marked']),
+    work_log: of(side, ['marked']),
+    mark: of(side, ['marked']),
+  };
+  // The person who is marking sees their own marks before they finish. A colleague doesn't.
+  expect(await seenBy(world[side].team[0])).toEqual({ ...everyone, mark: of(side, notDeleted) });
+  expect(await seenBy(world[side].team[1])).toEqual(everyone);
+});
+
+test.each(states)('a candidate at "%s" sees only their own name and status', async (state) => {
+  expect(await seenBy(world.a.candidates[state])).toEqual({
+    ...nothing, person: [`a ${state}`], attempt: state === 'deleted' ? [] : [`a ${state}`],
+  });
+});
+
+test('the admin has no special access here, because the admin’s tools go another way', async () => {
+  expect(await seenBy(world.admin)).toEqual({ ...nothing, person: ['admin'] });
+});
+
+test('someone with no account, or signed out, sees nothing', async () => {
+  expect(await seenBy(world.stranger)).toEqual(nothing);
+  expect(await seen((work) => asSystem(async (db) => {
+    await db.query('set local role authenticated');
+    return work(db);
+  }))).toEqual(nothing);
+  expect(() => asPerson('', async () => null)).toThrow('Not signed in');
+});
+
+test('knowing the exact id of another company’s record doesn’t help', async () => {
+  for (const [me, them] of [[world.a, world.b], [world.b, world.a]]) {
+    const ids: Partial<Record<keyof Seen, string>> = {
+      company: them.id, role: them.roleId, trap: them.trapId, person: them.team[0].id,
+      attempt: them.candidates.marked.attemptId, answer: them.candidates.marked.attemptId,
+      mark: them.marks.marked, work_log: them.workLog.marked,
+    };
+    for (const [table, id] of Object.entries(ids)) {
+      const { rows } = await asPerson(me.team[0].signInId, (db) =>
+        db.query(`select 1 from app.${table} where ${key(table)} = $1`, [id]));
+      expect(rows, table).toEqual([]);
+    }
+  }
+});
+
+test('of someone invited by two companies, each sees only its own side', async () => {
+  const both = await asSystem(async (db) => {
+    const person = await newPerson(db, 'candidate');
+    const ids: string[] = [];
+    for (const c of [world.a, world.b]) {
+      const { rows: [{ id }] } = await db.query(`insert into app.attempt (role_id, person_id, test_version_id, number, state)
+        values ($1, $2, $3, 2001, 'marked') returning id`, [c.roleId, person.id, c.versionId]);
+      await db.query('insert into app.answer (attempt_id) values ($1)', [id]);
+      ids.push(id);
+    }
+    return { ...person, ids };
+  });
+  const attempts = (who: Someone, table: string, column: string) => asPerson(who.signInId, async (db) =>
+    (await db.query(`select ${column} as id from app.${table} where ${column} = any ($1)`, [both.ids])).rows.map((r) => r.id));
+  for (const [i, c] of [world.a, world.b].entries()) {
+    expect(await attempts(c.team[0], 'attempt', 'id')).toEqual([both.ids[i]]);
+    expect(await attempts(c.team[0], 'answer', 'attempt_id')).toEqual([both.ids[i]]);
+  }
+  expect((await attempts(both, 'attempt', 'id')).sort()).toEqual([...both.ids].sort());
+  await asSystem((db) => db.query('delete from app.person where id = $1', [both.id]));
+});
+
+test.each(['sign_in_id', 'created_at'])('nobody signed in can read a person’s %s', async (column) => {
+  await expect(asPerson(world.a.team[0].signInId, (db) => db.query(`select ${column} from app.person`)))
+    .rejects.toThrow(/permission denied/);
+});
+
+test('a company gets the traps only once an answer is in', async () => {
+  for (const state of states) {
+    const { signInId } = await asSystem(async (db) => {
+      const company = (await db.query(`insert into app.company (name) values ('One candidate') returning id`)).rows[0].id;
+      const role = (await db.query(`insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
+        values ($1, 'Job', $2, current_date, current_date + 1) returning id`, [company, world.a.versionId])).rows[0].id;
+      const candidate = await newPerson(db, 'candidate');
+      await db.query(`insert into app.attempt (role_id, person_id, test_version_id, number, state)
+        values ($1, $2, $3, 1001, $4)`, [role, candidate.id, world.a.versionId, state]);
+      return newPerson(db, 'company', company);
+    });
+    const { rows } = await asPerson(signInId, (db) => db.query('select id from app.trap'));
+    expect(rows.length, state).toBe(state === 'done' || state === 'marked' ? 1 : 0);
+  }
+});
+
+test.each(['email', 'files', 'contract', 'twist', 'model_answer', '*'])(
+  'nobody signed in can read a test’s %s', async (column) => {
+    for (const person of [world.a.team[0], world.a.candidates.running, world.admin]) {
+      await expect(asPerson(person.signInId, (db) => db.query(`select ${column} from app.test_version`)))
+        .rejects.toThrow(/permission denied/);
+    }
+  });
+
+test('nobody signed in can reach what the laptop keeps for itself', async () => {
+  for (const table of ['local.session', 'local.outbox']) {
+    await expect(asPerson(world.a.team[0].signInId, (db) => db.query(`select * from ${table}`)))
+      .rejects.toThrow(/permission denied/);
+  }
+});
+
+test('these are the only changes that anyone signed in may make', async () => {
+  const { rows } = await asSystem((db) => db.query(
+    `select lower(privilege_type) || ' ' || table_name as change, string_agg(column_name, ', ' order by column_name) as columns
+     from information_schema.column_privileges
+     where table_schema in ('app', 'local') and grantee in ('authenticated', 'PUBLIC') and privilege_type <> 'SELECT'
+     group by 1
+     union all
+     select lower(privilege_type) || ' ' || table_name, 'whole row' from information_schema.table_privileges
+     where table_schema in ('app', 'local') and grantee in ('authenticated', 'PUBLIC') and privilege_type <> 'SELECT'
+     order by 1`));
+  expect(rows).toEqual([
+    { change: 'delete person', columns: 'whole row' },
+    { change: 'insert person', columns: 'company_id, email, kind, name' },
+    { change: 'insert role', columns: 'closes_on, company_id, delete_on, job_title, test_version_id' },
+  ]);
+});
+
+const addPerson = (me: Someone, kind: string, companyId: string | null) => asPerson(me.signInId, (db) =>
+  db.query(`insert into app.person (kind, company_id, name, email) values ($1, $2, 'New Example', $3)`,
+    [kind, companyId, `${crypto.randomUUID()}@people.example`]));
+
+test('a company can add people to its own team and nowhere else', async () => {
+  const [me] = world.a.team;
+  const mine = await asSystem((db) => db.query(`insert into app.company (name) values ('Mine') returning id`));
+  const owner = await asSystem((db) => newPerson(db, 'company', mine.rows[0].id));
+  await addPerson(owner, 'company', mine.rows[0].id);
+  for (const [kind, companyId] of [['company', world.b.id], ['admin', null], ['candidate', null]] as const) {
+    await expect(addPerson(me, kind, companyId), kind).rejects.toThrow(/row-level security/);
+  }
+  for (const other of [world.a.candidates.done, world.admin, world.stranger]) {
+    await expect(addPerson(other, 'company', world.a.id)).rejects.toThrow(/row-level security/);
+    await expect(addPerson(other, 'admin', null)).rejects.toThrow(/row-level security/);
+  }
+});
+
+test('a company can remove a colleague, but not itself, a candidate or anyone else', async () => {
+  const { me, colleague } = await asSystem(async (db) => {
+    const { rows: [company] } = await db.query(`insert into app.company (name) values ('Small team') returning id`);
+    return { me: await newPerson(db, 'company', company.id), colleague: await newPerson(db, 'company', company.id) };
+  });
+  const remove = async (by: Someone, id: string) =>
+    (await asPerson(by.signInId, (db) => db.query('delete from app.person where id = $1', [id]))).rowCount;
+  expect(await remove(me, me.id)).toBe(0);
+  expect(await remove(me, colleague.id)).toBe(1);
+  const [a] = world.a.team;
+  for (const id of [world.b.team[0].id, world.a.candidates.done.id, world.b.candidates.done.id, world.admin.id]) {
+    expect(await remove(a, id)).toBe(0);
+  }
+  for (const other of [world.a.candidates.done, world.admin, world.stranger]) {
+    expect(await remove(other, a.id)).toBe(0);
+    if (other.id) expect(await remove(other, other.id)).toBe(0);
+  }
+});
+
+const addRole = (me: Someone, company: Company, versionId: string) => asPerson(me.signInId, (db) =>
+  db.query(`insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
+    values ($1, 'New job', $2, current_date, current_date + 1)`, [company.id, versionId]));
+
+test('a company can add a role of its own, with a live test', async () => {
+  const [live, draft] = await asSystem(async (db) => [await newVersion(db, 'live'), await newVersion(db, 'draft')]);
+  const other = (await newWorld()).a;
+  await addRole(other.team[0], other, live);
+  for (const [me, company, version] of [
+    [world.a.team[0], world.b, live], [world.a.team[0], world.a, draft], [world.b.team[0], world.b, world.b.versionId],
+    [world.a.candidates.done, world.a, live], [world.admin, world.a, live], [world.stranger, world.a, live],
+  ] as const) await expect(addRole(me, company, version)).rejects.toThrow(/row-level security/);
+});
+
+test('results are never kept for more than 12 months after a role closes', async () => {
+  const add = (days: string) => asSystem((db) => db.query(
+    `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
+     values ($1, 'Long job', $2, '2027-03-31', $3)`, [world.a.id, world.a.versionId, days]));
+  await expect(add('2028-04-01')).rejects.toThrow(/check constraint/);
+  await expect(add('2027-03-31')).rejects.toThrow(/check constraint/);
+  await add('2028-03-31');
+});

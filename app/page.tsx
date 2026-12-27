@@ -5,7 +5,10 @@ import { siteName } from '@/lib/site';
 export default function Home() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="font-medium">{siteName}</p>
+      <div className="flex items-baseline justify-between">
+        <p className="font-medium">{siteName}</p>
+        <Link href="/sign-in" className="text-primary underline underline-offset-4">Sign in</Link>
+      </div>
       <h1 className="mt-10 text-4xl font-semibold tracking-tight">
         See how a contracts lawyer works before the interview
       </h1>

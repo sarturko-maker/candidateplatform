@@ -63,6 +63,19 @@ jobs:
       fail-fast: false # One browser failing must not hide how the other did.
       matrix:
         browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: site
+          POSTGRES_PASSWORD: site
+          POSTGRES_DB: site_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U site"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

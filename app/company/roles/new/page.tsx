@@ -1,0 +1,49 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { ActionForm, type Outcome } from '@/components/action-form';
+import { FormField } from '@/components/form-field';
+import { SignedInPage } from '@/components/signed-in-page';
+import { Label } from '@/components/ui/label';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { addRole, testsToChoose } from '@/lib/company';
+import { field, isDay, isId, isName } from '@/lib/forms';
+import { signedIn } from '@/lib/people';
+import { siteName } from '@/lib/site';
+
+export const metadata: Metadata = { title: `Add a role – ${siteName}` };
+
+async function add(_: Outcome, form: FormData): Promise<Outcome> {
+  'use server';
+  const me = await signedIn('company');
+  const [jobTitle, testId, closesOn, deleteOn] = ['jobTitle', 'test', 'closesOn', 'deleteOn'].map((n) => field(form, n));
+  if (!isName(jobTitle)) return { problem: 'Give the job a title of up to 200 characters.' };
+  if (!isId(testId)) return { problem: 'Choose a test.' };
+  if (!isDay(closesOn)) return { problem: 'Give a closing date.' };
+  if (deleteOn && !isDay(deleteOn)) return { problem: 'That deletion date isn’t a real date.' };
+  const added = await addRole(me, { jobTitle, testId, closesOn, deleteOn });
+  if ('problem' in added) return added;
+  redirect(`/company/roles/${added.id}`);
+}
+
+export default async function NewRole() {
+  const me = await signedIn('company');
+  const tests = await testsToChoose(me);
+  return (
+    <SignedInPage me={me} title="Add a role">
+      {tests.length ? (
+        <ActionForm action={add} button="Add role">
+          <FormField name="jobTitle" label="Job title" maxLength={200} required />
+          <div className="grid gap-2">
+            <Label htmlFor="test">Test</Label>
+            <NativeSelect id="test" name="test" className="w-full" required>
+              {tests.map(({ id, title }) => <NativeSelectOption key={id} value={id}>{title}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+          <FormField name="closesOn" label="Closing date" type="date" required />
+          <FormField name="deleteOn" label="Delete results on (optional)" type="date"
+            hint="If you leave this empty, we delete them 12 months after the closing date. You can choose an earlier date, but not a later one." />
+        </ActionForm>
+      ) : <p className="mt-4">There is no test to choose yet.</p>}
+    </SignedInPage>
+  );
+}

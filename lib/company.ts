@@ -1,0 +1,62 @@
+// What a company's people do: their team and their roles. Everything here runs
+// with the database's access rules, so one company can't reach another's.
+import { asPerson } from './db.ts';
+import type { Person } from './sign-in.ts';
+
+export type Teammate = { id: string; name: string; email: string };
+export type Role = { id: string; jobTitle: string; test: string; closesOn: string; deleteOn: string };
+
+export const team = (me: Person): Promise<Teammate[]> => asPerson(me.signInId, async (db) =>
+  (await db.query(
+    'select id, name, email from app.person where company_id = $1 order by name, email', [me.companyId])).rows);
+
+// False if the address can't be used, because somebody already signs in with it.
+export async function addTeammate(me: Person, { name, email }: { name: string; email: string }) {
+  try {
+    await asPerson(me.signInId, (db) => db.query(
+      `insert into app.person (kind, company_id, name, email) values ('company', $1, $2, $3)`,
+      [me.companyId, name, email]));
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return false;
+    throw e;
+  }
+}
+
+// They are signed out at once. Nobody can remove themselves.
+export const removeTeammate = (me: Person, id: string) => asPerson(me.signInId, async (db) =>
+  (await db.query('delete from app.person where id = $1', [id])).rowCount === 1);
+
+const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test,
+  r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn"
+  from app.role r join app.test_version v on v.id = r.test_version_id`;
+
+export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, async (db) =>
+  (await db.query(`select ${roleColumns} order by r.closes_on desc, r.created_at desc`)).rows);
+
+export const role = (me: Person, id: string): Promise<Role | undefined> => asPerson(me.signInId, async (db) =>
+  (await db.query(`select ${roleColumns} where r.id = $1`, [id])).rows[0]);
+
+export const testsToChoose = (me: Person): Promise<{ id: string; title: string }[]> =>
+  asPerson(me.signInId, async (db) =>
+    (await db.query(`select id, title from app.test_version where state = 'live' order by title`)).rows);
+
+type NewRole = { jobTitle: string; testId: string; closesOn: string; deleteOn: string };
+
+// With no deletion date, results are kept for 12 months after the role closes.
+export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: NewRole) =>
+  asPerson(me.signInId, async (db): Promise<{ id: string } | { problem: string }> => {
+    const { rows: [day] } = await db.query(
+      `select $1::date >= (now() at time zone 'Europe/London')::date as "closesLater",
+              ($1::date + interval '12 months')::date::text as latest`, [closesOn]);
+    if (!day.closesLater) return { problem: 'The closing date has already passed.' };
+    const last = deleteOn || day.latest;
+    if (last <= closesOn) return { problem: 'Results have to be deleted after the closing date, not before.' };
+    if (last > day.latest) return { problem: 'Results can be kept for up to 12 months after the closing date.' };
+    const live = await db.query(`select from app.test_version where id = $1 and state = 'live'`, [testId]);
+    if (!live.rowCount) return { problem: 'That test is no longer available. Choose another.' };
+    const { rows: [added] } = await db.query(
+      `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
+       values ($1, $2, $3, $4, $5) returning id`, [me.companyId, jobTitle, testId, closesOn, last]);
+    return added;
+  });

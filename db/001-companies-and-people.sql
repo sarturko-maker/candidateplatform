@@ -40,4 +40,7 @@ create policy person_self_and_team on app.person for select to authenticated
 
 grant usage on schema app to authenticated;
 grant execute on function app.my_company() to authenticated;
-grant select on app.company, app.person to authenticated;
+grant select on app.company to authenticated;
+-- Not when they joined or signed in, which could show that a candidate already
+-- used the site for somebody else.
+grant select (id, kind, company_id, name, email) on app.person to authenticated;

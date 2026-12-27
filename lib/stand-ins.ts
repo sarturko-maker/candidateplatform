@@ -4,8 +4,9 @@ type Settings = Record<string, string | undefined>;
 
 export function refuseStandIns(settings: Settings) {
   if (!settings.VERCEL) return;
-  const local = Object.entries({ FILES: 'supabase' })
+  const wrong = Object.entries({ FILES: 'supabase', SIGN_IN: 'supabase', MAIL: 'resend' })
     .filter(([name, live]) => settings[name] !== live)
     .map(([name, live]) => `${name} must be "${live}"`);
-  if (local.length) throw new Error(`Refusing to start on Vercel: ${local.join(', ')}.`);
+  if (!settings.SITE_URL?.startsWith('https://')) wrong.push('SITE_URL must be the site’s own https address');
+  if (wrong.length) throw new Error(`Refusing to start on Vercel: ${wrong.join(', ')}.`);
 }
