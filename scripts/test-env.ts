@@ -1,0 +1,11 @@
+// Points everything at the checks' own database, so that they never wipe what
+// the owner is trying out. Import this before anything that uses lib/db.ts.
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env.local')) process.loadEnvFile('.env.local');
+
+const url = process.env.TEST_DATABASE_URL;
+if (!url || !new URL(url).pathname.endsWith('_test')) {
+  throw new Error('Set TEST_DATABASE_URL in .env.local to a database whose name ends in _test.');
+}
+process.env.DATABASE_URL = url;
