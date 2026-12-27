@@ -165,11 +165,13 @@ test('a made-up address or a file that isn’t from Word is refused', async ({ p
 
 test('the editor pages have no serious accessibility fault', async ({ page }) => {
   const faults = async () => (await new AxeBuilder({ page }).analyze()).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`);
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html}`));
   await page.goto('/editor');
   expect(await faults()).toEqual([]);
   await button(page, 'Write a contract').click();
   await ready(page);
   await putInEdit(page);
+  // The buttons fade back from grey, and halfway there they are too pale to pass.
+  for (const name of ['Put in the AI edit', 'Save']) await expect(button(page, name)).toHaveCSS('opacity', '1');
   expect(await faults()).toEqual([]);
 });
