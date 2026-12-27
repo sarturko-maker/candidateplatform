@@ -1,0 +1,6 @@
+/* A candidate may throw a change out, but not accept one: accepting makes it
+   look like part of the original contract. */
+.contract-editor .docx-review-accept,
+.contract-editor .docx-review-accept-all {
+  display: none;
+}
