@@ -14,7 +14,7 @@ Chunk 2, "The editor, proven", is finished. Chunk 3, "People and permissions", c
   - press "Save", then reload the page and find everything still there
   - press "Download last save" to get the Word file
 - `npm run reset` wipes the local database and puts in two made-up companies: Larkfield Legal (Priya Example) and Tamsin & Vale (Owen Example). No page shows them yet, because sign-in comes in chunk 3.
-- `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes.
+- `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes. GitHub also runs the browser tests in Firefox and in WebKit, the engine behind Safari.
 
 ## 3. How it fits together
 
@@ -29,7 +29,7 @@ Chunk 2, "The editor, proven", is finished. Chunk 3, "People and permissions", c
 - `app/editor/`, `lib/trial.ts` and `lib/sample-contract.ts`: the page for trying the editor. It has no sign-in. Chunk 5 replaces it.
 - `scripts/rebuild.ts` wipes and rebuilds a database. It refuses any that isn't on this computer. `npm run reset` and the database tests both use it.
 - `scripts/boundaries.ts`: the list of connector files and the packages each may import. Any file may read from disk with the few functions it lists. Only `lib/files.ts` may write.
-- `scripts/test-env.ts` points the tests at `TEST_DATABASE_URL` and `.data/test-files`, so they never touch the owner's data.
+- `scripts/test-env.ts` points the tests at `TEST_DATABASE_URL` and `.data/test-files`, so they never touch the owner's data. It also switches the real AI off and empties `AI_KEY`, so they never use the owner's key.
 - `lib/site.ts` holds the site's name. `app/globals.css` holds every colour.
 - Tests: `tests/unit`, `tests/database` and `tests/browser`. The browser tests build the site and run it on port 3100, so `npm run dev` can stay open.
 
@@ -40,7 +40,8 @@ Chunk 2, "The editor, proven", is finished. Chunk 3, "People and permissions", c
 - A person's rule on `app.person` can't look inside `app.person` directly, or Postgres goes round in circles. Use a function like `app.my_company()`.
 - A role belongs to the whole Postgres server, not to one database. That is why `db/local-only.sql` checks before creating it.
 - shadcn/ui now builds on Base UI, not Radix, so older examples may not fit. For a link that looks like a button, use `cn(buttonVariants(...))` on an `<a>`. Without `cn`, the outline style loses its border.
-- The build fetches the Geist font from Google, so `npm run check` needs the internet. Visitors' browsers never contact Google.
+- The Geist font comes from the `geist` package, so neither the build nor a visitor's browser contacts Google. Its licence is at `/licences/geist/`.
+- `npx playwright test` uses Chromium. GitHub sets `BROWSER_ENGINE` to run the same tests in `firefox` and `webkit`, which aren't installed on the laptop.
 - The editor stays on 0.7.1. On 27 December 2026 the fix for its save fault was still an open pull request, and 0.8.0, out that day, doesn't have it. Look again before chunk 5.
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.

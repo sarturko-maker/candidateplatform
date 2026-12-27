@@ -4,6 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 // Not 3000, so that the checks can run while `npm run dev` is open.
 const url = 'http://localhost:3100';
 
+// The laptop has only Chromium. GitHub also runs the tests in the other two, in a
+// job of their own. WebKit is the engine behind Safari.
+const looks = { chromium: 'Desktop Chrome', firefox: 'Desktop Firefox', webkit: 'Desktop Safari' };
+const browser = (process.env.BROWSER_ENGINE || 'chromium') as keyof typeof looks;
+
 export default defineConfig({
   testDir: 'tests/browser',
   forbidOnly: !!process.env.CI,
@@ -15,7 +20,7 @@ export default defineConfig({
   use: { baseURL: url, screenshot: 'only-on-failure' },
   expect: { timeout: 15_000 }, // The editor takes a few seconds to start.
   workers: process.env.CI ? 2 : 3,
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: browser, use: { ...devices[looks[browser]] } }],
   webServer: {
     // The finished build, because that is what goes live.
     command: 'npx next build && npx next start -p 3100',

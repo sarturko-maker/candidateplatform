@@ -6,7 +6,7 @@ Choices that the spec and build notes left open.
 
 1. **Working name.** The site calls itself "Contract test" until it has a final name. Change it in `lib/site.ts`.
 2. **Home page.** One line on what the site does, and a "How it works" button that opens a page with four steps.
-3. **Font.** Geist, which comes with shadcn/ui. It is served from our own address.
+3. **Font.** Geist, from its own package. It is served from our own address.
 4. **Company people.** Someone on a company's team belongs to one company. Candidates and the admin belong to none.
 5. **Reading only.** For now a signed-in person can read their own company and team, and change nothing. Chunk 3 adds what they may change.
 6. **Two local databases.** `site` is for trying things out and `site_test` is for the checks.

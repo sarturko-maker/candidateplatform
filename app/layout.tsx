@@ -1,10 +1,7 @@
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
 import { siteName } from '@/lib/site';
 import './globals.css';
-
-// Fetched when the site is built and served from our own address.
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
   title: siteName,
@@ -13,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={geist.variable}>
+    <html lang="en-GB" className={GeistSans.variable}>
       <body>{children}</body>
     </html>
   );
