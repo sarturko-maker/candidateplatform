@@ -56,7 +56,7 @@ Chunk 2, "The editor, proven", is finished. Chunk 3, "People and permissions", c
 - `npm run reset` leaves `.data/files` alone.
 - The browser tests don't rebuild the test database, because no page uses it yet. Add that when one does (chunk 3).
 - `npm run jobs` comes in chunk 8.
-- Before the first real key, add the rule to `.claude/settings.json` that stops Claude Code reading `.env.local`.
+- `.claude/settings.json` stops Claude Code reading `.env.local`. Its owner may keep a real key there, so never open it another way, such as from a script.
 
 ## 6. Start here
 
