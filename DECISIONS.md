@@ -43,3 +43,4 @@ Choices that the spec and build notes left open.
 12. **The wrong page.** Someone who opens a page that isn't theirs is told that we can't find it.
 13. **A new setting, `SITE_URL`,** holds the site's own address for links in emails.
 14. **Browsers.** Firefox and Safari's engine must pass before anything is merged. The longest editor test may take three minutes, because Safari's engine is slow on GitHub's computers.
+15. **This computer only.** On the laptop the site answers only the laptop itself, not other devices on the same network. `/outbox` opens only when the site and its database are both on the same computer.

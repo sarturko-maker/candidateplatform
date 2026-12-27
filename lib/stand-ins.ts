@@ -2,6 +2,13 @@
 // Each connector that has one adds its setting here.
 type Settings = Record<string, string | undefined>;
 
+// True only if the database is on the same computer as the site. No setting, or
+// one that can't be read, counts as somewhere else.
+export function databaseIsHere(address = process.env.DATABASE_URL) {
+  if (!address || !URL.canParse(address)) return false;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(address).hostname);
+}
+
 export function refuseStandIns(settings: Settings) {
   if (!settings.VERCEL) return;
   const wrong = Object.entries({ FILES: 'supabase', SIGN_IN: 'supabase', MAIL: 'resend' })

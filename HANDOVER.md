@@ -41,7 +41,7 @@ Chunk 4, "Writing a test", comes next.
 - `db/001-companies-and-people.sql`: the `app` schema, `app.company` and `app.person`, their read-only rules, and `app.my_company()`, which gives the signed-in person's company. New tables go in new numbered files.
 - `db/local-only.sql`: stands in for what Supabase provides. `db/sample-data.sql`: the made-up people. `db/setup-laptop.sql`: run once per laptop, already done on the owner's.
 - `lib/files.ts`: `put`, `get`, `remove` and `link`, on names such as `trial/<id>/contract.docx`. A link opens through `app/files/route.ts` for five minutes.
-- `lib/stand-ins.ts`: stops the site being built or started on Vercel with a local stand-in. It also asks for `SITE_URL` there.
+- `lib/stand-ins.ts`: `databaseIsHere()` says whether the database is on this computer. It also stops the site being built or started on Vercel with a local stand-in. It asks for `SITE_URL` there too.
 - `lib/contract.ts`: `writeContract` makes the Word file, and `paragraphs` gives the same contract as plain text.
 - `lib/redline.ts`, server only: `applyAiEdits`, `originalParagraphs` (every change undone) and `currentParagraphs` (every change made).
 - `components/contract-editor.tsx`: the editor with our settings. Use it for every screen that shows a contract.
@@ -64,6 +64,8 @@ Chunk 4, "Writing a test", comes next.
 - A company can read only the `id`, `title` and `state` of a test. `select *` on `app.test_version` is refused for everyone signed in.
 - Nothing has run on Supabase, so files 001 and 002 can still be edited until chunk 10. Run `npm run reset` afterwards.
 - Emails use `SITE_URL`, never the address of the request, or a forged request could send someone a link to another site.
+- `npm run dev` answers only this computer. Another device on the network, or the address `penguin.linux.test`, won't reach it. Use http://localhost:3000.
+- `/outbox` closes itself unless the database is on this computer. In chunk 10 the database moves to Supabase before Resend is connected, so settle then where the owner reads emails in between.
 - The link email goes out after the page has answered, so that the wait doesn't show who has an account. In a test, look in the outbox more than once.
 - A company can read only the `id`, `kind`, `company_id`, `name` and `email` of a person. `select *` on `app.person` is refused too.
 - In WebKit, a date box that a script has emptied counts as half-filled, and the browser won't send the form. In tests, type another date instead.

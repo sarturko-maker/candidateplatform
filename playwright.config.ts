@@ -24,7 +24,8 @@ export default defineConfig({
   projects: [{ name: browser, use: { ...devices[looks[browser]] } }],
   webServer: {
     // The finished build, because that is what goes live.
-    command: 'npx next build && npx next start -p 3100',
+    // Answering only this computer, like `npm run dev` and `npm start`.
+    command: 'npx next build && npx next start -H 127.0.0.1 -p 3100',
     url,
     timeout: 180_000,
     reuseExistingServer: false,

@@ -18,3 +18,10 @@ test('there is no outbox on Vercel, or when emails are really sent', async () =>
   vi.stubEnv('MAIL', 'resend');
   expect(await outbox()).toBeNull();
 });
+
+test('there is no outbox when the database is on another computer, or isn’t set', async () => {
+  for (const address of ['postgres://site:site@db.example:5432/site', 'postgres://localhost.example/site', '']) {
+    vi.stubEnv('DATABASE_URL', address);
+    expect(await outbox(), address).toBeNull();
+  }
+});
