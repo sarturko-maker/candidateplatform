@@ -124,7 +124,7 @@ What the owner has decided:
 - The preview has a simple layout of its own. When chunk 5 builds the real workspace, make the preview use it.
 - The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
 - Nothing limits how often someone can ask the AI. Only the admin can today. Settle it before companies can, in chunk 4c.
-- A PDF or Word file made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
+- A Word file that would unpack to more than 25 MB is refused before it is read. A PDF made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
 - A change by the AI can't be undone, except by asking again or editing by hand.
 - The privacy policy isn't there to link to yet. It has to be before a real company adds a document.
 - A test can't be deleted or copied. The spec doesn't ask for either.

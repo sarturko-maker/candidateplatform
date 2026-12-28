@@ -1,3 +1,4 @@
+import { crc32, deflateRawSync } from 'node:zlib';
 import { afterEach, expect, test, vi } from 'vitest';
 import { readDocuments, Unreadable } from '@/lib/documents';
 import { lockedPdf, pdf, word } from '../made-up-files';
@@ -53,4 +54,35 @@ test('nothing from a document is written to a log, even when the document is dam
     }
   }
   expect(logged).toEqual([]);
+});
+
+test('a small Word file that unpacks into a huge one is turned away before it is read', async () => {
+  // A zip with one file in it. `says` is the size it claims to have when unpacked.
+  const zip = (contents: Buffer, says: number) => {
+    const [name, packed] = [Buffer.from('word/document.xml'), deflateRawSync(contents)];
+    const sizes = Buffer.alloc(12);
+    [crc32(contents), packed.length, says].forEach((n, i) => sizes.writeUInt32LE(n >>> 0, i * 4));
+    const names = Buffer.from([name.length, 0]);
+    const local = Buffer.concat([Buffer.from('504b030414000000080000000000', 'hex'), sizes, names, Buffer.alloc(2), name, packed]);
+    const central = Buffer.concat([Buffer.from('504b0102140014000000080000000000', 'hex'), sizes, names, Buffer.alloc(16), name]);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    [1, 1].forEach((n, i) => end.writeUInt16LE(n, 8 + i * 2));
+    end.writeUInt32LE(central.length, 12);
+    end.writeUInt32LE(local.length, 16);
+    return new Uint8Array(Buffer.concat([local, central, end]));
+  };
+  const huge = Buffer.alloc(60 * 1024 * 1024, 'words ');
+  const bomb = zip(huge, huge.length);
+  expect(bomb.length).toBeLessThan(1024 * 1024);
+  expect(await why(file('Bomb.docx', bomb))).toMatch(/“Bomb\.docx” is too big once it is unpacked/);
+  // Nor can it point to a second list, which the check wouldn't have added up.
+  const good = Buffer.from(await word(['A good file with plenty of words.']));
+  const second = Buffer.concat([Buffer.from('PK\x06\x07', 'latin1'), Buffer.alloc(16)]);
+  const hidden = new Uint8Array(Buffer.concat([good.subarray(0, -22), second, good.subarray(-22)]));
+  expect(await why(file('Hidden.docx', hidden))).toMatch(/can’t open “Hidden\.docx”/);
+  // One that lies about its size gets only as much room as it asked for.
+  const before = process.memoryUsage().arrayBuffers;
+  expect(await why(file('Liar.docx', zip(huge, 100)))).toMatch(/can’t open “Liar\.docx”/);
+  expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(30 * 1024 * 1024);
 });

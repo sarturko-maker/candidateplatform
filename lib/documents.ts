@@ -8,6 +8,7 @@ import { mostDocuments, mostMegabytes } from './forms.ts';
 // Its message is for the person who added the document.
 export class Unreadable extends Error {}
 const mostPages = 100; // In one PDF.
+const mostUnpacked = 25 * 1024 * 1024; // In one Word file, which is a zip.
 
 export async function readDocuments(files: File[]): Promise<string[]> {
   if (files.length > mostDocuments) throw new Unreadable(`Add up to ${mostDocuments} files at a time.`);
@@ -25,7 +26,7 @@ async function readDocument(file: File): Promise<string> {
   let words: string;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    words = kind === 'pdf' ? await readPdf(bytes, file.name) : await readWord(bytes);
+    words = kind === 'pdf' ? await readPdf(bytes, file.name) : await readWord(bytes, file.name);
   } catch (e) {
     if (e instanceof Unreadable) throw e;
     if ((e as Error).name === 'PasswordException') {
@@ -52,7 +53,26 @@ async function readPdf(bytes: Uint8Array, name: string) {
   }
 }
 
-async function readWord(bytes: Uint8Array) {
+// How big a zip says it is once unpacked, from the list at its end. Adeu's own
+// unzipper goes by the same list, and gives each file no more room than it says.
+function unpackedSize(bytes: Uint8Array): number {
+  const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+  const end = zip.lastIndexOf('PK\x05\x06', zip.length - 22, 'latin1');
+  if (end < 0) throw new Error('Not a zip');
+  // A second list, for zips over 4 GB, which the unzipper would go by instead.
+  if (end >= 20 && zip.toString('latin1', end - 20, end - 16) === 'PK\x06\x07') throw new Error('Not from Word');
+  let [size, at] = [0, zip.readUInt32LE(end + 16)];
+  for (let left = zip.readUInt16LE(end + 8); left; left--) {
+    size += zip.readUInt32LE(at + 24);
+    at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return size;
+}
+
+async function readWord(bytes: Uint8Array, name: string) {
+  if (unpackedSize(bytes) > mostUnpacked) {
+    throw new Unreadable(`“${name}” is too big once it is unpacked. Save a copy without its pictures, or paste its words in.`);
+  }
   // As the document reads with every tracked change made. Notes at the end have
   // a heading even when there are none.
   const text = await extractTextFromBuffer(bytes, true, false);
