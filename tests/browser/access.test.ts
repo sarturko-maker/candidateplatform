@@ -1,8 +1,11 @@
 // Every kind of person, and someone signed out, against every page and file.
 import { readdirSync } from 'node:fs';
+import { DocumentObject } from '@adeu/core';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { writeContract } from '../../lib/contract.ts';
 import { asSystem } from '../../lib/db.ts';
 import { link, put } from '../../lib/files.ts';
+import { sampleContract } from '../../lib/sample-contract.ts';
 import { newWorld, sessionFor, states, type Someone } from '../world.ts';
 import { addressOf, others, pages, viewers, type Viewer, type World } from './pages.ts';
 
@@ -138,6 +141,11 @@ test('a save that isn’t made properly is refused, and changes nothing', async 
     { contract: file(Buffer.from('hello')) }, { contract: file(Buffer.concat([Buffer.from('PK'), Buffer.alloc(1024 * 1024)])) }, { words: 'x'.repeat(5 * 1024 * 1024) }]) {
     expect((await post({ ...good, ...wrong } as typeof good)).status(), Object.keys(wrong)[0]).toBe(400);
   }
+  // A Word file that the editor can't have made.
+  const doc = await DocumentObject.load(Buffer.from(await writeContract(sampleContract)));
+  let p = doc.element.getElementsByTagName('w:p')[0];
+  for (let i = 0; i < 5; i++) p = p.appendChild(p.ownerDocument!.createElement('w:p'));
+  expect((await post({ ...good, contract: file(Buffer.from(await doc.save())) })).status()).toBe(400);
   // One that doesn't say how long it is, and never seems to end.
   let sent = 0;
   const body = new ReadableStream({ pull(to) { if (sent++ > 200) to.close(); else to.enqueue(new Uint8Array(64 * 1024)); } });

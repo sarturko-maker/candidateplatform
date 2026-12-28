@@ -27,7 +27,8 @@ export async function POST(request: Request, { params }: RouteContext<'/candidat
   const contract = file instanceof File ? readContract(new Uint8Array(await file.arrayBuffer())) : null;
   const [revisions, comments] = [list(form, 'revisions'), list(form, 'comments')];
   if ((file && !contract) || !revisions || !comments) return wrong();
-  return answer(await saveWork(me, id, at, { reply: words, contract, revisions, comments, last }));
+  const saved = await saveWork(me, id, at, { reply: words, contract, revisions, comments, last });
+  return saved ? answer(saved) : wrong();
 }
 
 const answer = (saved: object) => Response.json(saved, { headers: { 'Cache-Control': 'no-store' } });

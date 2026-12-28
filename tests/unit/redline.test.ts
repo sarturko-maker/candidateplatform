@@ -67,16 +67,28 @@ test('the time of a typed change is kept to the minute, and nothing else in the 
   expect(minuteOf('2026-12-28T20:03:14.259Z')).toBe('2026-12-28T20:03:00.001Z');
   for (const other of ['2026-12-28T20:03:14Z', '2026-12-28T20:03:00.001Z', 'not a time']) expect(minuteOf(other)).toBe(other);
   const { file } = await applyAiEdits(await writeContract(contract), [{ target_text: 'one year', new_text: 'two years', comment: 'Longer' }], '1042', start + 14_259);
-  const after = await hideTyping(file);
+  const after = (await hideTyping(file))!;
   expect(await currentParagraphs(after)).toEqual(await currentParagraphs(file));
   expect(await originalParagraphs(after)).toEqual(paragraphs(contract));
   expect(await measure(after)).toEqual(await measure(file));
 });
 
-test('a contract nested thousands deep is refused quickly', async () => {
+test('a contract made to be slow to read is refused, or read quickly', async () => {
   const { DocumentObject } = await import('@adeu/core');
-  const doc = await DocumentObject.load(Buffer.from(await writeContract(contract)));
-  let inner = doc.element.getElementsByTagName('w:p')[0];
-  for (let i = 0; i < 3000; i++) inner = inner.appendChild(inner.ownerDocument!.createElement('w:p'));
-  await expect(hideTyping(new Uint8Array(await doc.save()))).rejects.toThrow('isn’t a contract');
+  const made = async (change: (p: Element, add: (to: Element, name: string) => Element) => void) => {
+    const doc = await DocumentObject.load(Buffer.from(await writeContract(contract)));
+    const p = doc.element.getElementsByTagName('w:p')[0] as unknown as Element;
+    change(p, (to, name) => to.appendChild(p.ownerDocument.createElement(name)));
+    return new Uint8Array(await doc.save());
+  };
+  const nested = (name: string, times: number) => made((p, add) => { for (let i = 0; i < times; i++) p = add(p, name); });
+  expect(await hideTyping(await nested('w:r', 3000))).toBeNull();
+  expect(await hideTyping(await nested('w:p', 5))).toBeNull();
+  expect(await hideTyping(await made((p, add) => { for (let i = 0; i < 200_000; i++) add(p, 'w:r'); }))).toBeNull();
+  expect(await hideTyping(new TextEncoder().encode('PK, but not a Word file'))).toBeNull();
+
+  const attributes = await made((p) => { for (let i = 0; i < 20_000; i++) p.setAttribute(`x:a${i}:date`, '1'); });
+  const began = performance.now();
+  expect(await hideTyping(attributes)).not.toBeNull();
+  expect(performance.now() - began).toBeLessThan(1500); // It once took three seconds.
 });

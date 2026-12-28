@@ -54,17 +54,33 @@ export function readContract(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null 
 // candidates that we don't record each key they press, so only the minute is kept.
 // Times in any other form are left as they are.
 export const minuteOf = (time: string) => time.replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d):\d\d\.\d+Z$/, '$1:00.001Z');
+const times = ['w:date', 'w16du:dateUtc', 'w16cex:dateUtc'];
+// Null if it can't be a contract from the editor.
 export async function hideTyping(file: Uint8Array) {
-  const doc = await load(file);
-  if (tooDeep(doc.element)) throw new Error('This isn’t a contract from the editor');
+  const doc = await load(file).catch(() => null);
   // The contract itself, and the parts that hold its comments.
-  for (const { partname, _element } of doc.pkg.parts) {
+  for (const { partname, _element } of doc?.pkg.parts ?? []) {
     if (!_element || !/^\/word\/(document|comments\w*)\.xml$/.test(partname)) continue;
-    for (const node of [_element, ..._element.getElementsByTagName('*')]) {
-      for (const { name, value } of [...node.attributes]) if (/:date(Utc)?$/.test(name)) node.setAttribute(name, minuteOf(value));
+    const nodes = everyNode(_element);
+    if (!nodes) return null;
+    for (const node of nodes) for (const name of times) {
+      const time = node.getAttribute(name);
+      if (time) node.setAttribute(name, minuteOf(time));
     }
   }
-  return new Uint8Array(await doc.save());
+  return doc && new Uint8Array(await doc.save());
+}
+// Everything in one part of the file, or null if someone has made it to be slow to read.
+// 12,000 typed letters come to 60,000 elements, a few layers deep.
+function everyNode(top: Node) {
+  const found: Node[] = [];
+  const next = [{ node: top, depth: 0, paragraphs: 0 }];
+  for (let at = next.pop(); at; at = next.pop()) {
+    const paragraphs = at.paragraphs + (at.node.tagName === 'w:p' ? 1 : 0);
+    if (found.push(at.node) > 200_000 || at.depth > 60 || paragraphs > 3) return null;
+    for (const node of [...at.node.childNodes] as Node[]) if (node.nodeType === 1) next.push({ node, depth: at.depth + 1, paragraphs });
+  }
+  return found;
 }
 
 // The words added and deleted, and the parts of the contract that have a change in
@@ -92,14 +108,6 @@ export async function measure(file: Uint8Array) {
     if (!has(p, 'w:ins')) place++;
   }
   return { added, deleted, parts: [...parts] };
-}
-// A contract is a few layers deep. One made to be thousands deep would take minutes to measure.
-function tooDeep(top: Node) {
-  for (let layer = [top], depth = 0; layer.length; depth++) {
-    if (depth > 60) return true;
-    layer = layer.flatMap((node) => ([...node.childNodes] as Node[]).filter((c) => c.nodeType === 1));
-  }
-  return false;
 }
 type Node = ReturnType<DocumentObject['element']['getElementsByTagName']>[number];
 const child = (node: Node, name: string) => ([...node.childNodes] as Node[]).find((c) => c.tagName === name);

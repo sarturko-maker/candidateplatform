@@ -68,10 +68,11 @@ const isOver = async (db: Parameters<Parameters<typeof asPerson>[1]>[0], id: str
 
 const toTheMinute = (list: unknown[]) => JSON.stringify(list, (key, value) => (key === 'date' && typeof value === 'string' ? minuteOf(value) : value));
 
-export async function saveWork(me: Person, id: string, from: From, { reply, contract: sent, revisions, comments, last }: Work): Promise<Saved> {
+export async function saveWork(me: Person, id: string, from: From, { reply, contract: sent, revisions, comments, last }: Work): Promise<Saved | null> {
   // Reading a contract takes work, so nobody can ask for it outside their own test.
   if (sent && (await attempt(me, id))?.state !== 'running') return { result: 'late', msLeft: 0, handedIn: false };
   const contract = sent && await hideTyping(sent);
+  if (sent && !contract) return null; // Not from the editor, or far too big.
   const name = contract && `attempt/${id}/contract.docx`;
   const { added, deleted, parts } = contract ? await measure(contract) : { added: null, deleted: null, parts: [] };
   return asPerson(me.signInId, async (db) => {
