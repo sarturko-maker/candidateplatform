@@ -44,6 +44,8 @@ test('a description and documents become a whole draft, and no word of the docum
   // The plan can be changed, and going back finds everything as it was.
   await expect(page.getByRole('heading', { name: `The plan: ${title}` })).toBeFocused();
   await expect(page.getByText('Trap, clause 3.')).toBeVisible();
+  // The button is faded while the AI works. Colours are measured once it has come back.
+  await expect(page.getByRole('button', { name: 'Write the test' })).toHaveCSS('opacity', '1');
   await noFaults(page);
   await page.getByLabel(/^What should change/).fill('Make it shorter');
   await press(page, 'Write the test');
