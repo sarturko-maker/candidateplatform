@@ -2,11 +2,17 @@
 
 ## 1. Where we are
 
-Chunk 4, "Writing a test", is finished. It is on the branch `chunk-4-writing-a-test`, and its pull request waits for the owner's "go". Merge it first.
+Chunk 4, "Writing a test", works and its checks pass. It is on the branch `chunk-4-writing-a-test`, in pull request 5, which isn't merged. The owner tried it on 28 December 2026 and wants the way a test is written changed.
 
-It added the admin's pages for writing a test, previewing it, putting it live and retiring it. In a browser test the admin enters a whole version and previews it. Other tests search everything sent to a candidate's browser, and to the preview, for marker words planted in every private part of a test.
+**Next is a refinement of chunk 4, not chunk 5.** `BUILD-NOTES.md` doesn't list it yet. Section 6 says what it is and what to settle first.
 
-Chunk 5, "Sitting a test by hand", comes next.
+What the owner said:
+
+- The preview is right: email and files on the left, contract on the right.
+- Writing a test is too rigid. He had to battle a form. The form should be an option, not the only way in.
+- He typed "test" in every box and got "Clause 1 needs a short heading, a full stop and then its text, all on one line." He understood it, but not how to fix it.
+- The main way in should be led by AI. Someone describes the test they want, or drops in their own playbooks and policies if they trust the site with them, and the AI drafts the whole test.
+- The AI works from a skill, which he will refine himself. He asked only for its outline for now.
 
 ## 2. What works
 
@@ -39,6 +45,7 @@ Chunk 5, "Sitting a test by hand", comes next.
 - `lib/candidate-copy.ts`: **the only way from a test to a candidate's screen.** Read the test with `candidateColumns` and send what `copyFor(row, name)` gives back. `fillIn` puts the other side's name into any other text, such as the guide on the marking screen.
 - `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
 - `app/admin/tests/`: the pages. The preview is under `[id]/preview`.
+- `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. In Claude Code, `/write-a-test` runs it, so the owner can try it before the site can. Nothing on the site uses it yet.
 - The database gives each new row in `app.attempt` the next name from its test's `other_sides`, moves that name to `other_sides_used`, and ignores any name given by hand. With none left, the insert fails with the constraint name `other_sides_left`. The number of candidates on a test is the number of names used.
 - `lib/company.ts` and `lib/customers.ts`: what a company and the admin can do. `lib/forms.ts`: checking what was typed, and showing dates and money.
 - `lib/file-access.ts`: who may open a file. It is asked every time, so a link passed to someone else doesn't open. A candidate's files go under `attempt/<attempt id>/`, and whoever may see the answer may open them.
@@ -119,4 +126,16 @@ Chunk 5, "Sitting a test by hand", comes next.
 
 ## 6. Start here
 
-Check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks before chunk 5. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. Work out an attempt's state from the database's own clock each time it is opened or saved. After that, build the candidate's screens in order, starting with the tiles on `/candidate`.
+Don't start chunk 5. When the owner says "go", merge pull request 5, because the pages in it are what the refinement builds on. Then, on a new branch:
+
+1. **Settle these with him first.** Each changes the spec, what companies are told, or both.
+   - Do companies write their own tests, or only the admin? He said "as a client I go in and write a test". Today only the admin can, and `SPEC.md` has companies pick one of ours. If companies write their own, decide who can see and change such a test, and what it is compared with.
+   - Which AI reads a company's documents, where does it run, and are the originals deleted once the draft is made? `BUILD-NOTES.md` plans a house AI for candidates only.
+   - Which kinds of file can be dropped in? Word files and pasted text need no new package. PDFs do, so ask.
+2. **Propose the wording** for `SPEC.md` and `BUILD-NOTES.md`, and change them only once he agrees.
+3. **Take the form's rigidity out.** This part needs no answers. A suggestion: a draft always saves, whatever is in it. A clause needs no heading. What is wrong is shown beside the box it is about, with an example of how to put it right. Only going live insists that everything is there. `readClauses` in `lib/version-rules.ts` and `save` on the wording page are what refuse today.
+4. **Build the AI way in**, with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model. Check whatever the AI returns with the same rules as the form.
+
+Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
+
+Chunk 5 comes after this. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

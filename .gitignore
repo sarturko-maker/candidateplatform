@@ -1,6 +1,7 @@
 # Private: how tests are designed and marked
 SPEC.md
 BUILD-NOTES.md
+.claude/skills/write-a-test/
 .fuse_hidden*
 *.zip
 
