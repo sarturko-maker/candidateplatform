@@ -127,7 +127,7 @@ test('a candidate’s test opens only for them, and each part of it only at its 
   expect((await open(request, `/candidate/${late.attemptId}/practice`, own)).status()).toBe(404);
 });
 
-test('a save that isn’t made properly is refused, and changes nothing', async ({ request }) => {
+test('a save that isn’t made properly is refused, and changes nothing', async ({ request, baseURL }) => {
   const { world } = await newSetting();
   const who = world.a.candidates.running;
   const headers = { cookie: `session=${(await sessionFor(who)).value}` };
@@ -138,6 +138,12 @@ test('a save that isn’t made properly is refused, and changes nothing', async 
     { contract: file(Buffer.from('hello')) }, { contract: file(Buffer.concat([Buffer.from('PK'), Buffer.alloc(1024 * 1024)])) }, { words: 'x'.repeat(5 * 1024 * 1024) }]) {
     expect((await post({ ...good, ...wrong } as typeof good)).status(), Object.keys(wrong)[0]).toBe(400);
   }
+  // One that doesn't say how long it is, and never seems to end.
+  let sent = 0;
+  const body = new ReadableStream({ pull(to) { if (sent++ > 200) to.close(); else to.enqueue(new Uint8Array(64 * 1024)); } });
+  const endless = await fetch(`${baseURL}/candidate/${who.attemptId}/save`, { method: 'POST', body, duplex: 'half',
+    headers: { ...headers, 'content-type': 'multipart/form-data; boundary=x' } } as RequestInit).then((r) => r.status, () => 400);
+  expect(endless).toBe(400);
   expect((await request.post('/candidate/made-up/save', { headers, multipart: good })).status()).toBe(404);
   expect(await (await post(good)).json()).toMatchObject({ result: 'saved' });
 });

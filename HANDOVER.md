@@ -60,7 +60,7 @@ New in chunk 5:
 - `app/candidate/[id]/page.tsx` shows the screen for the stage the test is at. `begin.tsx` loads the editor out of sight and only then shows Begin. `sitting.tsx` is the main part and `twist.tsx` the second.
 - `app/candidate/[id]/use-test-clock.ts`: the deadline and the saves of one open page, for both parts. `test-frame.tsx` is the bar with the clock and "Hand in". `contract-panel.tsx` opens the last save in the editor and reads it for the next one. If the editor loses its place, it offers to open the last save again.
 - `app/candidate/[id]/save/route.ts` takes a save, and `contract/route.ts` gives the last one. `practice/` works only before the clock starts.
-- `hideTyping` in `lib/redline.ts` runs on every save, because the editor dates each letter to the millisecond. It leaves whole-second times alone, which is how `applyAiEdits` marks its changes in chunk 6.
+- `hideTyping` in `lib/redline.ts` runs on every save, because the editor dates each letter and each comment to the millisecond.
 - Links into and inside a test are plain `<a>`, not `<Link>`, so that the browser asks before the Back button leaves unsaved work.
 
 From earlier chunks:

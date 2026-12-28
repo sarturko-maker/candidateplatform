@@ -44,21 +44,25 @@ export const mostContract = 1024 * 1024;
 export function readContract(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   try {
     const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // A Word file is a zip.
-    return isZip && bytes.length <= mostContract && unpackedSize(bytes) <= 25 * mostContract ? new Uint8Array(bytes) : null;
+    return isZip && bytes.length <= mostContract && unpackedSize(bytes) <= 10 * mostContract ? new Uint8Array(bytes) : null;
   } catch {
     return null;
   }
 }
 
-// The editor dates every letter that someone types, to the millisecond. We tell
+// The editor dates every letter that someone types, and every comment, to the millisecond. We tell
 // candidates that we don't record each key they press, so only the minute is kept.
-// Never a whole second, because that is how applyAiEdits dates its own changes.
+// Times in any other form are left as they are.
 export const minuteOf = (time: string) => time.replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d):\d\d\.\d+Z$/, '$1:00.001Z');
 export async function hideTyping(file: Uint8Array) {
   const doc = await load(file);
-  for (const node of doc.element.getElementsByTagName('*')) {
-    const time = node.getAttribute('w:date');
-    if (time) node.setAttribute('w:date', minuteOf(time));
+  if (tooDeep(doc.element)) throw new Error('This isn’t a contract from the editor');
+  // The contract itself, and the parts that hold its comments.
+  for (const { partname, _element } of doc.pkg.parts) {
+    if (!_element || !/^\/word\/(document|comments\w*)\.xml$/.test(partname)) continue;
+    for (const node of [_element, ..._element.getElementsByTagName('*')]) {
+      for (const { name, value } of [...node.attributes]) if (/:date(Utc)?$/.test(name)) node.setAttribute(name, minuteOf(value));
+    }
   }
   return new Uint8Array(await doc.save());
 }
@@ -88,6 +92,14 @@ export async function measure(file: Uint8Array) {
     if (!has(p, 'w:ins')) place++;
   }
   return { added, deleted, parts: [...parts] };
+}
+// A contract is a few layers deep. One made to be thousands deep would take minutes to measure.
+function tooDeep(top: Node) {
+  for (let layer = [top], depth = 0; layer.length; depth++) {
+    if (depth > 60) return true;
+    layer = layer.flatMap((node) => ([...node.childNodes] as Node[]).filter((c) => c.nodeType === 1));
+  }
+  return false;
 }
 type Node = ReturnType<DocumentObject['element']['getElementsByTagName']>[number];
 const child = (node: Node, name: string) => ([...node.childNodes] as Node[]).find((c) => c.tagName === name);

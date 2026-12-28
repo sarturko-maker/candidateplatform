@@ -122,7 +122,7 @@ Choices that the spec and build notes left open.
 4. **Two windows.** The one that saved last carries on. The other is told, and can't write over newer work.
 5. **Changing one's mind.** Before the clock starts, a new choice of how to work replaces the last one. After that it is recorded as a switch.
 6. **Counting words.** A word is anything between spaces with a letter or a number in it. Changes that touch each other count as one change.
-7. **A saved contract** can be up to 1 MB, and up to 25 MB once unpacked. Anything else is refused.
+7. **A saved contract** can be up to 1 MB, and up to 10 MB once unpacked. Anything else is refused.
 8. **What a company can read** while someone is sitting a test: who was invited, how far they are and what they asked for. Not their times, or how they chose to work.
 9. **The page for trying the editor** has gone. The practice page replaces it.
 10. **By hand only, for now.** The two ways of working with AI are shown and say "not ready yet". Chunk 6 opens them.
@@ -134,7 +134,7 @@ Choices that the spec and build notes left open.
 16. **A request for another format** is answered with the same button as extra time. The company agrees the rest with the candidate by email.
 17. **Practice** is on one made-up contract, the same for everyone, and only before the clock starts.
 18. **Five browser tests at a time** on the laptop, not three. All the checks take about two minutes.
-19. **Times of changes** are kept to the minute. The editor dates every letter typed, and we tell candidates that we don't record each key they press.
+19. **Times of changes and comments** are kept to the minute. The editor dates every letter typed, and we tell candidates that we don't record each key they press.
 20. **A request nobody answered** by the last day can't be answered after it, because the test wouldn't open.
 21. **At zero** the page asks the database whether the time is really up, so a computer with a wrong clock doesn't end a test early.
 22. **A contract too big to save** doesn't hold up the reply, and the page asks for the last thing pasted in to be undone before handing in.

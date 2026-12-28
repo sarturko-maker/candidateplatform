@@ -146,7 +146,7 @@ test('a candidate takes a whole test by hand', async ({ page, baseURL }) => {
   const { element } = await DocumentObject.load(Buffer.from(file));
   const times = [...element.getElementsByTagName('*')].map((node) => node.getAttribute('w:date')).filter(Boolean);
   expect(times.length).toBeGreaterThan(5);
-  for (const time of [...times, ...answer.revisions.map((r: { date: string }) => r.date)]) expect(time).toMatch(/:00\.001Z$/);
+  for (const time of [...times, ...[...answer.revisions, ...answer.comments].map((r: { date: string }) => r.date)]) expect(time).toMatch(/:00\.001Z$/);
 
   // Locked: typing changes nothing, no change can be thrown out, and the server refuses a save.
   await expect(contract(page)).toContainText('within 30 days', { timeout: 30_000 });

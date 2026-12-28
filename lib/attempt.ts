@@ -66,7 +66,11 @@ export type Work = { reply: string; contract: Uint8Array | null; revisions: unkn
 const isOver = async (db: Parameters<Parameters<typeof asPerson>[1]>[0], id: string, last: Last) => last === 'pressed' || (last === 'at zero'
   && (await db.query('select ms_left <= 2000 as over from app.open_attempt($1)', [id])).rows[0]?.over === true);
 
+const toTheMinute = (list: unknown[]) => JSON.stringify(list, (key, value) => (key === 'date' && typeof value === 'string' ? minuteOf(value) : value));
+
 export async function saveWork(me: Person, id: string, from: From, { reply, contract: sent, revisions, comments, last }: Work): Promise<Saved> {
+  // Reading a contract takes work, so nobody can ask for it outside their own test.
+  if (sent && (await attempt(me, id))?.state !== 'running') return { result: 'late', msLeft: 0, handedIn: false };
   const contract = sent && await hideTyping(sent);
   const name = contract && `attempt/${id}/contract.docx`;
   const { added, deleted, parts } = contract ? await measure(contract) : { added: null, deleted: null, parts: [] };
@@ -74,7 +78,7 @@ export async function saveWork(me: Person, id: string, from: From, { reply, cont
     const handingIn = await isOver(db, id, last);
     const { rows: [saved] } = await db.query<Omit<Saved, 'handedIn'>>(
       'select result, ms_left as "msLeft" from app.save_work($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
-      [id, from.page, from.base, from.turn, reply, name, JSON.stringify(revisions, (key, value) => (key === 'date' && typeof value === 'string' ? minuteOf(value) : value)), JSON.stringify(comments), added, deleted, parts, handingIn]);
+      [id, from.page, from.base, from.turn, reply, name, toTheMinute(revisions), toTheMinute(comments), added, deleted, parts, handingIn]);
     // Before the record is final, so that the two can't disagree if the file isn't kept.
     if (contract && saved.result === 'saved') await put(name!, contract);
     return { ...saved, handedIn: handingIn && saved.result === 'saved' };

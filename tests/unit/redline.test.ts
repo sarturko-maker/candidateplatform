@@ -66,9 +66,17 @@ test.each([['', 0], ['  \n ', 0], ['one', 1], ['two words', 2], ['14 days’ not
 test('the time of a typed change is kept to the minute, and nothing else in the file changes', async () => {
   expect(minuteOf('2026-12-28T20:03:14.259Z')).toBe('2026-12-28T20:03:00.001Z');
   for (const other of ['2026-12-28T20:03:14Z', '2026-12-28T20:03:00.001Z', 'not a time']) expect(minuteOf(other)).toBe(other);
-  const { file } = await applyAiEdits(await writeContract(contract), [{ target_text: 'one year', new_text: 'two years' }], '1042', start);
+  const { file } = await applyAiEdits(await writeContract(contract), [{ target_text: 'one year', new_text: 'two years', comment: 'Longer' }], '1042', start + 14_259);
   const after = await hideTyping(file);
   expect(await currentParagraphs(after)).toEqual(await currentParagraphs(file));
   expect(await originalParagraphs(after)).toEqual(paragraphs(contract));
   expect(await measure(after)).toEqual(await measure(file));
+});
+
+test('a contract nested thousands deep is refused quickly', async () => {
+  const { DocumentObject } = await import('@adeu/core');
+  const doc = await DocumentObject.load(Buffer.from(await writeContract(contract)));
+  let inner = doc.element.getElementsByTagName('w:p')[0];
+  for (let i = 0; i < 3000; i++) inner = inner.appendChild(inner.ownerDocument!.createElement('w:p'));
+  await expect(hideTyping(new Uint8Array(await doc.save()))).rejects.toThrow('isn’t a contract');
 });

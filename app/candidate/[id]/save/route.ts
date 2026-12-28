@@ -12,8 +12,7 @@ export async function POST(request: Request, { params }: RouteContext<'/candidat
   const me = await signedIn('candidate');
   const { id } = await params;
   if (!isId(id)) notFound();
-  if (!(Number(request.headers.get('content-length')) <= mostSent)) return wrong();
-  const form = await request.formData().catch(() => null);
+  const form = await sentForm(request);
   if (!form) return wrong();
 
   const from = { page: field(form, 'page'), base: count(form, 'base'), turn: count(form, 'turn') };
@@ -34,6 +33,23 @@ export async function POST(request: Request, { params }: RouteContext<'/candidat
 const answer = (saved: object) => Response.json(saved, { headers: { 'Cache-Control': 'no-store' } });
 const wrong = () => new Response('That can’t be saved.', { status: 400 });
 
+// The form, or null if it is too big. One that says so is refused before it is read, so that
+// the page gets an answer and not a dropped connection. The rest is counted as it arrives,
+// because the length that a request gives for itself can be missing or wrong.
+async function sentForm(request: Request) {
+  if (Number(request.headers.get('content-length')) > mostSent) return null;
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  try {
+    for await (const part of request.body ?? []) {
+      if ((size += part.length) > mostSent) return null;
+      parts.push(new Uint8Array(part));
+    }
+    return await new Response(new Blob(parts), { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
+  } catch {
+    return null;
+  }
+}
 function count(form: FormData, name: string) {
   const typed = field(form, name);
   return /^\d{1,9}$/.test(typed) ? Number(typed) : null;
