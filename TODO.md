@@ -22,6 +22,15 @@ To check with the owner on the way:
 - [x] A scanned PDF is a picture with no words to read. It is turned away with a clear message.
 - [ ] Link the privacy policy beside the upload box, once the owner has supplied it.
 
+## A company's first steps
+
+What the owner asked for on 28 December 2026. A mock-up comes first, and nothing here is built until he agrees it. `SPEC.md` has to change too.
+
+- [ ] **A company creates its own account.** Today only the admin can add one.
+- [ ] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
+- [ ] **Templates,** which the owner designs himself.
+- [ ] **Several people on one company's account.** The Team page already adds and removes colleagues. The owner is happy for the rest of this to come later.
+
 ## Later
 
 - [ ] Chunk 5, sitting a test by hand, then chunk 6, the AI chat beside the contract.
