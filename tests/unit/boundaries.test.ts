@@ -32,3 +32,13 @@ test.each([
 test('one connector may not use another connector’s package', () => {
   expect(problems('lib/mail.ts', `import { Pool } from 'pg';`)).toHaveLength(1);
 });
+
+test('only sign-in, email, timed jobs and the admin’s tools may skip the access rules', () => {
+  const code = `import { asSystem } from '@/lib/db';`;
+  for (const file of ['app/company/page.tsx', 'app/admin/page.tsx', 'lib/company.ts', 'components/a.tsx']) {
+    expect(problems(file, code), file).toHaveLength(1);
+  }
+  for (const file of ['lib/sign-in.ts', 'lib/mail.ts', 'lib/admin.ts', 'app/api/jobs/route.ts', 'tests/world.ts']) {
+    expect(problems(file, code), file).toEqual([]);
+  }
+});

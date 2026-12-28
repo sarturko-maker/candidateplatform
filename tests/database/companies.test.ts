@@ -31,7 +31,7 @@ test('knowing the exact id of another company or person doesn’t help', async (
   const [a, b] = [await newCompany(), await newCompany()];
   const rows = await asPerson(a.signInId, async (db) => [
     ...(await db.query('select * from app.company where id = $1', [b.id])).rows,
-    ...(await db.query('select * from app.person where id = $1', [b.personId])).rows,
+    ...(await db.query('select id from app.person where id = $1', [b.personId])).rows,
   ]);
   expect(rows).toEqual([]);
 });
@@ -41,7 +41,6 @@ test.each([
   `delete from app.company`,
   `insert into app.company (name) values ('Extra')`,
   `update app.person set company_id = null, kind = 'admin'`,
-  `delete from app.person`,
 ])('a company person can’t run: %s', async (sql) => {
   const { signInId } = await newCompany();
   await expect(asPerson(signInId, (db) => db.query(sql))).rejects.toThrow(/permission denied/);

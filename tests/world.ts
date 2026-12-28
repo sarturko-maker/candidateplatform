@@ -1,0 +1,73 @@
+// Two made-up companies, each with a team, a role, and one candidate at every
+// stage of a test. Both kinds of permission test, database and browser, use it.
+import { createHash, randomUUID } from 'node:crypto';
+import { asSystem } from '../lib/db.ts';
+
+export const states = ['invited', 'ready', 'running', 'twist', 'done', 'marked', 'deleted'] as const;
+export type State = (typeof states)[number];
+export type Someone = { id: string; signInId: string; email: string };
+type Db = Parameters<Parameters<typeof asSystem>[0]>[0];
+
+const one = async (db: Db, sql: string, values: unknown[]) => (await db.query(sql, values)).rows[0].id as string;
+
+export async function newPerson(db: Db, kind: string, companyId: string | null = null): Promise<Someone> {
+  const signInId = randomUUID();
+  const email = `${signInId}@people.example`;
+  const id = await one(db, `insert into app.person (sign_in_id, kind, company_id, name, email)
+    values ($1, $2, $3, $4, $5) returning id`, [signInId, kind, companyId, `Person ${signInId.slice(0, 8)}`, email]);
+  return { id, signInId, email };
+}
+
+export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired') {
+  return one(db, `insert into app.test_version (title, state, email, twist, model_answer)
+    values ($1, $2, 'secret-email', 'secret-twist', 'secret-model-answer') returning id`,
+    [`Test ${randomUUID().slice(0, 8)}`, state]);
+}
+
+async function newCompany(db: Db, versionState: 'live' | 'retired') {
+  const id = await one(db, `insert into app.company (name, billing_contact) values ($1, 'Billing Example') returning id`,
+    [`Company ${randomUUID().slice(0, 8)}`]);
+  const team = [await newPerson(db, 'company', id), await newPerson(db, 'company', id)];
+  const versionId = await newVersion(db, versionState);
+  const trapId = await one(db, `insert into app.trap (test_version_id, type, clauses, what_it_does)
+    values ($1, 'secret-type', '1', 'secret-trap') returning id`, [versionId]);
+  const jobTitle = `Job ${randomUUID().slice(0, 8)}`;
+  const roleId = await one(db, `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
+    values ($1, $2, $3, current_date + 30, current_date + 60) returning id`, [id, jobTitle, versionId]);
+  const orderId = await one(db, `insert into app.customer_order (company_id, ordered_on, roles, amount_pence)
+    values ($1, current_date, 1, 25000) returning id`, [id]);
+  const scoreId = await one(db, `insert into app.ai_score (test_version_id, tool, taken_on)
+    values ($1, 'Made-up AI', current_date) returning id`, [versionId]);
+
+  const candidates = {} as Record<State, Someone & { attemptId: string }>;
+  const [workLog, marks] = [{}, {}] as Record<State, string>[];
+  for (const [i, state] of states.entries()) {
+    const person = await newPerson(db, 'candidate');
+    const attemptId = await one(db, `insert into app.attempt (role_id, person_id, test_version_id, number, state)
+      values ($1, $2, $3, $4, $5) returning id`, [roleId, person.id, versionId, 1001 + i, state]);
+    await db.query(`insert into app.answer (attempt_id, reply) values ($1, 'secret-reply')`, [attemptId]);
+    workLog[state] = await one(db, `insert into app.work_log (attempt_id, event) values ($1, 'route') returning id`, [attemptId]);
+    // The first person on the team did the marking.
+    marks[state] = await one(db, `insert into app.mark (attempt_id, trap_id, result, marked_by)
+      values ($1, $2, 'caught', $3) returning id`, [attemptId, trapId, team[0].id]);
+    candidates[state] = { ...person, attemptId };
+  }
+  return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, candidates, workLog, marks };
+}
+
+export type Company = Awaited<ReturnType<typeof newCompany>>;
+
+export const newWorld = () => asSystem(async (db) => ({
+  a: await newCompany(db, 'live'),
+  b: await newCompany(db, 'retired'),
+  admin: await newPerson(db, 'admin'),
+  stranger: { id: '', signInId: randomUUID(), email: 'nobody@people.example' }, // Has no account.
+}));
+
+// Signs someone in without going through the email, and gives back their cookie.
+export async function sessionFor(person: Someone) {
+  const token = randomUUID();
+  await asSystem((db) => db.query('insert into local.session (token_hash, sign_in_id) values ($1, $2)',
+    [createHash('sha256').update(token).digest('hex'), person.signInId]));
+  return { name: 'session', value: token };
+}

@@ -1,5 +1,6 @@
 // Only the connector files may import an outside service's package or write to
-// disk. BUILD-NOTES.md lists the connectors. `npm run check` runs this.
+// disk. BUILD-NOTES.md lists the connectors. Only a few files may skip the
+// database's access rules. `npm run check` runs this.
 import { readdirSync, readFileSync } from 'node:fs';
 
 const connectors: Record<string, RegExp> = {
@@ -10,6 +11,8 @@ const connectors: Record<string, RegExp> = {
   'lib/ai.ts': /^(@anthropic-ai\/|@ai-sdk\/|@google\/|@mistralai\/|openai(\/|$)|ai(\/|$))/,
 };
 const outside = Object.values(connectors);
+// Sign-in, email, timed jobs, and the admin's tools, which all go through asAdmin.
+const mayUseAsSystem = /^(lib\/(db|sign-in|mail|admin)\.ts$|app\/api\/jobs\/route\.ts$|scripts\/|tests\/)/;
 const readingOnly = new Set(['existsSync', 'readFile', 'readFileSync', 'readdir', 'readdirSync', 'stat', 'statSync']);
 
 // Each package a file loads, with the text between `import` and `from`.
@@ -17,6 +20,9 @@ const loads = /(?:\b(?:import|export)\s+(?:type\s+)?([\w*{][^'";]*?)\s*from\s*|\
 
 export function problems(file: string, code: string): string[] {
   const found: string[] = [];
+  if (/\basSystem\b/.test(code) && !mayUseAsSystem.test(file)) {
+    found.push(`${file} may not use asSystem. Use asPerson, or asAdmin for the admin's tools.`);
+  }
   for (const [, names, , name] of code.matchAll(loads)) {
     if (!outside.some((rule) => rule.test(name)) || connectors[file]?.test(name)) continue;
     if (/^(node:)?fs(\/|$)/.test(name) && onlyReads(names)) continue;

@@ -14,6 +14,11 @@ process.env.DATABASE_URL = url;
 process.env.FILES = 'local';
 process.env.FILES_FOLDER = '.data/test-files';
 
+// And for sign-in and email. The browser tests run the site at this address.
+process.env.SIGN_IN = 'local';
+process.env.MAIL = 'outbox';
+process.env.SITE_URL = 'http://localhost:3100';
+
 // Never the real AI, which costs money and gives a different answer each time.
 // The key is emptied and not deleted, or Next.js would read it from .env.local again.
 process.env.AI = 'prepared';
