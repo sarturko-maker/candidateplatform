@@ -63,6 +63,12 @@ test('only a Word file of a sensible size is read', async () => {
 test.each([['', 0], ['  \n ', 0], ['one', 1], ['two words', 2], ['14 days’ notice – now', 4], ['sub-clause 4.2, please', 3]])(
   '%j has %i words', (text, count) => { expect(countWords(text)).toBe(count); });
 
+test('a long line with no words in it is counted quickly', () => {
+  const began = performance.now();
+  expect(countWords('-'.repeat(40_000))).toBe(0);
+  expect(performance.now() - began).toBeLessThan(1500); // It once took fourteen seconds.
+});
+
 test('the time of a typed change is kept to the minute, and nothing else in the file changes', async () => {
   expect(minuteOf('2026-12-28T20:03:14.259Z')).toBe('2026-12-28T20:03:00.001Z');
   for (const other of ['2026-12-28T20:03:14Z', '2026-12-28T20:03:00.001Z', 'not a time']) expect(minuteOf(other)).toBe(other);
@@ -86,6 +92,13 @@ test('a contract made to be slow to read is refused, or read quickly', async () 
   expect(await hideTyping(await nested('w:p', 5))).toBeNull();
   expect(await hideTyping(await made((p, add) => { for (let i = 0; i < 200_000; i++) add(p, 'w:r'); }))).toBeNull();
   expect(await hideTyping(new TextEncoder().encode('PK, but not a Word file'))).toBeNull();
+
+  const names = Array.from({ length: 1000 }, (_, i) => `q${i}`);
+  expect(await hideTyping(await made((p) => {
+    const top = p.ownerDocument.documentElement;
+    for (const name of names) top.setAttribute(`xmlns:${name}`, 'made-up');
+    top.setAttribute('mc:Ignorable', names.join(' '));
+  }))).toBeNull();
 
   const attributes = await made((p) => { for (let i = 0; i < 20_000; i++) p.setAttribute(`x:a${i}:date`, '1'); });
   const began = performance.now();

@@ -58,11 +58,12 @@ const times = ['w:date', 'w16du:dateUtc', 'w16cex:dateUtc'];
 // Null if it can't be a contract from the editor.
 export async function hideTyping(file: Uint8Array) {
   const doc = await load(file).catch(() => null);
-  // The contract itself, and the parts that hold its comments.
   for (const { partname, _element } of doc?.pkg.parts ?? []) {
-    if (!_element || !/^\/word\/(document|comments\w*)\.xml$/.test(partname)) continue;
-    const nodes = everyNode(_element);
-    if (!nodes) return null;
+    const nodes = _element ? everyNode(_element) : [];
+    // Saving looks for each name in this list in the whole file. Word lists about ten.
+    if (!nodes || (_element?.getAttribute('mc:Ignorable') ?? '').length > 1000) return null;
+    // The contract itself, and the parts that hold its comments.
+    if (!/^\/word\/(document|comments\w*)\.xml$/.test(partname)) continue;
     for (const node of nodes) for (const name of times) {
       const time = node.getAttribute(name);
       if (time) node.setAttribute(name, minuteOf(time));
