@@ -3,12 +3,12 @@ import { asAdmin } from './admin.ts';
 import { candidateColumns, copyFor, type CandidateCopy } from './candidate-copy.ts';
 import type { Draft } from './draft-shape.ts';
 import type { Person } from './sign-in.ts';
-import { lines, missing, readNames, untitled, type Guide, type Todo, type Trap, type Version } from './version-rules.ts';
+import { lines, missing, readNames, untitled, type Guide, type Kind, type Todo, type Trap, type Version } from './version-rules.ts';
 
 type Db = Parameters<Parameters<typeof asAdmin>[1]>[0];
-export type VersionSummary = Pick<Version, 'id' | 'title' | 'state' | 'candidates'> & { namesLeft: number };
+export type VersionSummary = Pick<Version, 'id' | 'title' | 'state' | 'kind' | 'candidates'> & { namesLeft: number };
 
-const summaryColumns = `id, title, state, cardinality(other_sides_used) as candidates, cardinality(other_sides) as "namesLeft"`;
+const summaryColumns = `id, title, state, kind, cardinality(other_sides_used) as candidates, cardinality(other_sides) as "namesLeft"`;
 const inUse = 'exists (select from app.role where test_version_id = v.id)';
 
 export const versions = (me: Person): Promise<VersionSummary[]> => asAdmin(me, async (db) =>
@@ -19,7 +19,7 @@ export const version = (me: Person, id: string): Promise<Version | null> => asAd
 
 async function read(db: Db, id: string): Promise<Version | null> {
   const { rows: [found] } = await db.query(
-    `select id, title, state, ${candidateColumns}, model_answer as "modelAnswer", reply_guide as "replyGuide",
+    `select id, title, state, kind, about, ${candidateColumns}, model_answer as "modelAnswer", reply_guide as "replyGuide",
             twist_guide as "twistGuide", ai_notes as notes, other_sides as "otherSides", cardinality(other_sides_used) as candidates,
             ${inUse} as "inUse"
      from app.test_version v where id = $1`, [id]);
@@ -48,6 +48,10 @@ const change = (me: Person, id: string, work: (db: Db) => Promise<unknown>): Pro
 export const saveWording = (me: Person, id: string, w: CandidateCopy & { title: string }) => change(me, id, (db) => db.query(
   `update app.test_version set title = $2, acts_for = $3, email = $4, files = $5, contract = $6, twist = $7 where id = $1`,
   [id, w.title, w.actsFor, w.email, JSON.stringify(w.files), JSON.stringify(w.contract), w.twist]));
+
+// Whether it is a template or a demo, and what companies read under its title.
+export const savePurpose = (me: Person, id: string, { kind, about }: { kind: Exclude<Kind, 'company'>; about: string }) =>
+  change(me, id, (db) => db.query('update app.test_version set kind = $2, about = $3 where id = $1', [id, kind, about]));
 
 export const saveGuide = (me: Person, id: string, g: Guide) => change(me, id, (db) => db.query(
   'update app.test_version set model_answer = $2, reply_guide = $3, twist_guide = $4 where id = $1',

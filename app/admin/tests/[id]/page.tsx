@@ -3,14 +3,16 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm, type Outcome } from '@/components/action-form';
-import { TextField } from '@/components/form-field';
+import { FormField, TextField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
+import { Label } from '@/components/ui/label';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { field, isId, listed, longest } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { missing } from '@/lib/version-rules';
-import { backToDraft, makeLive, retire, saveNames, version } from '@/lib/versions';
-import { stateMeans, stateNames } from '../state-names';
+import { backToDraft, makeLive, retire, saveNames, savePurpose, version } from '@/lib/versions';
+import { demoIsLive, kindNames, stateMeans, stateNames } from '../state-names';
 
 export const metadata: Metadata = { title: `Test – ${siteName}` };
 
@@ -23,6 +25,18 @@ async function names(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   const leftOut = await saveNames(me, id, typed);
   revalidatePath(`/admin/tests/${id}`);
   return leftOut.length ? { problem: `The names are saved, apart from these: ${listed(leftOut)}.` } : { done: 'The names are saved.' };
+}
+
+async function purpose(id: string, _: Outcome, form: FormData): Promise<Outcome> {
+  'use server';
+  const me = await signedIn('admin');
+  if (!isId(id)) notFound();
+  const [kind, about] = [field(form, 'kind'), field(form, 'about')];
+  if (kind !== 'template' && kind !== 'demo') return { problem: 'Choose a template or a demo.' };
+  if (about.length > 300) return { problem: 'Keep that line to 300 characters.' };
+  if (!(await savePurpose(me, id, { kind, about }))) return { problem: 'This test isn’t a draft any more, so it can’t change.' };
+  revalidatePath(`/admin/tests/${id}`);
+  return { done: 'Saved.' };
 }
 
 async function live(id: string): Promise<Outcome> {
@@ -67,7 +81,8 @@ export default async function TestPage({ params }: PageProps<'/admin/tests/[id]'
   return (
     <SignedInPage me={me} title={found.title}>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-3">
-        <dt className="text-muted-foreground">State</dt><dd>{stateNames[found.state]}. {stateMeans[found.state]}</dd>
+        <dt className="text-muted-foreground">State</dt><dd>{stateNames[found.state]}. {found.kind === 'demo' && found.state === 'live' ? demoIsLive : stateMeans[found.state]}</dd>
+        <dt className="text-muted-foreground">Kind</dt><dd>{kindNames[found.kind]}</dd>
         <dt className="text-muted-foreground">Candidates so far</dt><dd>{found.candidates}</dd>
       </dl>
 
@@ -105,6 +120,19 @@ export default async function TestPage({ params }: PageProps<'/admin/tests/[id]'
       {found.state !== 'draft' && !found.inUse && (
         <ActionForm key="draft" action={reopen.bind(null, id)} button="Go back to a draft" minor keep />
       )}
+
+      <h2 className="mt-10 text-xl font-semibold">Who can open it</h2>
+      <ActionForm action={purpose.bind(null, id)} button="Save who can open it" minor keep locked={found.state !== 'draft'}>
+        <div className="grid gap-2">
+          <Label htmlFor="kind">Template or demo</Label>
+          <p id="kind-hint" className="text-sm text-muted-foreground">Companies you’ve approved can open and use a template. Anyone can open a demo, and nobody can use one, so never make a demo of a real test.</p>
+          <NativeSelect id="kind" name="kind" aria-describedby="kind-hint" className="w-full" defaultValue={found.kind}>
+            <NativeSelectOption value="template">Template</NativeSelectOption><NativeSelectOption value="demo">Demo</NativeSelectOption>
+          </NativeSelect>
+        </div>
+        <FormField name="about" label="One line about it (optional)" maxLength={300} defaultValue={found.about} autoComplete="off"
+          hint="Shown under the title, such as “Acts for the customer. For lawyers with two to five years’ experience.”" />
+      </ActionForm>
 
       <h2 className="mt-10 text-xl font-semibold">Names for the other side</h2>
       <ActionForm action={names.bind(null, id)} button="Save names" minor keep>

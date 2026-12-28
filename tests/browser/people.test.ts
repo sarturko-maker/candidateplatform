@@ -67,16 +67,18 @@ test('from a new customer to a role and a team', async ({ page, browser }) => {
 
   const theirs = await (await browser.newContext()).newPage();
   await signIn(theirs, email);
-  await expect(heading(theirs)).toHaveText('Roles');
-  await theirs.getByRole('link', { name: 'Add a role' }).click();
+  await expect(heading(theirs)).toHaveText('Hello, Sam');
+  await theirs.getByRole('link', { name: 'Templates' }).click();
+  await theirs.getByRole('main').getByRole('listitem').getByRole('link').first().click();
+  await theirs.getByRole('link', { name: 'Use it as it is' }).click();
   await theirs.getByLabel('Job title').fill('Contracts lawyer');
-  await theirs.getByLabel('Closing date').fill('2020-01-01');
+  await theirs.getByLabel('They can take the test until').fill('2020-01-01');
   await press(theirs, 'Add role');
-  await expect(theirs.getByRole('main').getByRole('alert')).toHaveText('The closing date has already passed.');
-  await theirs.getByLabel('Closing date').fill('2099-03-31');
+  await expect(theirs.getByRole('main').getByRole('alert')).toHaveText('The last day to take the test has already passed.');
+  await theirs.getByLabel('They can take the test until').fill('2099-03-31');
   await theirs.getByLabel(/^Delete results on/).fill('2099-03-01');
   await press(theirs, 'Add role');
-  await expect(theirs.getByRole('main').getByRole('alert')).toHaveText(/deleted after the closing date/);
+  await expect(theirs.getByRole('main').getByRole('alert')).toHaveText(/deleted after the last day/);
   await theirs.getByLabel(/^Delete results on/).fill('2099-12-31');
   await press(theirs, 'Add role');
   await expect(heading(theirs)).toHaveText('Contracts lawyer');
@@ -138,7 +140,8 @@ test('no page has a serious accessibility fault', async ({ page, baseURL }) => {
   const visits: [Parameters<typeof sessionFor>[0] | null, string[]][] = [
     [null, ['/sign-in', '/sign-in/link', '/outbox', '/nowhere']],
     [world.a.candidates.done, ['/candidate']],
-    [world.a.team[0], ['/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]],
+    [world.fresh.team[0], ['/company', '/company/templates', '/company/roles/new', '/company/team', `/demos/${world.demoId}`]],
+    [world.a.team[0], ['/company/templates', `/company/templates/${world.a.versionId}`, '/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]],
     [world.admin, ['/admin', '/admin/customers/new', `/admin/customers/${world.a.id}`, '/admin/tests', '/admin/tests/new',
       ...[world.draftId, world.a.versionId].flatMap((id) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/admin/tests/${id}${part}`)),
       `/admin/tests/${world.draftId}/guide/${world.draftTrapId}`, `/admin/tests/${world.draftId}/guide/new`, `/admin/tests/${world.a.versionId}/guide/${world.a.trapId}`]],

@@ -15,5 +15,6 @@ export function refuseStandIns(settings: Settings) {
     .filter(([name, live]) => settings[name] !== live)
     .map(([name, live]) => `${name} must be "${live}"`);
   if (!settings.SITE_URL?.startsWith('https://')) wrong.push('SITE_URL must be the site’s own https address');
+  if (!settings.CONTACT_EMAIL?.includes('@') || settings.CONTACT_EMAIL.endsWith('.example')) wrong.push('CONTACT_EMAIL must be a real address');
   if (wrong.length) throw new Error(`Refusing to start on Vercel: ${wrong.join(', ')}.`);
 }

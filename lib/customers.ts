@@ -4,6 +4,7 @@ import type { Person } from './sign-in.ts';
 
 export type Customer = {
   id: string; name: string; billingContact: string;
+  approved: boolean; candidatesAllowed: number; candidatesInvited: number;
   rolesOrdered: number; rolesMade: number; unpaidPence: number;
 };
 export type Order = {
@@ -11,6 +12,7 @@ export type Order = {
 };
 
 const customerColumns = `c.id, c.name, c.billing_contact as "billingContact",
+  c.approved_at is not null as approved, c.candidates_allowed as "candidatesAllowed", c.candidates_invited as "candidatesInvited",
   (select coalesce(sum(roles), 0)::int from app.customer_order where company_id = c.id) as "rolesOrdered",
   (select count(*)::int from app.role where company_id = c.id) as "rolesMade",
   (select coalesce(sum(amount_pence), 0)::int from app.customer_order
@@ -34,15 +36,37 @@ export const customer = (me: Person, id: string) => asAdmin(me, async (db) => {
   return { ...found, team: team.rows, roles: roles.rows, orders: orders.rows };
 });
 
+export type Waiting = { id: string; name: string; since: string; person: string; email: string };
+
+// Companies that signed up by themselves and can't open the templates yet, the
+// oldest first, each with the first person on its team.
+export const waiting = (me: Person): Promise<Waiting[]> => asAdmin(me, async (db) => (await db.query(
+  `select c.id, c.name, (c.created_at at time zone 'Europe/London')::date::text as since,
+          coalesce(p.name, '') as person, coalesce(p.email, '') as email
+   from app.company c left join lateral (
+     select name, email from app.person where company_id = c.id order by created_at, id limit 1) p on true
+   where c.approved_at is null order by c.created_at, c.id`)).rows);
+
+// Opens the templates to a company. Gives back whom to tell, which is nobody if
+// it was approved already.
+export const approve = (me: Person, id: string): Promise<string[]> => asAdmin(me, async (db) => {
+  const { rowCount } = await db.query('update app.company set approved_at = now() where id = $1 and approved_at is null', [id]);
+  if (!rowCount) return [];
+  return (await db.query('select email from app.person where company_id = $1 order by email', [id])).rows.map((r) => r.email);
+});
+
+export const allowCandidates = (me: Person, id: string, count: number) => asAdmin(me, (db) =>
+  db.query('update app.company set candidates_allowed = $2 where id = $1', [id, count]));
+
 type NewCustomer = { company: string; billingContact: string; name: string; email: string };
 
-// Adds the company and the first person on its team, who can then add the rest.
+// Adds the company, approved, and the first person on its team, who can then add the rest.
 // Null if somebody already signs in with that address.
 export async function addCustomer(me: Person, { company, billingContact, name, email }: NewCustomer) {
   try {
     return await asAdmin(me, async (db) => {
       const { rows: [{ id }] } = await db.query<{ id: string }>(
-        'insert into app.company (name, billing_contact) values ($1, $2) returning id', [company, billingContact]);
+        'insert into app.company (name, billing_contact, approved_at) values ($1, $2, now()) returning id', [company, billingContact]);
       await db.query(`insert into app.person (kind, company_id, name, email) values ('company', $1, $2, $3)`,
         [id, name, email]);
       return id;

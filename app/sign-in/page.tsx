@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { ActionForm, type Outcome } from '@/components/action-form';
 import { FormField } from '@/components/form-field';
+import { PublicPage } from '@/components/public-page';
 import { field, isEmail } from '@/lib/forms';
 import { send } from '@/lib/mail';
 import { homes } from '@/lib/people';
@@ -32,13 +33,12 @@ export default async function SignIn() {
   const me = await currentPerson();
   if (me) redirect(homes[me.kind]);
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="font-medium">{siteName}</p>
-      <h1 className="mt-10 text-4xl font-semibold tracking-tight">Sign in</h1>
+    <PublicPage>
+      <h1 className="text-4xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-4 text-lg">We’ll email you a link. There is no password.</p>
       <ActionForm action={askForLink} button="Email me a link">
         <FormField name="email" label="Email address" type="email" autoComplete="email" required />
       </ActionForm>
-    </main>
+    </PublicPage>
   );
 }

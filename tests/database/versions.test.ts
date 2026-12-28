@@ -3,7 +3,7 @@ import { testsToChoose } from '@/lib/company';
 import { asSystem } from '@/lib/db';
 import type { Person } from '@/lib/sign-in';
 import {
-  addVersion, backToDraft, makeLive, preview, removeTrap, retire, saveGuide, saveNames, saveTrap, saveWording, version, versions,
+  addVersion, backToDraft, makeLive, preview, removeTrap, retire, saveGuide, saveNames, savePurpose, saveTrap, saveWording, version, versions,
 } from '@/lib/versions';
 import { newPerson, newVersion, newWorld } from '../world';
 
@@ -16,6 +16,7 @@ beforeAll(async () => {
 });
 const newDraft = () => asSystem((db) => newVersion(db, 'draft'));
 const wording = { title: 'New title', actsFor: '', email: '', files: [], contract: null, twist: '' };
+const purpose = { kind: 'template', about: 'New line' } as const;
 const guide = { modelAnswer: 'New answer', replyGuide: [], twistGuide: [] };
 const trap = { decoy: false, type: '', clauses: '', whatItDoes: 'New', caught: '', partlyCaught: '', interviewQuestion: '' };
 
@@ -32,7 +33,7 @@ const newAttempt = (versionId: string) => asSystem(async (db) => {
 // be on the first list here because it gives nothing away.
 test('every part of a made-up test holds a word that gives it away', async () => {
   const harmless = {
-    test_version: ['id', 'title', 'state', 'created_at', 'other_sides', 'other_sides_used'],
+    test_version: ['id', 'title', 'state', 'kind', 'company_id', 'copied_from', 'created_at', 'other_sides', 'other_sides_used'],
     trap: ['id', 'test_version_id', 'decoy'],
   };
   const forCandidates = ['acts_for', 'email', 'files', 'contract', 'twist'];
@@ -41,7 +42,7 @@ test('every part of a made-up test holds a word that gives it away', async () =>
     for (const row of rows) {
       for (const [column, value] of Object.entries(row)) {
         if (harmless[table].includes(column)) continue;
-        const kind = forCandidates.includes(column) ? 'secret-' : 'hidden-';
+        const kind = forCandidates.includes(column) ? 'secret-' : column === 'about' ? 'shown-' : 'hidden-';
         expect(JSON.stringify(value), `${table}.${column}`).toContain(kind);
       }
     }
@@ -85,7 +86,7 @@ test('only a draft can be changed', async () => {
   const id = await newDraft();
   const { traps: [{ id: trapId }] } = (await version(me, id))!;
   const changes = [
-    () => saveWording(me, id, wording), () => saveGuide(me, id, guide), () => saveTrap(me, id, null, trap),
+    () => savePurpose(me, id, purpose), () => saveWording(me, id, wording), () => saveGuide(me, id, guide), () => saveTrap(me, id, null, trap),
     () => saveTrap(me, id, trapId, trap), () => removeTrap(me, id, trapId),
   ];
   expect(await makeLive(me, id)).toEqual([]);
@@ -98,7 +99,7 @@ test('only a draft can be changed', async () => {
 
   expect(await backToDraft(me, id)).toBe(true);
   for (const change of changes) expect(await change()).toBe(true);
-  expect(await version(me, id)).toMatchObject({ title: 'New title', modelAnswer: 'New answer', state: 'draft' });
+  expect(await version(me, id)).toMatchObject({ title: 'New title', about: 'New line', modelAnswer: 'New answer', state: 'draft' });
 });
 
 test('a trap can’t be changed through another test', async () => {
@@ -135,6 +136,16 @@ test('companies can choose a test only while it is live, and one in use can’t 
   expect((await version(me, id))!.state).toBe('retired');
 });
 
+test('companies can’t choose a demo, which can go live with no names', async () => {
+  const them: Person = { ...world.a.team[0], kind: 'company', name: 'Sam', companyId: world.a.id, companyName: 'A' };
+  const id = await newDraft();
+  await saveNames(me, id, '');
+  expect((await makeLive(me, id)).map((todo) => todo.box)).toEqual(['names']);
+  await savePurpose(me, id, { kind: 'demo', about: '' });
+  expect(await makeLive(me, id)).toEqual([]);
+  expect((await testsToChoose(them)).some((t) => t.id === id)).toBe(false);
+});
+
 test('a preview uses up no names, and each number shows another one', async () => {
   const id = await newDraft();
   await saveNames(me, id, 'One Example\nTwo Example');
@@ -153,7 +164,7 @@ test('none of the admin’s tools for tests work for anyone else', async () => {
   for (const kind of ['company', 'candidate'] as const) {
     const other: Person = { ...world.a.team[0], kind, name: 'Sam', companyId: world.a.id, companyName: 'A' };
     for (const call of [
-      () => versions(other), () => version(other, id), () => addVersion(other, 'X'), () => saveWording(other, id, wording),
+      () => versions(other), () => version(other, id), () => addVersion(other, 'X'), () => savePurpose(other, id, purpose), () => saveWording(other, id, wording),
       () => saveGuide(other, id, guide), () => saveTrap(other, id, null, trap), () => removeTrap(other, id, before!.traps[0].id),
       () => saveNames(other, id, 'X'), () => makeLive(other, id), () => retire(other, id), () => backToDraft(other, id), () => preview(other, id),
     ]) await expect(call()).rejects.toThrow('Only the admin can do this');

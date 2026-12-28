@@ -21,19 +21,22 @@ export async function newPerson(db: Db, kind: string, companyId: string | null =
 // A whole test, with words that give away where they came from. No candidate may
 // ever be sent one that starts with "hidden-". The ones that start with "secret-"
 // are for a candidate, at the right stage. Only an admin sees either before then.
+// Words that start with "shown-" are for companies and not for candidates. In a
+// demo, which anyone may read, all but the hidden ones start with "open-" instead.
 // tests/database/versions.test.ts fails if a part of a test has no such word.
-export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired') {
+export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired', kind: 'template' | 'demo' = 'template') {
+  const [word, about] = kind === 'demo' ? ['open', 'open-about'] : ['secret', 'shown-about'];
   const id = await one(db, `insert into app.test_version
-      (title, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, ai_notes, other_sides)
-    values ($1, $2, 'secret-client', 'secret-email from {other side}', $3, $4, 'secret-twist about {other side}',
+      (title, state, kind, about, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, ai_notes, other_sides)
+    values ($1, $2, $6, $7, $8 || '-client', $8 || '-email from {other side}', $3, $4, $8 || '-twist about {other side}',
       'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', 'hidden-ai-notes', $5) returning id`,
     [`Test ${randomUUID().slice(0, 8)}`, state,
-      JSON.stringify(['Client profile', 'Policy', 'Playbook'].map((name, i) => ({ name, text: `secret-file-${i + 1}` }))),
-      JSON.stringify({ title: 'secret-contract', parties: 'Between {other side} and secret-client.', clauses: [
-        { heading: 'Services', text: 'secret-clause-1 is done by {other side}.' },
-        { heading: 'Term', text: 'secret-clause-2 lasts for one year.' },
+      JSON.stringify(['Client profile', 'Policy', 'Playbook'].map((name, i) => ({ name, text: `${word}-file-${i + 1}` }))),
+      JSON.stringify({ title: `${word}-contract`, parties: `Between {other side} and ${word}-client.`, clauses: [
+        { heading: 'Services', text: `${word}-clause-1 is done by {other side}.` },
+        { heading: 'Term', text: `${word}-clause-2 lasts for one year.` },
       ] }),
-      Array.from({ length: 30 }, (_, i) => `Name${i + 1}x Example Limited`)]);
+      Array.from({ length: 30 }, (_, i) => `Name${i + 1}x Example Limited`), kind, about, word]);
   for (const kind of ['trap', 'decoy']) {
     await db.query(`insert into app.trap
         (test_version_id, decoy, type, clauses, what_it_does, caught, partly_caught, interview_question)
@@ -44,7 +47,8 @@ export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired') {
 }
 
 async function newCompany(db: Db, versionState: 'live' | 'retired') {
-  const id = await one(db, `insert into app.company (name, billing_contact) values ($1, 'Billing Example') returning id`,
+  const id = await one(db, `insert into app.company (name, billing_contact, approved_at, candidates_allowed)
+    values ($1, 'Billing Example', now(), 100) returning id`,
     [`Company ${randomUUID().slice(0, 8)}`]);
   const team = [await newPerson(db, 'company', id), await newPerson(db, 'company', id)];
   const versionId = await newVersion(db, versionState);
@@ -80,6 +84,13 @@ async function newSpares(db: Db) {
   return { draftId, draftTrapId, spareId: await newVersion(db, 'retired') };
 }
 
+// A company that has just created its own account, so the admin hasn't approved it.
+async function newArrival(db: Db) {
+  const name = `Company ${randomUUID().slice(0, 8)}`;
+  const id = await one(db, 'insert into app.company (name) values ($1) returning id', [name]);
+  return { id, name, team: [await newPerson(db, 'company', id)] };
+}
+
 export type Company = Awaited<ReturnType<typeof newCompany>>;
 
 export const newWorld = () => asSystem(async (db) => ({
@@ -87,6 +98,8 @@ export const newWorld = () => asSystem(async (db) => ({
   b: await newCompany(db, 'retired'),
   admin: await newPerson(db, 'admin'),
   ...(await newSpares(db)),
+  fresh: await newArrival(db),
+  demoId: await newVersion(db, 'live', 'demo'),
   stranger: { id: '', signInId: randomUUID(), email: 'nobody@people.example' }, // Has no account.
 }));
 

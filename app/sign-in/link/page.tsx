@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm, type Outcome } from '@/components/action-form';
+import { PublicPage } from '@/components/public-page';
 import { field } from '@/lib/forms';
 import { homes } from '@/lib/people';
 import { currentPerson, useLink } from '@/lib/sign-in';
@@ -22,9 +23,8 @@ async function signIn(_: Outcome, form: FormData): Promise<Outcome> {
 export default async function OpenLink({ searchParams }: PageProps<'/sign-in/link'>) {
   const { token } = await searchParams;
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="font-medium">{siteName}</p>
-      <h1 className="mt-10 text-4xl font-semibold tracking-tight">Sign in</h1>
+    <PublicPage>
+      <h1 className="text-4xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-4 text-lg">Press the button to sign in on this computer.</p>
       <ActionForm action={signIn} button="Sign in">
         <input type="hidden" name="token" value={typeof token === 'string' ? token : ''} />
@@ -32,6 +32,6 @@ export default async function OpenLink({ searchParams }: PageProps<'/sign-in/lin
       <Link href="/sign-in" className="mt-8 inline-block text-primary underline underline-offset-4">
         Ask for a new link
       </Link>
-    </main>
+    </PublicPage>
   );
 }

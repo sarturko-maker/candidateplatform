@@ -12,13 +12,13 @@ if (!pool.listenerCount('error')) {
   pool.on('error', (e) => console.error('Lost a database connection:', e.message));
 }
 
-async function run<T>(signInId: string | null, work: (db: PoolClient) => Promise<T>) {
+async function run<T>(signInId: string | null, rules: boolean, work: (db: PoolClient) => Promise<T>) {
   const db = await pool.connect();
   try {
     await db.query('begin');
-    if (signInId) {
+    if (rules) {
       await db.query(`select set_config('request.jwt.claims', $1, true)`,
-        [JSON.stringify({ sub: signInId, role: 'authenticated' })]);
+        [signInId ? JSON.stringify({ sub: signInId, role: 'authenticated' }) : '']);
       await db.query('set local role authenticated');
     }
     const result = await work(db);
@@ -35,7 +35,10 @@ async function run<T>(signInId: string | null, work: (db: PoolClient) => Promise
 // What a signed-in person does. The database applies its access rules.
 export const asPerson = <T>(signInId: string, work: (db: PoolClient) => Promise<T>) => {
   if (!signInId) throw new Error('Not signed in');
-  return run(signInId, work);
+  return run(signInId, true, work);
 };
+// What anyone may see, signed in or not. The access rules apply here too, and
+// treat everyone as a stranger.
+export const asAnyone = <T>(work: (db: PoolClient) => Promise<T>) => run(null, true, work);
 // Sign-in, timed jobs and the admin's tools only. No access rules apply.
-export const asSystem = <T>(work: (db: PoolClient) => Promise<T>) => run(null, work);
+export const asSystem = <T>(work: (db: PoolClient) => Promise<T>) => run(null, false, work);

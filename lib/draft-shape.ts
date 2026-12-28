@@ -9,7 +9,7 @@ export type Plan = {
   assumptions: string[]; // What the AI chose because nobody said.
   items: { decoy: boolean; clauses: string; whatItDoes: string; goodLawyer: string }[];
 };
-export type Draft = Omit<Version, 'id' | 'state' | 'candidates' | 'inUse' | 'traps'> & { traps: Omit<Trap, 'id'>[] };
+export type Draft = Omit<Version, 'id' | 'state' | 'kind' | 'about' | 'candidates' | 'inUse' | 'traps'> & { traps: Omit<Trap, 'id'>[] };
 
 // The parts of JSON Schema that we use.
 type Shape =

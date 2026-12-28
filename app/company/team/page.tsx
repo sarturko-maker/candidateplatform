@@ -5,7 +5,7 @@ import { FormField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { addTeammate, removeTeammate, team } from '@/lib/company';
+import { addTeammate, removeTeammate, standing, team } from '@/lib/company';
 import { field, isEmail, isId, isName } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteAddress, siteName } from '@/lib/site';
@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: `Team – ${siteName}` };
 async function add(_: Outcome, form: FormData): Promise<Outcome> {
   'use server';
   const me = await signedIn('company');
+  if (!(await standing(me)).approved) return { problem: 'You can add colleagues once we’ve approved your company.' };
   const [name, email] = [field(form, 'name'), field(form, 'email')];
   if (!isName(name)) return { problem: 'Give their name, in up to 200 characters.' };
   if (!isEmail(email)) return { problem: 'That doesn’t look like an email address.' };
@@ -34,7 +35,7 @@ async function remove(id: string) {
 
 export default async function Team() {
   const me = await signedIn('company');
-  const people = await team(me);
+  const [people, { approved }] = [await team(me), await standing(me)];
   return (
     <SignedInPage me={me} title="Team">
       <p className="mt-4">Everyone here can see and do the same things for {me.companyName}.</p>
@@ -62,10 +63,12 @@ export default async function Team() {
         </TableBody>
       </Table>
       <h2 className="mt-12 text-xl font-semibold">Add someone</h2>
-      <ActionForm action={add} button="Add to team">
-        <FormField name="name" label="Name" maxLength={200} autoComplete="off" required />
-        <FormField name="email" label="Email address" type="email" autoComplete="off" required />
-      </ActionForm>
+      {approved ? (
+        <ActionForm action={add} button="Add to team">
+          <FormField name="name" label="Name" maxLength={200} autoComplete="off" required />
+          <FormField name="email" label="Email address" type="email" autoComplete="off" required />
+        </ActionForm>
+      ) : <p className="mt-3">You can add colleagues once we’ve approved your company. We’ll email you.</p>}
     </SignedInPage>
   );
 }
