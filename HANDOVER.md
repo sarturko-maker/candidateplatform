@@ -2,11 +2,17 @@
 
 ## 1. Where we are
 
-Chunk 3, "People and permissions", is finished. It is on the branch `chunk-3-people-and-permissions`, and its pull request waits for the owner's "go". Merge it first.
+Chunk 4, "Writing a test", works and its checks pass. It is on the branch `chunk-4-writing-a-test`, in pull request 5, which isn't merged. The owner tried it on 28 December 2026 and wants the way a test is written changed.
 
-It added every table with its access rules, sign-in by emailed link, the outbox, and the company and admin screens. Two companies were tried side by side in a browser: neither could open the other's pages or files, even with exact links, and a used or old sign-in link was refused.
+**Next is a refinement of chunk 4, not chunk 5.** `BUILD-NOTES.md` doesn't list it yet. Section 6 says what it is and what to settle first.
 
-Chunk 4, "Writing a test", comes next.
+What the owner said:
+
+- The preview is right: email and files on the left, contract on the right.
+- Writing a test is too rigid. He had to battle a form. The form should be an option, not the only way in.
+- He typed "test" in every box and got "Clause 1 needs a short heading, a full stop and then its text, all on one line." He understood it, but not how to fix it.
+- The main way in should be led by AI. Someone describes the test they want, or drops in their own playbooks and policies if they trust the site with them, and the AI drafts the whole test.
+- The AI works from a skill, which he will refine himself. He asked only for its outline for now.
 
 ## 2. What works
 
@@ -17,12 +23,14 @@ Chunk 4, "Writing a test", comes next.
   - throw a change out with the X on its card
   - press "Save", then reload the page and find everything still there
   - press "Download last save" to get the Word file
-- Run `npm run reset` once before trying chunk 3, because the database has new tables. It wipes the local database and puts in made-up people:
+- Run `npm run reset` once before trying chunk 4, because the database has changed. It wipes the local database and puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
   - kit@candidate.example is a candidate
 - To sign in, go to http://localhost:3000/sign-in and type one of those addresses. Then open http://localhost:3000/outbox, which shows the email, and follow its link. Use an incognito window to be a second person at the same time.
+- The admin's "Tests" page lists every test. "Write a test" starts a draft. Each test has a page for its wording, one for its guide, and a preview, and its own page lists what is still to do before it can go live.
+- The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin sees customers, adds one with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
 - A company sees its roles and team, adds a role with a test and dates, and adds or removes colleagues.
 - A candidate sees a page that says where invitations will appear. Chunk 5 fills it.
@@ -34,9 +42,14 @@ Chunk 4, "Writing a test", comes next.
 - `lib/sign-in.ts`: `makeLink`, `useLink`, `currentPerson` and `signOut`. `makeLink` gives back the link and the address to send it to. Never send it to the address that was typed. `lib/mail.ts`: `send`, and `outbox` for the page.
 - `lib/people.ts`: `signedIn('company')` gives the person, or sends them to sign in, or says "not found". **Every page and every form action for signed-in people must start with it.** A form action can be called without opening its page.
 - `lib/admin.ts`: `asAdmin(me, work)` is the only way for the admin's tools to skip the access rules. `npm run check` fails if a page, or any other file it doesn't list, uses `asSystem`.
+- `lib/candidate-copy.ts`: **the only way from a test to a candidate's screen.** Read the test with `candidateColumns` and send what `copyFor(row, name)` gives back. `fillIn` puts the other side's name into any other text, such as the guide on the marking screen.
+- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
+- `app/admin/tests/`: the pages. The preview is under `[id]/preview`.
+- `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. In Claude Code, `/write-a-test` runs it, so the owner can try it before the site can. Nothing on the site uses it yet.
+- The database gives each new row in `app.attempt` the next name from its test's `other_sides`, moves that name to `other_sides_used`, and ignores any name given by hand. With none left, the insert fails with the constraint name `other_sides_left`. The number of candidates on a test is the number of names used.
 - `lib/company.ts` and `lib/customers.ts`: what a company and the admin can do. `lib/forms.ts`: checking what was typed, and showing dates and money.
 - `lib/file-access.ts`: who may open a file. It is asked every time, so a link passed to someone else doesn't open. A candidate's files go under `attempt/<attempt id>/`, and whoever may see the answer may open them.
-- `components/`: `SignedInPage` is the frame of every signed-in page, `ActionForm` a form that shows what went wrong, and `FormField` one labelled box.
+- `components/`: `SignedInPage` is the frame of every signed-in page, `ActionForm` a form that shows what went wrong, `FormField` one labelled box and `TextField` a large one. `ActionForm` takes `keep` for changing something that is already there, and `locked` for showing it only.
 - `db/002-every-other-record.sql`: all the other tables and their rules. Anything without both a rule and a grant is closed.
 - `db/001-companies-and-people.sql`: the `app` schema, `app.company` and `app.person`, their read-only rules, and `app.my_company()`, which gives the signed-in person's company. New tables go in new numbered files.
 - `db/local-only.sql`: stands in for what Supabase provides. `db/sample-data.sql`: the made-up people. `db/setup-laptop.sql`: run once per laptop, already done on the owner's.
@@ -50,9 +63,10 @@ Chunk 4, "Writing a test", comes next.
 - `scripts/boundaries.ts`: the list of connector files and the packages each may import. Any file may read from disk with the few functions it lists. Only `lib/files.ts` may write.
 - `scripts/test-env.ts` points the tests at `TEST_DATABASE_URL` and `.data/test-files`, so they never touch the owner's data. It also switches the real AI off and empties `AI_KEY`, so they never use the owner's key.
 - `lib/site.ts` holds the site's name. `app/globals.css` holds every colour.
-- `tests/world.ts`: two made-up companies with a team, a role, and a candidate at every stage. `sessionFor(person)` gives a cookie, so that a test can skip the email.
+- `tests/world.ts`: two made-up companies with a team, a role, and a candidate at every stage, and two tests that nobody uses. In a made-up test, words that start with `hidden-` must never reach a candidate, and words that start with `secret-` only at the right stage. `sessionFor(person)` gives a cookie, so that a test can skip the email.
 - `.claude/claude-security-guidance.md`: the safety rules, for the security-guidance plugin that the owner has been asked to install.
-- `tests/database/permissions.test.ts` covers every table and `tests/browser/access.test.ts` every address. **Both fail when a new one isn't listed**, so add it there first. `access.test.ts` also sends each form again as the wrong person. Add every new form to its list.
+- `tests/database/permissions.test.ts` covers every table and `tests/browser/access.test.ts` every address. **Both fail when a new one isn't listed.** Addresses are listed in `tests/browser/pages.ts`. `access.test.ts` also sends each form again as the wrong person. Add every new form to its list.
+- `tests/browser/leaks.test.ts` opens every listed address as a candidate at each stage and searches what arrives, Word files included. A new column in `app.test_version` or `app.trap` fails `tests/database/versions.test.ts` until it has a marker word or is listed as harmless.
 - Tests: `tests/unit`, `tests/database` and `tests/browser`. The browser tests build the site and run it on port 3100, so `npm run dev` can stay open.
 
 ## 4. Watch out for
@@ -62,6 +76,10 @@ Chunk 4, "Writing a test", comes next.
 - A person's rule on `app.person` can't look inside `app.person` directly, or Postgres goes round in circles. Use a function like `app.my_company()`.
 - Two tables whose rules look inside each other send Postgres round in circles as well. `app.is_live()` is there for that reason.
 - A company can read only the `id`, `title` and `state` of a test. `select *` on `app.test_version` is refused for everyone signed in.
+- The leak tests skip `/_next/static`, because those files are the same for everyone and are built without the database. Never write anything about a real test into the code.
+- On a page that a candidate sees, a `<Link>` to a private page could load it ahead of time. The preview's links have `prefetch={false}` for that reason.
+- React puts a large box back to its first text when a page starts up, so words typed before that are lost. `ActionForm` keeps its boxes locked until then. In chunk 5, do the same for the reply and the twist if they aren't in an `ActionForm`.
+- A form that disappears once it has worked takes its message with it. Show the new state on the page instead, as the test's own page does.
 - Nothing has run on Supabase, so files 001 and 002 can still be edited until chunk 10. Run `npm run reset` afterwards.
 - Emails use `SITE_URL`, never the address of the request, or a forged request could send someone a link to another site.
 - `npm run dev` answers only this computer. Another device on the network, or the address `penguin.linux.test`, won't reach it. Use http://localhost:3000.
@@ -92,11 +110,15 @@ Chunk 4, "Writing a test", comes next.
 - If the editor loses its place, the page reloads the last save. No test covers this, because we have no way to cause the fault.
 - `npm run reset` leaves `.data/files` alone.
 - Both kinds of test wipe the same test database when they start, so don't run them at the same moment.
-- `app.test_version` and its contents are closed to candidates. Chunk 5 opens them a stage at a time.
-- Tables for attempts, answers, marks, AI scores and the log exist but nothing fills them yet. Their columns are a first go, for chunks 4 to 8 to change.
+- The contents of `app.test_version` are closed to everyone signed in. Chunk 5 opens them to candidates a stage at a time. They must come from the database by a route that checks the stage, never by opening the columns to everyone.
+- The preview has a simple layout of its own. When chunk 5 builds the real workspace, make the preview use it.
+- A test can't be deleted or copied. The spec doesn't ask for either.
+- Leaving the wording page without pressing "Save" loses what was typed since the last save.
+- Going live checks that a test is complete, and nothing more. Anything else the owner wants done first is up to him until chunk 7 adds AI scores.
+- A role can still use a retired test. Chunk 8 has to decide whether it may invite anyone new.
+- Tables for attempts, answers, marks, AI scores and the log exist but nothing fills them yet. Their columns are a first go, for chunks 5 to 8 to change.
 - `app.attempt.number` must be picked at random when chunk 8 invites people, so that it says nothing about who was invited first.
 - A role can't be changed or deleted yet (chunk 8). An order or a customer can't be changed either.
-- The sample test has only a title. Chunk 4 writes the rest.
 - If someone is removed from a team while they are marking, their unfinished marks are left with no owner. Settle this at the start of chunk 7.
 - `/outbox` keeps names and email addresses. Deletion in chunk 8 has to clear them too.
 - `npm run jobs` comes in chunk 8.
@@ -104,4 +126,13 @@ Chunk 4, "Writing a test", comes next.
 
 ## 6. Start here
 
-Write the leak tests first: put a made-up marker word in every part of a test that a candidate must not see, then search everything sent to their browser for it. `tests/world.ts` already uses words that start with `secret-`. Then build the admin's editor for a test version, using `asAdmin`, and settle the columns of `app.test_version` and `app.trap`.
+Don't start chunk 5. When the owner says "go", merge pull request 5, because the pages in it are what the refinement builds on. The work is listed in `TODO.md`. Then, on a new branch:
+
+1. **Read `TODO.md`.** It has the owner's answers: companies write their own tests, PDFs are a must, and no company document is kept. It also lists three smaller points to check with him.
+2. **Propose the wording** for `SPEC.md` and `BUILD-NOTES.md`, and change them only once he agrees.
+3. **Take the form's rigidity out.** This part needs no answers. A suggestion: a draft always saves, whatever is in it. A clause needs no heading. What is wrong is shown beside the box it is about, with an example of how to put it right. Only going live insists that everything is there. `readClauses` in `lib/version-rules.ts` and `save` on the wording page are what refuse today.
+4. **Build the AI way in**, with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model. Check whatever the AI returns with the same rules as the form.
+
+Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
+
+Chunk 5 comes after this. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

@@ -3,28 +3,10 @@ import { readdirSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { asSystem } from '../../lib/db.ts';
 import { link, put } from '../../lib/files.ts';
-import { newPerson, newWorld, sessionFor, type Someone } from '../world.ts';
+import { newWorld, sessionFor, type Someone } from '../world.ts';
+import { addressOf, others, pages, viewers, type Viewer, type World } from './pages.ts';
 
-const viewers = ['signed out', 'forged cookie', 'candidate', 'company a', 'company b', 'admin'] as const;
-type Viewer = (typeof viewers)[number];
-const companies: Viewer[] = ['company a', 'company b'];
-const anyone = [...viewers];
-
-// Each address, with who may open it. In the last two, the record is company a's.
-const pages: Record<string, Viewer[]> = {
-  '/': anyone, '/how-it-works': anyone, '/sign-in': ['signed out', 'forged cookie'], '/sign-in/link': anyone,
-  '/outbox': anyone, // The laptop only. Tests in tests/database cover Vercel.
-  '/editor': anyone,
-  '/candidate': ['candidate'],
-  '/company': companies, '/company/team': companies, '/company/roles/new': companies,
-  '/company/roles/[id]': ['company a'],
-  '/admin': ['admin'], '/admin/customers/new': ['admin'],
-  '/admin/customers/[id]': ['admin'],
-};
-// Covered by a test of their own, here or in editor.test.ts.
-const others = ['/files', '/editor/[id]', '/editor/[id]/ai-edit', '/editor/[id]/contract', '/editor/[id]/download'];
-
-test('this file covers every address on the site', () => {
+test('pages.ts covers every address on the site', () => {
   const found = readdirSync('app', { recursive: true, encoding: 'utf8' })
     .filter((file) => /(^|\/)(page\.tsx|route\.ts)$/.test(file))
     .map((file) => `/${file.replace(/\/?(page\.tsx|route\.ts)$/, '')}`);
@@ -50,7 +32,7 @@ test('each person can open their own pages and nobody else’s', async ({ reques
   const { world, as } = await newSetting();
   const homes: Record<string, string> = { candidate: '/candidate', 'company a': '/company', 'company b': '/company', admin: '/admin' };
   for (const [pattern, allowed] of Object.entries(pages)) {
-    const address = pattern.replace('[id]', pattern.startsWith('/admin') ? world.a.id : world.a.roleId);
+    const address = addressOf(pattern, world);
     for (const viewer of viewers) {
       const response = await open(request, address, as(viewer));
       const home = pattern === '/sign-in' ? homes[viewer] : undefined;
@@ -61,6 +43,7 @@ test('each person can open their own pages and nobody else’s', async ({ reques
       if (!allowed.includes(viewer)) {
         const body = await response.text();
         for (const secret of [world.a.jobTitle, world.a.team[0].email]) expect(body).not.toContain(secret);
+        expect(body).not.toMatch(/(secret|hidden)-/);
       }
     }
   }
@@ -70,7 +53,7 @@ test('a page never sends the contents of a test, or another company’s names', 
   const { world, as } = await newSetting();
   for (const address of ['/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]) {
     const body = await (await open(request, address, as('company a'))).text();
-    expect(body).not.toContain('secret-');
+    expect(body).not.toMatch(/(secret|hidden)-/);
     for (const theirs of [world.b.jobTitle, world.b.team[0].email, world.b.candidates.done.email]) expect(body).not.toContain(theirs);
   }
 });
@@ -112,8 +95,12 @@ const signInAs = async (page: Page, person: Someone, baseURL: string) =>
   page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL }]);
 
 // Each form, filled in by the person it belongs to. `sent` counts what it did.
-type World = Awaited<ReturnType<typeof newWorld>>;
-type Form = { name: string; by: 'admin' | 'company a'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>; button: string; sent: string };
+// Its $1 is a word that was typed in, and its $2 is company a, unless `about` names something else.
+type Form = {
+  name: string; by: 'admin' | 'company a'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>;
+  button: string; sent: string; about?: (w: World) => string;
+};
+const aTest = (w: World) => w.draftId;
 const email = (mark: string) => `${mark}@people.example`;
 const person = (count: string) => `select from app.person where company_id = $2 and email = $1 || '@people.example' ${count}`;
 const forms: Form[] = [
@@ -142,6 +129,26 @@ const forms: Form[] = [
   { name: 'add a role', by: 'company a', at: () => '/company/roles/new', button: 'Add role',
     fill: async (p, mark) => { await p.getByLabel('Job title').fill(mark); await p.getByLabel('Closing date').fill('2099-01-01'); },
     sent: 'select from app.role where job_title = $1 and company_id = $2' },
+  { name: 'start writing a test', by: 'admin', at: () => '/admin/tests/new', button: 'Start writing',
+    fill: async (p, mark) => { await p.getByLabel('Title').fill(mark); }, sent: 'select from app.test_version where title = $1 and id <> $2' },
+  { name: 'change a test’s wording', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/wording`, button: 'Save', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('Twist').fill(mark); }, sent: 'select from app.test_version where twist = $1 and id = $2' },
+  { name: 'change a test’s guide', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide`, button: 'Save', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('Model answer').fill(mark); }, sent: 'select from app.test_version where model_answer = $1 and id = $2' },
+  { name: 'add a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/new`, button: 'Save', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('What it does').fill(mark); }, sent: 'select from app.trap where what_it_does = $1 and test_version_id = $2' },
+  { name: 'change a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Save', about: (w) => w.draftTrapId,
+    fill: async (p, mark) => { await p.getByLabel('What it does').fill(mark); }, sent: 'select from app.trap where what_it_does = $1 and id = $2' },
+  { name: 'remove a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Remove it', about: aTest, fill: async () => {},
+    sent: 'select where $1::text is not null and (select count(*) from app.trap where test_version_id = $2) = 1' },
+  { name: 'change the names on a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Save names', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel(/^Names still/).fill(mark); }, sent: 'select from app.test_version where other_sides = array[$1] and id = $2' },
+  { name: 'make a test live', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Make it live', about: aTest, fill: async () => {},
+    sent: `select from app.test_version where $1::text is not null and state = 'live' and id = $2` },
+  { name: 'retire a test', by: 'admin', at: (w) => `/admin/tests/${w.a.versionId}`, button: 'Retire this test', about: (w) => w.a.versionId, fill: async () => {},
+    sent: `select from app.test_version where $1::text is not null and state = 'retired' and id = $2` },
+  { name: 'turn a test back into a draft', by: 'admin', at: (w) => `/admin/tests/${w.spareId}`, button: 'Go back to a draft', about: (w) => w.spareId, fill: async () => {},
+    sent: `select from app.test_version where $1::text is not null and state = 'draft' and id = $2` },
 ];
 
 for (const form of forms) test(`only the right person can ${form.name}`, async ({ page, request, baseURL }) => {
@@ -152,7 +159,7 @@ for (const form of forms) test(`only the right person can ${form.name}`, async (
   await form.fill(page, mark);
   const { url, headers, data } = await capture(page, () =>
     page.getByRole('main').getByRole('button', { name: new RegExp(`^${form.button}`) }).first().click());
-  const done = async () => (await asSystem((db) => db.query(form.sent, [mark, world.a.id]))).rowCount;
+  const done = async () => (await asSystem((db) => db.query(form.sent, [mark, form.about?.(world) ?? world.a.id]))).rowCount;
   // Company b's own copy of a form may do something to company b, but never to company a.
   for (const viewer of viewers.filter((v) => v !== form.by && !(form.by === 'admin' && v === 'admin'))) {
     // Adding the same address to company b would block the real one, so b is tried after.

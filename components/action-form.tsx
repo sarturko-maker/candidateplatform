@@ -2,8 +2,9 @@
 
 // A form that says what went wrong, in words, and keeps what was typed.
 import { CircleAlert } from 'lucide-react';
-import { startTransition, useActionState, useEffect, useRef } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export type Outcome = { problem?: string; done?: string } | null;
 
@@ -11,13 +12,22 @@ type Props = {
   action: (before: Outcome, form: FormData) => Promise<Outcome>;
   button: string;
   minor?: boolean; // For a second form on a page, which has one main button.
+  wide?: boolean;
+  keep?: boolean; // For changing something that is already there: the boxes aren't emptied.
+  locked?: boolean; // Shows what is there, with nothing to press.
   children?: React.ReactNode;
 };
 
-export function ActionForm({ action, button, minor, children }: Props) {
+// False until the page has started up. React then puts large boxes back to how
+// they were sent, so anything typed before that would be lost without a word.
+const never = () => () => {};
+const useStarted = () => useSyncExternalStore(never, () => true, () => false);
+
+export function ActionForm({ action, button, minor, wide, keep, locked, children }: Props) {
   const [outcome, submit, busy] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (outcome?.done) form.current?.reset(); }, [outcome]);
+  const started = useStarted();
+  useEffect(() => { if (outcome?.done && !keep) form.current?.reset(); }, [outcome, keep]);
 
   return (
     <form
@@ -29,15 +39,25 @@ export function ActionForm({ action, button, minor, children }: Props) {
         const typed = new FormData(e.currentTarget);
         startTransition(() => submit(typed));
       }}
-      className="mt-6 grid max-w-md gap-5"
+      className={cn('mt-6 grid gap-5', !wide && 'max-w-md')}
     >
-      {children}
+      {/* What is locked still has to be easy to read, so it isn't faded. While the page starts up, nothing looks different. */}
+      <fieldset
+        disabled={locked || !started}
+        className={cn('grid min-w-0 gap-5 empty:hidden [&_:disabled]:opacity-100! [&_[data-slot=native-select-wrapper]]:opacity-100!',
+          !locked && '[&_:disabled]:bg-transparent!')}
+      >
+        {children}
+      </fieldset>
       {outcome?.problem && (
         <p role="alert" className="flex gap-2 text-sm font-medium">
           <CircleAlert aria-hidden className="size-5 shrink-0" />{outcome.problem}
         </p>
       )}
-      <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy} className="justify-self-start">{button}</Button>
+      {!locked && (
+        <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy || !started}
+          className={cn('justify-self-start', !started && 'disabled:opacity-100')}>{button}</Button>
+      )}
       <p role="status" className="text-sm empty:hidden">{outcome?.done}</p>
     </form>
   );

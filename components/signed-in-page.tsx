@@ -9,7 +9,7 @@ import { siteName } from '@/lib/site';
 const links: Record<Person['kind'], [string, string][]> = {
   candidate: [],
   company: [['/company', 'Roles'], ['/company/team', 'Team']],
-  admin: [['/admin', 'Customers']],
+  admin: [['/admin', 'Customers'], ['/admin/tests', 'Tests']],
 };
 
 async function leave() {
