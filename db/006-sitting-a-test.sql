@@ -130,13 +130,14 @@ create function app.accept_rules(which uuid, needs text) returns boolean
     return true;
   end $$;
 
--- The company's answer opens the test. It counts once, so nobody's clock changes later.
+-- The company's answer opens the test. It counts once, so nobody's clock changes later,
+-- and only until the last day, because the test wouldn't open after it.
 create function app.answer_request(which uuid, extra int) returns boolean
   language plpgsql security definer set search_path = ''
   as $$ begin
     update app.attempt set extra_time_percent = extra, state = 'ready'
       where id = which and state = 'invited' and needs <> '' and extra between 0 and 100
-        and role_id in (select id from app.role where company_id = app.my_company());
+        and not app.has_closed(role_id) and role_id in (select id from app.role where company_id = app.my_company());
     return found;
   end $$;
 

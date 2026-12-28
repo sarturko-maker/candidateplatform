@@ -6,6 +6,7 @@ import type { Person } from './sign-in.ts';
 export type Teammate = { id: string; name: string; email: string };
 export type Role = {
   id: string; jobTitle: string; test: string; testId: string; ownTest: boolean; closesOn: string; deleteOn: string;
+  closed: boolean; // The last day has passed.
   waiting: number; // Candidates who asked for something and have no answer yet.
 };
 
@@ -38,9 +39,10 @@ export async function addTeammate(me: Person, { name, email }: { name: string; e
 export const removeTeammate = (me: Person, id: string) => asPerson(me.signInId, async (db) =>
   (await db.query('delete from app.person where id = $1', [id])).rowCount === 1);
 
+const open = `r.closes_on >= (now() at time zone 'Europe/London')::date`; // Until midnight on the last day.
 const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test, v.id as "testId", v.kind = 'company' as "ownTest",
   r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn",
-  (select count(*)::int from app.attempt where role_id = r.id and state = 'invited' and needs <> '') as waiting
+  (select count(*)::int from app.attempt where role_id = r.id and state = 'invited' and needs <> '' and ${open}) as waiting, not ${open} as closed
   from app.role r join app.test_version v on v.id = r.test_version_id`;
 
 export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, async (db) =>

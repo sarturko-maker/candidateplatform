@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { emailName, Workspace } from '@/components/workspace';
 import { madeUpNumber } from '@/lib/contract';
 import { isId } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
@@ -28,27 +29,15 @@ export default async function Preview({ params, searchParams }: PageProps<'/test
   const page = `/tests/${id}/preview`;
   const links: [string, string][] = [[`${page}/twist?name=${which}`, 'The twist']];
   if (names > 1) links.unshift([`${page}?name=${(which % names) + 1}`, 'Another name for the other side']);
-  const papers = [{ name: 'Email from the sales manager', text: copy.email }, ...copy.files];
+  const papers = [{ name: emailName, text: copy.email }, ...copy.files];
   return (
     <PreviewFrame id={id} draft={draft} mine={me.kind === 'company'} links={links}>
       <main className="flex min-h-0 flex-1">
-        <div className="flex w-72 shrink-0 flex-col border-r">
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            <p className="text-sm">You act for: {copy.actsFor || 'nobody yet'}</p>
-            {papers.map(({ name, text }, i) => (
-              <details key={name} open={i === 0} className="mt-4">
-                <summary className="cursor-pointer font-medium">{name}</summary>
-                <p className="mt-2 text-sm whitespace-pre-wrap wrap-break-word">{text || 'Empty'}</p>
-              </details>
-            ))}
-          </div>
-          {draft && <div className="border-t px-5 pb-4"><AskForChange id={id} /></div>}
-        </div>
-        <div className="min-w-0 flex-1">
-          {copy.contract?.clauses.length
+        <Workspace papers={papers} top={<p className="mb-5 text-sm">You act for: {copy.actsFor || 'nobody yet'}</p>}
+          writing={draft ? { name: 'What should change?', box: <AskForChange id={id} /> } : undefined}
+          contract={copy.contract?.clauses.length
             ? <ContractPreview key={`${which} ${words}`} address={`${page}/contract?name=${which}`} author={madeUpNumber} />
-            : <p className="p-6">The contract has no clauses yet.</p>}
-        </div>
+            : <p className="p-6">The contract has no clauses yet.</p>} />
       </main>
     </PreviewFrame>
   );

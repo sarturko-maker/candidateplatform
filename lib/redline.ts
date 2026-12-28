@@ -50,6 +50,19 @@ export function readContract(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null 
   }
 }
 
+// The editor dates every letter that someone types, to the millisecond. We tell
+// candidates that we don't record each key they press, so only the minute is kept.
+// Never a whole second, because that is how applyAiEdits dates its own changes.
+export const minuteOf = (time: string) => time.replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d):\d\d\.\d+Z$/, '$1:00.001Z');
+export async function hideTyping(file: Uint8Array) {
+  const doc = await load(file);
+  for (const node of doc.element.getElementsByTagName('*')) {
+    const time = node.getAttribute('w:date');
+    if (time) node.setAttribute('w:date', minuteOf(time));
+  }
+  return new Uint8Array(await doc.save());
+}
+
 // The words added and deleted, and the parts of the contract that have a change in
 // them, in order: "title", "parties", or the number of a clause as it was at the start.
 export async function measure(file: Uint8Array) {

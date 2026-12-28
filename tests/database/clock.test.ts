@@ -97,6 +97,12 @@ test('the test can be begun until the end of the last day, and carries on after 
   expect(await open(db, late)).toMatchObject({ closed: true, acts_for: '' });
   expect((await call(db, await invite(db, { state: 'invited' }), 'accept_rules', '')).accept_rules).toBe(false);
   expect(await save(db, early)).toBe('saved');
+  // Nor can a company answer a request then, because the test wouldn't open.
+  const asked = await invite(db, { state: 'invited', needs: 'More time' });
+  const answer = () => as(db, world.a.team[0], async () => (await db.query('select app.answer_request($1, 25) as yes', [asked.attemptId])).rows[0].yes);
+  expect(await answer()).toBe(false);
+  await lastDay(0);
+  expect(await answer()).toBe(true);
   await lastDay(30);
 }));
 

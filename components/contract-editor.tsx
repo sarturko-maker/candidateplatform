@@ -54,6 +54,10 @@ export function ContractEditor({ file, author, onReady, onFailure, onChange, loc
           downloadOnSave={false}
           onSaveRequest={() => false} // Ctrl+S. The page has its own Save button.
           onDocumentChange={onChange}
+          onCommentAdd={onChange}
+          onCommentReply={onChange}
+          onCommentResolve={onChange}
+          onCommentDelete={onChange}
           onReady={(api) => { editor.current = api; onReady(api); }}
           onError={(e, info) => {
             console.error(e);

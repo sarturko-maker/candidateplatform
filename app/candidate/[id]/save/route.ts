@@ -1,0 +1,50 @@
+import { notFound } from 'next/navigation';
+import { saveTwist, saveWork } from '@/lib/attempt';
+import { field, isId, longest } from '@/lib/forms';
+import { signedIn } from '@/lib/people';
+import { readContract } from '@/lib/redline';
+
+const mostSent = 4 * 1024 * 1024; // Vercel takes a little more.
+const mostListed = 1024 * 1024; // Letters in the list of changes, or of comments.
+
+// One save from the page. The database decides whether it came in time (lib/attempt.ts).
+export async function POST(request: Request, { params }: RouteContext<'/candidate/[id]/save'>) {
+  const me = await signedIn('candidate');
+  const { id } = await params;
+  if (!isId(id)) notFound();
+  if (!(Number(request.headers.get('content-length')) <= mostSent)) return wrong();
+  const form = await request.formData().catch(() => null);
+  if (!form) return wrong();
+
+  const from = { page: field(form, 'page'), base: count(form, 'base'), turn: count(form, 'turn') };
+  const words = field(form, 'words');
+  if (!isId(from.page) || from.base === null || from.turn === null || words.length > longest) return wrong();
+  const at = { page: from.page, base: from.base, turn: from.turn };
+  const typed = field(form, 'last');
+  const last = typed === 'pressed' || typed === 'at zero' ? typed : null;
+  if (field(form, 'part') === 'twist') return answer(await saveTwist(me, id, at, { words, last }));
+
+  const file = form.get('contract');
+  const contract = file instanceof File ? readContract(new Uint8Array(await file.arrayBuffer())) : null;
+  const [revisions, comments] = [list(form, 'revisions'), list(form, 'comments')];
+  if ((file && !contract) || !revisions || !comments) return wrong();
+  return answer(await saveWork(me, id, at, { reply: words, contract, revisions, comments, last }));
+}
+
+const answer = (saved: object) => Response.json(saved, { headers: { 'Cache-Control': 'no-store' } });
+const wrong = () => new Response('That can’t be saved.', { status: 400 });
+
+function count(form: FormData, name: string) {
+  const typed = field(form, name);
+  return /^\d{1,9}$/.test(typed) ? Number(typed) : null;
+}
+function list(form: FormData, name: string): unknown[] | null {
+  const sent = field(form, name);
+  if (sent.length > mostListed) return null;
+  try {
+    const found: unknown = JSON.parse(sent || '[]');
+    return Array.isArray(found) ? found : null;
+  } catch {
+    return null;
+  }
+}

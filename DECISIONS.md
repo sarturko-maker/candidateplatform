@@ -116,8 +116,6 @@ Choices that the spec and build notes left open.
 
 ## Chunk 5: sitting a test by hand
 
-Still being built. These are the choices so far.
-
 1. **The twist's five minutes** start when the main part is handed in, or at its deadline if that comes first. Closing the page doesn't stop either clock.
 2. **Extra time** is none, 25%, 50% or 100%, and lengthens both parts. The company answers a request once, so that a clock never changes afterwards. The test stays shut until then.
 3. **The last day** ends at midnight in London. Someone who has begun by then can finish.
@@ -127,3 +125,16 @@ Still being built. These are the choices so far.
 7. **A saved contract** can be up to 1 MB, and up to 25 MB once unpacked. Anything else is refused.
 8. **What a company can read** while someone is sitting a test: who was invited, how far they are and what they asked for. Not their times, or how they chose to work.
 9. **The page for trying the editor** has gone. The practice page replaces it.
+10. **By hand only, for now.** The two ways of working with AI are shown and say "not ready yet". Chunk 6 opens them.
+11. **The Begin button** appears once the editor has loaded, and only in a window at least 1,024 pixels wide.
+12. **Saving.** Five seconds after a change, and at once when the page is hidden. If the site can't be reached, the page says so and tries again every two seconds.
+13. **"Hand in" asks once more** before it hands in, for both parts. At zero the page hands in by itself.
+14. **Too many words** in a reply is pointed out, and can still be handed in.
+15. **If the editor stops working,** the page offers to open the last save again. The clock keeps running.
+16. **A request for another format** is answered with the same button as extra time. The company agrees the rest with the candidate by email.
+17. **Practice** is on one made-up contract, the same for everyone, and only before the clock starts.
+18. **Five browser tests at a time** on the laptop, not three. All the checks take about two minutes.
+19. **Times of changes** are kept to the minute. The editor dates every letter typed, and we tell candidates that we don't record each key they press.
+20. **A request nobody answered** by the last day can't be answered after it, because the test wouldn't open.
+21. **At zero** the page asks the database whether the time is really up, so a computer with a wrong clock doesn't end a test early.
+22. **A contract too big to save** doesn't hold up the reply, and the page asks for the last thing pasted in to be undone before handing in.

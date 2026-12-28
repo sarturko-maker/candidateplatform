@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { paragraphs, writeContract } from '../../lib/contract.ts';
-import { applyAiEdits, currentParagraphs, measure, originalParagraphs, readContract } from '../../lib/redline.ts';
+import { applyAiEdits, currentParagraphs, hideTyping, measure, minuteOf, originalParagraphs, readContract } from '../../lib/redline.ts';
 import { countWords } from '../../lib/words.ts';
 
 const contract = {
@@ -62,3 +62,13 @@ test('only a Word file of a sensible size is read', async () => {
 
 test.each([['', 0], ['  \n ', 0], ['one', 1], ['two words', 2], ['14 days’ notice – now', 4], ['sub-clause 4.2, please', 3]])(
   '%j has %i words', (text, count) => { expect(countWords(text)).toBe(count); });
+
+test('the time of a typed change is kept to the minute, and nothing else in the file changes', async () => {
+  expect(minuteOf('2026-12-28T20:03:14.259Z')).toBe('2026-12-28T20:03:00.001Z');
+  for (const other of ['2026-12-28T20:03:14Z', '2026-12-28T20:03:00.001Z', 'not a time']) expect(minuteOf(other)).toBe(other);
+  const { file } = await applyAiEdits(await writeContract(contract), [{ target_text: 'one year', new_text: 'two years' }], '1042', start);
+  const after = await hideTyping(file);
+  expect(await currentParagraphs(after)).toEqual(await currentParagraphs(file));
+  expect(await originalParagraphs(after)).toEqual(paragraphs(contract));
+  expect(await measure(after)).toEqual(await measure(file));
+});

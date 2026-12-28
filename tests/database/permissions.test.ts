@@ -355,3 +355,26 @@ test('results are never kept for more than 12 months after a role closes', async
   await expect(add('2027-03-31')).rejects.toThrow(/check constraint/);
   await add('2028-03-31');
 });
+
+test('a company can’t read when or how someone is working, and nobody can change an attempt except through the site’s own functions', async () => {
+  const refuse = (who: Someone, sql: string) => expect(asPerson(who.signInId, (db) => db.query(sql)), sql).rejects.toThrow(/permission denied/);
+  for (const who of [world.a.team[0], world.a.candidates.running, world.admin]) {
+    for (const column of ['number', 'other_side', 'started_at', 'main_ends_at', 'twist_ends_at', 'finished_at', 'rules_accepted_at', 'saves', 'last_page', 'last_turn']) {
+      await refuse(who, `select ${column} from app.attempt`);
+    }
+    for (const column of ['revisions', 'saved_at']) await refuse(who, `select ${column} from app.answer`);
+    for (const change of [`update app.attempt set state = 'done'`, `update app.answer set reply = 'x'`, 'delete from app.attempt', `insert into app.work_log (event) values ('x')`]) await refuse(who, change);
+    // The steps inside the others, which take whatever attempt they are given.
+    for (const step of ['settle(null)', 'hand_in(null)', 'finish(null)', 'take_save(null, null, 0, 0)', 'my_attempt(null)', 'has_closed(null)', `time_for('main', 0)`]) {
+      await refuse(who, `select app.${step}`);
+    }
+  }
+});
+
+const mayRun = ['accept_rules', 'answer_request', 'ask_ai', 'begin_test', 'choose_route', 'copy_template', 'is_approved', 'may_use', 'my_company',
+  'my_id', 'my_tests', 'open_attempt', 'open_guide', 'open_test', 'save_twist', 'save_work'];
+test('every function that a signed-in person may run is listed here', async () => {
+  const { rows } = await asSystem((db) => db.query(`select proname as name from pg_proc
+    where pronamespace = 'app'::regnamespace and prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', oid, 'execute') order by proname`));
+  expect(rows.map(({ name }) => name)).toEqual(mayRun);
+});

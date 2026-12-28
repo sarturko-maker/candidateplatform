@@ -2,13 +2,11 @@
 
 ## 1. Where we are
 
-**Chunk 5, "Sitting a test by hand", is half built,** on the branch `chunk-5-sitting-a-test`. The rules in the database, the reading of a saved contract and the shared layout are there. None of the candidate's screens is. The branch is only on the owner's laptop: it hasn't been pushed and has no pull request. Section 6 says what is left. **Carry on with chunk 5 and don't merge anything.**
+**Chunk 5, "Sitting a test by hand", is finished,** on the branch `chunk-5-sitting-a-test`, and waits for the owner to try it. When he says "go", merge its pull request and start chunk 6, "Working with AI".
 
 Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
 
-**`npm run check` fails on this branch for now.** Types, the import check and all 232 unit and database tests pass. Of the browser tests, 81 pass and 9 fail, all because they look for `/editor`, the trial page that this chunk removed: seven in `editor.test.ts`, and two in `access.test.ts` through the list in `pages.ts`. Any other failure is new.
-
-**The owner's local database is older than the code.** It hasn't been reset since before chunk 4d, and this branch adds `db/006-sitting-a-test.sql`. Until it is reset, a template's page and every page that lists a company's roles stop with "column does not exist". `npm run reset` puts it right, but it wipes the tests he has written. He was asked on 28 December 2026 whether he wants to keep any, and hasn't answered. **Ask him again before running it.** The tests use a database of their own, so they don't need it.
+**The owner's local database is older than the code.** It hasn't been reset since before chunk 4d, and this branch adds `db/006-sitting-a-test.sql` and new sample data. Until it is reset, a template's page, every page that lists a company's roles and the candidate's pages stop with an error. `npm run reset` puts it right, but it wipes the tests he has written. He was asked twice on 28 December 2026 whether he wants to keep any, and hasn't answered. **Don't run it without his answer.** The tests use a database of their own, so they don't need it.
 
 **One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
 
@@ -16,7 +14,7 @@ Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
 
 ## 2. What works
 
-There is nothing new to try yet from chunk 5. The rest works as before, once the database matches the code (section 1).
+New in chunk 5, once the database matches the code (section 1): sign in as kit@candidate.example, who has two tests to sit, or as priya@larkfield.example, whose role has a request for more time from Rowan. The rest works as before.
 
 - `npm run dev`, then http://localhost:3000 in Chrome. Type any made-up address, open http://localhost:3000/outbox and follow the link. Give a name and a company, and you are on that company's home page.
 - That home page has two choices. "Use a template" says that templates wait for approval, and shows the demos. "Create your own test" opens the AI way in. Below are the roles, what is left of the trial, and "Contact us".
@@ -38,7 +36,7 @@ There is nothing new to try yet from chunk 5. The rest works as before, once the
 - The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin can also add a company, which is approved from the start, with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
 - A company adds a role with a test and the last day to take it, and adds or removes colleagues.
-- A candidate sees a page that says where invitations will appear. The rest of chunk 5 fills it.
+- A candidate sees a tile for each invitation. A test goes through the rules, the choice of how to work, the brief, Begin, the workspace, the twist and a thank-you page. Only working by hand is open until chunk 6.
 - `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes. GitHub also runs the browser tests in Firefox and in WebKit, the engine behind Safari.
 
 ## 3. How it fits together
@@ -51,13 +49,19 @@ New in chunk 5:
 - Each open page has an id of its own (`page`), numbers its saves (`turn`) and says how many saves there had been when it opened (`base`). A save is answered `saved`, `old` (a newer one got there first), `elsewhere` (another window has saved since) or `late`.
 - `lib/attempt.ts`: the same for the pages. `myTests`, `attempt`, `contractOf`, `acceptRules`, `chooseRoute`, `begin`, `saveWork` and `saveTwist`. `saveWork` keeps the Word file at `attempt/<id>/contract.docx`, inside the same transaction. Until something changes there is no file, and `contractOf` writes the contract afresh.
 - `lib/redline.ts`: `readContract` accepts only a Word file of a sensible size, and `measure` counts the words added and deleted and lists the clauses that changed. `lib/words.ts` counts words and holds the two limits. It is safe for the browser.
-- `lib/company.ts`: `requests`, `answerRequest`, `extraTimes`, and `waiting` on each role. No page uses them yet.
-- `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels the files fold down to icons. The contract stays in place behind the other tabs, or the editor would lose its place. No page uses it yet.
-- `components/lazy-contract-editor.tsx`: the editor, loaded only in a browser, and `openContract(address)`, which also reads the time left from the header `x-time-left`. No page uses it yet.
+- `lib/company.ts`: `requests`, `answerRequest`, `extraTimes`, and `waiting` on each role. The role's page and the company's home page use them.
+- `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels the files fold down to icons. The contract stays in place behind the other tabs, or the editor would lose its place. The preview and both parts of a test use it.
+- `components/lazy-contract-editor.tsx`: the editor, loaded only in a browser, and `openContract(address)`, which also reads the time left from the header `x-time-left`.
 - `components/contract-editor.tsx` now takes `onChange` and `locked`, and keeps its size fitting when the window changes. Its API has `readReview()`, which gives tracked changes and comments in one read.
 - `components/ui/alert-dialog.tsx`: from shadcn/ui, for the "Hand in" question.
 - `tests/database/clock.test.ts`: 29 tests that hold the database's clock still inside one transaction and move the deadline round it.
 - In `tests/world.ts`, attempts now have times that fit their stage.
+
+- `app/candidate/[id]/page.tsx` shows the screen for the stage the test is at. `begin.tsx` loads the editor out of sight and only then shows Begin. `sitting.tsx` is the main part and `twist.tsx` the second.
+- `app/candidate/[id]/use-test-clock.ts`: the deadline and the saves of one open page, for both parts. `test-frame.tsx` is the bar with the clock and "Hand in". `contract-panel.tsx` opens the last save in the editor and reads it for the next one. If the editor loses its place, it offers to open the last save again.
+- `app/candidate/[id]/save/route.ts` takes a save, and `contract/route.ts` gives the last one. `practice/` works only before the clock starts.
+- `hideTyping` in `lib/redline.ts` runs on every save, because the editor dates each letter to the millisecond. It leaves whole-second times alone, which is how `applyAiEdits` marks its changes in chunk 6.
+- Links into and inside a test are plain `<a>`, not `<Link>`, so that the browser asks before the Back button leaves unsaved work.
 
 From earlier chunks:
 
@@ -156,6 +160,9 @@ From earlier chunks:
 - A view skips the access rules of the table under it. `app.own_test` is safe only because of the line in it that asks for the company, so a change there needs the tests in `tests/database/company-tests.test.ts`.
 - The filter in `tests/browser/access.test.ts` tries every form for writing a test as a company too. A new form there is picked up by its address, and the count of forms has to go up.
 
+- In a browser test, the editor's comment box takes a moment to appear after "Add comment". Wait for it, or the words go into the contract.
+- The browser tests have five workers on the laptop and two on GitHub. A click on something that isn't there fails after 20 seconds.
+
 ## 5. Not done
 
 Besides the rest of chunk 5, which is in section 6:
@@ -202,27 +209,14 @@ Besides the rest of chunk 5, which is in section 6:
 
 ## 6. Start here
 
-**Finish chunk 5, "Sitting a test by hand",** on the branch `chunk-5-sitting-a-test`. Read "What the candidate sees" in `SPEC.md`, and "Look and feel", "Clock", "Work log", "Editor" and "Editor checks" in `BUILD-NOTES.md`. The choices made so far are in `DECISIONS.md`. Then, in this order:
+**Before chunk 6,** the owner has to say two things: whether `npm run reset` may wipe the tests on his laptop (section 1), and whether he is happy with the wording of the rules page, which tells candidates what is recorded and who sees it.
 
-1. **Move the preview onto `components/workspace.tsx`,** with the contract's tab first. Keep the words and links that its tests look for.
-2. **The candidate's pages.** Every page, route and form action starts with `signedIn('candidate')` and checks the id with `isId`.
-   - `app/candidate/page.tsx`: one line on what the site is for, and a tile for each invitation, with the job, company, time needed, last day and where it stands.
-   - `app/candidate/[id]/page.tsx`: the screen for the stage the test is at: rules, waiting for the company, choosing how to work, the brief, the workspace, the twist, finished, or closed. Until Begin, the top says that the clock hasn't started.
-   - Rules: how long it takes, that some clauses need changing and some don't, what is recorded and what isn't, who sees it, that a person marks it and no AI does, that the clock doesn't stop and that there is one go. One optional box asks about extra time or another format, without asking why. Show the owner this wording when the chunk is done.
-   - Choosing: all three ways are shown, with the two AI ones switched off until chunk 6. Use the spec's own sentences.
-   - Brief: load the editor out of sight with the practice contract, and show Begin only after `onReady`. On a window narrower than 1024 pixels, ask for a laptop and show no Begin.
-   - `practice/page.tsx` with `practice/contract/route.ts`: the sample contract, only before the clock starts, and nothing is saved.
-   - `contract/route.ts` sends the last save, with `no-store` and `x-time-left`. `save/route.ts` takes one, checks the sizes and answers with the result and the time left.
-3. **Saving, in the browser.** Save 5 seconds after a change, one at a time, and when the tab is hidden. Try again when the connection drops, and warn anyone who leaves with unsaved work. Set the clock right from each answer. At zero, lock the page and hand in, even if the editor isn't ready. Say so when another window has taken over. Lock the page while handing in, and reload it afterwards.
-4. **The workspace and the twist.** The clock and "Hand in" are always in the same place. The email is the first tab open. The reply sits under the files, with a word count. A reply over the limit is pointed out, but can still be handed in. Words, not only colour, say when less than five minutes and less than one minute are left. In the twist the contract is locked, and the files and the reply open as tabs.
-5. **The company's side.** On a role's page, list the requests, with a choice of extra time and a button to let the candidate start. The company's home page says when a role has one waiting.
-6. **Sample data:** invitations for kit@candidate.example, enough for the owner to sit the test twice, and one request for a company to answer.
-7. **Tests.**
-   - Replace `tests/browser/editor.test.ts`, which tests the page that has gone, and take `/editor` out of `tests/browser/pages.ts`. Add the new addresses and forms there and in `access.test.ts`.
-   - `permissions.test.ts`: the closed columns, and which functions a signed-in person may run.
-   - `leaks.test.ts`: what arrives at each stage, as `clock.test.ts` lists it.
-   - In the browser: a whole test by hand, a dropped connection, a closed page, Begin in two windows, time running out, the lock after hand-in, a second window, comments, practice and accessibility. Also every one of the "Editor checks" that doesn't involve AI. `measure` has only been tried on edits made by Adeu, so try it on typing in the real editor. WebKit is slow on GitHub, so allow time.
-8. **Finish the chunk** as `CLAUDE.md` says, including the comparison with the spec by a subagent. Before the first push, read `git log -p origin/main..HEAD` for anything that mustn't be public.
+**Then chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
+
+1. `applyAiEdits` and `measure` in `lib/redline.ts`, and an AI edit to try in `lib/sample-contract.ts`.
+2. `ways` in `app/candidate/[id]/page.tsx` has the two AI ways, switched off. `choose_route` in the database takes them already, and records a switch during the test.
+3. The chat goes between the files and the contract in `components/workspace.tsx`. On a narrow window it needs about 300 pixels, so the files fold down.
+4. An AI edit needs a save first and the contract loaded again afterwards. `use-test-clock.ts` sends one save at a time, so the edit has to take its turn there.
 
 **Finishing chunk 4b.**
 

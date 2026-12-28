@@ -83,9 +83,11 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await follow(page, 'Preview');
   const contract = page.locator('.canvas-page-mirror');
   for (const name of ['Mosswell Example Limited', 'Fernbank Example Limited']) {
+    await page.getByRole('tab', { name: 'Contract' }).click(); // The email's tab is still open the second time.
     await saved(page, 'The contract fits on one page.');
-    await expect(page.getByText(`${name} sent this over.`)).toBeVisible();
     await expect(contract).toContainText(`Between ${name} and Harbour`);
+    await page.getByRole('tab', { name: 'Email' }).click();
+    await expect(page.getByText(`${name} sent this over.`)).toBeVisible();
     if (name.startsWith('Mosswell')) await follow(page, 'Another name for the other side');
   }
   const file = await page.request.get(page.url().replace('/preview', '/preview/contract'));

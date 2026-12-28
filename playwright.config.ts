@@ -18,9 +18,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   // Playwright's own recording copies the 25 MB editor each time it loads, which
   // makes the tests several times slower. A picture of the failure is enough.
-  use: { baseURL: url, screenshot: 'only-on-failure' },
+  // A click on something that isn't there fails soon, and not when the whole test runs out of time.
+  use: { baseURL: url, screenshot: 'only-on-failure', actionTimeout: 20_000 },
   expect: { timeout: 15_000 }, // The editor takes a few seconds to start.
-  workers: process.env.CI ? 2 : 3,
+  workers: process.env.CI ? 2 : 5,
   projects: [{ name: browser, use: { ...devices[looks[browser]] } }],
   webServer: {
     // The finished build, because that is what goes live.

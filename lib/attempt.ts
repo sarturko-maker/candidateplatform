@@ -5,7 +5,7 @@ import { candidateColumns, copyFor, type CandidateCopy } from './candidate-copy.
 import { writeContract } from './contract.ts';
 import { asPerson } from './db.ts';
 import { get, put } from './files.ts';
-import { measure } from './redline.ts';
+import { hideTyping, measure, minuteOf } from './redline.ts';
 import type { Person } from './sign-in.ts';
 
 export type Stage = 'invited' | 'ready' | 'running' | 'twist' | 'done' | 'marked';
@@ -42,10 +42,10 @@ const read = (me: Person, id: string) => asPerson(me.signInId, async (db) => {
 });
 
 // The contract as last saved, or as it was at the start if nothing in it has changed.
-export async function contractOf(me: Person, id: string): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function contractOf(me: Person, id: string): Promise<{ file: Uint8Array<ArrayBuffer>; msLeft: number; saves: number } | null> {
   const found = await read(me, id);
   if (!found?.copy.contract) return null;
-  return (found.redline && await get(found.redline)) || writeContract(found.copy.contract);
+  return { file: (found.redline && await get(found.redline)) || await writeContract(found.copy.contract), msLeft: found.msLeft, saves: found.saves };
 }
 
 const yes = (me: Person, sql: string, values: unknown[]): Promise<boolean> =>
@@ -56,23 +56,36 @@ export const begin = (me: Person, id: string) => yes(me, 'app.begin_test($1)', [
 
 // Which page is saving, its count of saves so far, and how many there had been when it opened.
 export type From = { page: string; base: number; turn: number };
-export type Saved = { result: 'saved' | 'old' | 'elsewhere' | 'late'; msLeft: number };
-export type Work = { reply: string; contract: Uint8Array | null; revisions: unknown[]; comments: unknown[]; handingIn: boolean };
+export type Saved = { result: 'saved' | 'old' | 'elsewhere' | 'late'; msLeft: number; handedIn: boolean };
+// The last save of a part: someone pressed "Hand in", or their page's clock reached zero.
+export type Last = 'pressed' | 'at zero' | null;
+export type Work = { reply: string; contract: Uint8Array | null; revisions: unknown[]; comments: unknown[]; last: Last };
 
-export async function saveWork(me: Person, id: string, from: From, { reply, contract, revisions, comments, handingIn }: Work): Promise<Saved> {
+// A computer's own clock can be wrong, so at zero the database is asked whether the time
+// really is up. If it isn't, that is an ordinary save.
+const isOver = async (db: Parameters<Parameters<typeof asPerson>[1]>[0], id: string, last: Last) => last === 'pressed' || (last === 'at zero'
+  && (await db.query('select ms_left <= 2000 as over from app.open_attempt($1)', [id])).rows[0]?.over === true);
+
+export async function saveWork(me: Person, id: string, from: From, { reply, contract: sent, revisions, comments, last }: Work): Promise<Saved> {
+  const contract = sent && await hideTyping(sent);
   const name = contract && `attempt/${id}/contract.docx`;
   const { added, deleted, parts } = contract ? await measure(contract) : { added: null, deleted: null, parts: [] };
   return asPerson(me.signInId, async (db) => {
-    const { rows: [saved] } = await db.query<Saved>(
+    const handingIn = await isOver(db, id, last);
+    const { rows: [saved] } = await db.query<Omit<Saved, 'handedIn'>>(
       'select result, ms_left as "msLeft" from app.save_work($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
-      [id, from.page, from.base, from.turn, reply, name, JSON.stringify(revisions), JSON.stringify(comments), added, deleted, parts, handingIn]);
+      [id, from.page, from.base, from.turn, reply, name, JSON.stringify(revisions, (key, value) => (key === 'date' && typeof value === 'string' ? minuteOf(value) : value)), JSON.stringify(comments), added, deleted, parts, handingIn]);
     // Before the record is final, so that the two can't disagree if the file isn't kept.
     if (contract && saved.result === 'saved') await put(name!, contract);
-    return saved;
+    return { ...saved, handedIn: handingIn && saved.result === 'saved' };
   });
 }
 
-export const saveTwist = (me: Person, id: string, from: From, { words, sending }: { words: string; sending: boolean }): Promise<Saved> =>
-  asPerson(me.signInId, async (db) => (await db.query('select result, ms_left as "msLeft" from app.save_twist($1, $2, $3, $4, $5, $6)',
-    [id, from.page, from.base, from.turn, words, sending])).rows[0]);
+export const saveTwist = (me: Person, id: string, from: From, { words, last }: { words: string; last: Last }): Promise<Saved> =>
+  asPerson(me.signInId, async (db) => {
+    const sending = await isOver(db, id, last);
+    const { rows: [saved] } = await db.query<Omit<Saved, 'handedIn'>>('select result, ms_left as "msLeft" from app.save_twist($1, $2, $3, $4, $5, $6)',
+    [id, from.page, from.base, from.turn, words, sending]);
+    return { ...saved, handedIn: sending && saved.result === 'saved' };
+  });
 
