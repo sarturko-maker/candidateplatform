@@ -113,3 +113,17 @@ Choices that the spec and build notes left open.
 10. **Choosing a test for a role.** The list has the company's own tests first, then the templates.
 11. **The AI's private instructions.** An answer that repeats 12 words in a row from them is thrown away, whoever asked.
 12. **A daily AI limit for the whole site,** on top of each company's own. The owner agreed to it on 28 December 2026. It is built in chunk 9a, before the site goes live.
+
+## Chunk 5: sitting a test by hand
+
+Still being built. These are the choices so far.
+
+1. **The twist's five minutes** start when the main part is handed in, or at its deadline if that comes first. Closing the page doesn't stop either clock.
+2. **Extra time** is none, 25%, 50% or 100%, and lengthens both parts. The company answers a request once, so that a clock never changes afterwards. The test stays shut until then.
+3. **The last day** ends at midnight in London. Someone who has begun by then can finish.
+4. **Two windows.** The one that saved last carries on. The other is told, and can't write over newer work.
+5. **Changing one's mind.** Before the clock starts, a new choice of how to work replaces the last one. After that it is recorded as a switch.
+6. **Counting words.** A word is anything between spaces with a letter or a number in it. Changes that touch each other count as one change.
+7. **A saved contract** can be up to 1 MB, and up to 25 MB once unpacked. Anything else is refused.
+8. **What a company can read** while someone is sitting a test: who was invited, how far they are and what they asked for. Not their times, or how they chose to work.
+9. **The page for trying the editor** has gone. The practice page replaces it.

@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
-import { writeContract } from '@/lib/contract';
+import { wordType, writeContract } from '@/lib/contract';
 import { isId } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
-import { wordType } from '@/lib/trial';
 import { preview } from '@/lib/versions';
 import { whichName } from '../which-name';
 

@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { madeUpNumber } from '@/lib/contract';
 import { isId } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
-import { trialAuthor } from '@/lib/trial';
 import { preview } from '@/lib/versions';
 import { AskForChange } from './ask-for-change';
 import { ContractPreview } from './contract-preview';
@@ -46,7 +46,7 @@ export default async function Preview({ params, searchParams }: PageProps<'/test
         </div>
         <div className="min-w-0 flex-1">
           {copy.contract?.clauses.length
-            ? <ContractPreview key={`${which} ${words}`} address={`${page}/contract?name=${which}`} author={trialAuthor} />
+            ? <ContractPreview key={`${which} ${words}`} address={`${page}/contract?name=${which}`} author={madeUpNumber} />
             : <p className="p-6">The contract has no clauses yet.</p>}
         </div>
       </main>

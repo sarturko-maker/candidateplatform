@@ -80,10 +80,16 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
   const [workLog, marks] = [{}, {}] as Record<State, string>[];
   for (const [i, state] of states.entries()) {
     const person = await newPerson(db, 'candidate');
-    const attemptId = await one(db, `insert into app.attempt (role_id, person_id, test_version_id, number, state)
-      values ($1, $2, $3, $4, $5) returning id`, [roleId, person.id, versionId, 1001 + i, state]);
+    // Everyone past "ready" began five minutes ago, and everyone past "running" has just handed in.
+    const [begun, handedIn] = [i > 1, i > 2];
+    const attemptId = await one(db, `insert into app.attempt
+        (role_id, person_id, test_version_id, number, state, started_at, main_ends_at, twist_ends_at, finished_at)
+      values ($1, $2, $3, $4, $5, case when $6 then now() - interval '5 minutes' end, case when $6 then now() + interval '20 minutes' end,
+        case when $7 then now() + interval '5 minutes' end, case when $8 then now() end) returning id`,
+      [roleId, person.id, versionId, 1001 + i, state, begun, handedIn, i > 3]);
     await db.query(`insert into app.answer (attempt_id, reply) values ($1, 'secret-reply')`, [attemptId]);
-    workLog[state] = await one(db, `insert into app.work_log (attempt_id, event) values ($1, 'route') returning id`, [attemptId]);
+    workLog[state] = await one(db, `insert into app.work_log (attempt_id, event, detail)
+      values ($1, 'route', '{"route": "by hand"}') returning id`, [attemptId]);
     // The first person on the team did the marking.
     marks[state] = await one(db, `insert into app.mark (attempt_id, trap_id, result, marked_by)
       values ($1, $2, 'caught', $3) returning id`, [attemptId, trapId, team[0].id]);

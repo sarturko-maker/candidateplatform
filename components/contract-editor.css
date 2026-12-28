@@ -4,3 +4,8 @@
 .contract-editor .docx-review-accept-all {
   display: none;
 }
+/* These buttons stay on screen when the contract is locked. */
+.contract-editor[data-locked] .docx-review-reject,
+.contract-editor[data-locked] .docx-review-reject-all {
+  display: none;
+}

@@ -2,15 +2,21 @@
 
 ## 1. Where we are
 
-Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chunks 4b, 4c and 4d are merged into `main`. Chunk 5, "Sitting a test by hand", comes next.
+**Chunk 5, "Sitting a test by hand", is half built,** on the branch `chunk-5-sitting-a-test`. The rules in the database, the reading of a saved contract and the shared layout are there. None of the candidate's screens is. The branch is only on the owner's laptop: it hasn't been pushed and has no pull request. Section 6 says what is left. **Carry on with chunk 5 and don't merge anything.**
 
-**The owner's local database hasn't been reset since chunk 4d.** Until it is, a template's page stops with `column "state" does not exist`. The code is right and the database is old. `npm run reset` puts it right, but it wipes the tests he has written, and he hasn't said yet whether he wants to keep any. Ask him before running it. Because of this he hasn't yet tried "Use it as it is" or "Change it" himself.
+Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
+
+**`npm run check` fails on this branch for now.** Types, the import check and all 232 unit and database tests pass. Of the browser tests, 81 pass and 9 fail, all because they look for `/editor`, the trial page that this chunk removed: seven in `editor.test.ts`, and two in `access.test.ts` through the list in `pages.ts`. Any other failure is new.
+
+**The owner's local database is older than the code.** It hasn't been reset since before chunk 4d, and this branch adds `db/006-sitting-a-test.sql`. Until it is reset, a template's page and every page that lists a company's roles stop with "column does not exist". `npm run reset` puts it right, but it wipes the tests he has written. He was asked on 28 December 2026 whether he wants to keep any, and hasn't answered. **Ask him again before running it.** The tests use a database of their own, so they don't need it.
 
 **One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
 
 `SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28 December 2026 about companies, the free trial, templates and demos. He wants to try the site once the candidate's side is built too, and then write a few tests.
 
 ## 2. What works
+
+There is nothing new to try yet from chunk 5. The rest works as before, once the database matches the code (section 1).
 
 - `npm run dev`, then http://localhost:3000 in Chrome. Type any made-up address, open http://localhost:3000/outbox and follow the link. Give a name and a company, and you are on that company's home page.
 - That home page has two choices. "Use a template" says that templates wait for approval, and shows the demos. "Create your own test" opens the AI way in. Below are the roles, what is left of the trial, and "Contact us".
@@ -20,13 +26,7 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - After 30 AI requests in a day a company is told to go on by hand or wait until tomorrow.
 - The admin can give a draft to one company, under "Who can open it" on the test's page.
 - "Demos" at the top of every public page needs no sign-in. A test's own page, for the admin, says whether it is a template or a demo.
-- http://localhost:3000/editor: "Write a contract" writes a new made-up contract and opens it in the editor. No page links to it. There you can:
-  - type in the contract, and see each change tracked as candidate 1042
-  - press "Put in the AI edit", which saves, changes clause 5 and shows the change as a redline
-  - throw a change out with the X on its card
-  - press "Save", then reload the page and find everything still there
-  - press "Download last save" to get the Word file
-- `npm run reset` wipes the local database and builds it again. It is needed after any chunk that changes `db/`, and section 1 says why it is needed now. It puts in made-up people:
+- `npm run reset` wipes the local database and builds it again. It is needed after any chunk that changes `db/`, and section 1 says why it is needed now, and what to ask first. It puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
@@ -38,10 +38,28 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin can also add a company, which is approved from the start, with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
 - A company adds a role with a test and the last day to take it, and adds or removes colleagues.
-- A candidate sees a page that says where invitations will appear. Chunk 5 fills it.
+- A candidate sees a page that says where invitations will appear. The rest of chunk 5 fills it.
 - `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes. GitHub also runs the browser tests in Firefox and in WebKit, the engine behind Safari.
 
 ## 3. How it fits together
+
+New in chunk 5:
+
+- `db/006-sitting-a-test.sql`: everything a candidate may do to an attempt, as functions that work out the stage from the database's clock first. `open_attempt` gives only what the stage allows. `accept_rules`, `choose_route`, `begin_test`, `save_work` and `save_twist` change it. `answer_request` is the company's answer about extra time. `settle` moves an attempt on once a part is over: when it is handed in, or 5 seconds after its deadline.
+- In the same file, the columns that a company can read directly in `app.attempt` and `app.answer` are cut down, so that the marker can't see how someone worked. Later chunks open more by functions of their own, never by opening the columns.
+- The chosen way of working is only in `app.work_log`, never on the attempt.
+- Each open page has an id of its own (`page`), numbers its saves (`turn`) and says how many saves there had been when it opened (`base`). A save is answered `saved`, `old` (a newer one got there first), `elsewhere` (another window has saved since) or `late`.
+- `lib/attempt.ts`: the same for the pages. `myTests`, `attempt`, `contractOf`, `acceptRules`, `chooseRoute`, `begin`, `saveWork` and `saveTwist`. `saveWork` keeps the Word file at `attempt/<id>/contract.docx`, inside the same transaction. Until something changes there is no file, and `contractOf` writes the contract afresh.
+- `lib/redline.ts`: `readContract` accepts only a Word file of a sensible size, and `measure` counts the words added and deleted and lists the clauses that changed. `lib/words.ts` counts words and holds the two limits. It is safe for the browser.
+- `lib/company.ts`: `requests`, `answerRequest`, `extraTimes`, and `waiting` on each role. No page uses them yet.
+- `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels the files fold down to icons. The contract stays in place behind the other tabs, or the editor would lose its place. No page uses it yet.
+- `components/lazy-contract-editor.tsx`: the editor, loaded only in a browser, and `openContract(address)`, which also reads the time left from the header `x-time-left`. No page uses it yet.
+- `components/contract-editor.tsx` now takes `onChange` and `locked`, and keeps its size fitting when the window changes. Its API has `readReview()`, which gives tracked changes and comments in one read.
+- `components/ui/alert-dialog.tsx`: from shadcn/ui, for the "Hand in" question.
+- `tests/database/clock.test.ts`: 29 tests that hold the database's clock still inside one transaction and move the deadline round it.
+- In `tests/world.ts`, attempts now have times that fit their stage.
+
+From earlier chunks:
 
 - `lib/db.ts`: `asPerson(signInId, work)` runs with the database's access rules, `asSystem(work)` without them. Each call is one transaction.
 - `lib/db.ts` also has `asAnyone(work)`, for pages that need no sign-in. The access rules treat everyone there as a stranger.
@@ -74,12 +92,12 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - `db/002-every-other-record.sql`: all the other tables and their rules. Anything without both a rule and a grant is closed.
 - `db/001-companies-and-people.sql`: the `app` schema, `app.company` and `app.person`, their read-only rules, and `app.my_company()`, which gives the signed-in person's company. New tables go in new numbered files.
 - `db/local-only.sql`: stands in for what Supabase provides. `db/sample-data.sql`: the made-up people. `db/setup-laptop.sql`: run once per laptop, already done on the owner's.
-- `lib/files.ts`: `put`, `get`, `remove` and `link`, on names such as `trial/<id>/contract.docx`. A link opens through `app/files/route.ts` for five minutes.
+- `lib/files.ts`: `put`, `get`, `remove` and `link`, on names such as `attempt/<id>/contract.docx`. A link opens through `app/files/route.ts` for five minutes.
 - `lib/stand-ins.ts`: `databaseIsHere()` says whether the database is on this computer. It also stops the site being built or started on Vercel with a local stand-in. It asks for `SITE_URL` there too.
 - `lib/contract.ts`: `writeContract` makes the Word file, and `paragraphs` gives the same contract as plain text.
 - `lib/redline.ts`, server only: `applyAiEdits`, `originalParagraphs` (every change undone) and `currentParagraphs` (every change made).
 - `components/contract-editor.tsx`: the editor with our settings. Use it for every screen that shows a contract.
-- `app/editor/`, `lib/trial.ts` and `lib/sample-contract.ts`: the page for trying the editor. It has no sign-in. Chunk 5 replaces it.
+- `lib/sample-contract.ts`: a made-up contract, for the practice page, and an AI edit to it that chunk 6 can use. The page for trying the editor has gone, with `lib/trial.ts`. `wordType` and `madeUpNumber` are now in `lib/contract.ts`.
 - `scripts/rebuild.ts` wipes and rebuilds a database. It refuses any that isn't on this computer. `npm run reset` and the database tests both use it.
 - `scripts/boundaries.ts`: the list of connector files and the packages each may import. Any file may read from disk with the few functions it lists. Only `lib/files.ts` may write.
 - `scripts/test-env.ts` points the tests at `TEST_DATABASE_URL` and `.data/test-files`, so they never touch the owner's data. It also switches the real AI off and empties `AI_KEY`, so they never use the owner's key.
@@ -124,19 +142,30 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - The Geist font comes from the `geist` package, so neither the build nor a visitor's browser contacts Google. Its licence is at `/licences/geist/`.
 - `npx playwright test` uses Chromium. GitHub sets `BROWSER_ENGINE` to run the same tests in `firefox` and `webkit`, which aren't installed on the laptop.
 - WebKit is slow with this editor. After fast typing a save waits until the page has caught up, which took a few seconds on the laptop and over 15 on GitHub's slower computers. Nothing was lost. Try it in Safari on a real Mac before chunk 5 settles how often to save.
-- The editor stays on 0.7.1. On 27 December 2026 the fix for its save fault was still an open pull request, and 0.8.0, out that day, doesn't have it. Look again before chunk 5.
+- The editor stays on 0.7.1. On 28 December 2026 the fix for its save fault was still an open pull request, and the latest release, 0.8.0, doesn't have it. Look again before chunk 6.
+- If the editor loses its place, `save()` or `readReview()` throws an error whose `code` is `editor-not-ready`. Reload the last save then.
+- In a Postgres function, an argument with the same name as a table hides the table. `has_closed` takes `which_role` for that reason.
+- A test version has a limited number of made-up names. A database test that adds many candidates has to give it a fresh one each time, as `invite` does in `clock.test.ts`.
+- `npx shadcn add` offers to overwrite `button.tsx`. Say no, because ours is changed.
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
 - One AI edit can show as two cards, because Adeu marks only the words that differ.
 - In the browser tests, the same words can be on the page and on a card. Look for them inside `.canvas-page-mirror`, and aim near the top of a word. Cards appear a moment after the page says it is ready.
 - Playwright's recordings copy the 25 MB engine at each load and slow the tests several times over. They are off. A failed test leaves a picture.
-
 - A view skips the access rules of the table under it. `app.own_test` is safe only because of the line in it that asks for the company, so a change there needs the tests in `tests/database/company-tests.test.ts`.
 - The filter in `tests/browser/access.test.ts` tries every form for writing a test as a company too. A new form there is picked up by its address, and the count of forms has to go up.
 
 ## 5. Not done
 
+Besides the rest of chunk 5, which is in section 6:
+
+- An answer whose page was closed is settled only when someone opens the attempt. Chunk 7 and the timed job in chunk 8 must call `app.settle`.
+- No emails about extra time (chunk 8).
+- The admin can't reopen an attempt.
+- Chunk 8 has to delete the files under `attempt/<id>/` along with the rest.
+- The browser test of an AI edit arriving in the editor went with the trial page. Bring it back in chunk 6.
+- The privacy policy has to be linked on the rules page before the first real candidate.
 - The trial's numbers are counted and shown, and nothing refuses an invitation yet. Chunk 8 must, in the database.
 - The result has to say when AI hasn't been tried on a company's own test (chunk 7). `kind` and `copied_from` tell which tests those are.
 - Copying a template with the real AI hasn't been tried either. `npm run check:live` doesn't cover it.
@@ -147,12 +176,11 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - Chunk 9a adds a daily limit on AI requests for the whole site, as well as for each company. The owner agreed to it on 28 December 2026. Look at the limits on new accounts again at the same time.
 - Nothing counts visitors. `TODO.md` has a suggestion for the owner to decide on.
 - The admin can't undo an approval or delete a company.
-- Saving is by button only, and `readRevisions()` isn't stored yet. Both belong with the attempt, in chunk 5.
-- If the editor loses its place, the page reloads the last save. No test covers this, because we have no way to cause the fault.
+- No test covers the editor losing its place, because we have no way to cause the fault.
 - `npm run reset` leaves `.data/files` alone.
 - Both kinds of test wipe the same test database when they start, so don't run them at the same moment.
-- The contents of `app.test_version` are closed to everyone signed in. Chunk 5 opens them to candidates a stage at a time. They must come from the database by a route that checks the stage, never by opening the columns to everyone.
-- The preview has a simple layout of its own. When chunk 5 builds the real workspace, make the preview use it.
+- The contents of `app.test_version` are closed to everyone signed in. `app.open_attempt` gives them to candidates a stage at a time. Never open the columns to everyone.
+- The preview has a simple layout of its own. `components/workspace.tsx` is ready for it (section 6).
 - Nobody has checked whether another company uses a logo too close to the caret.
 - When Claude stood in for the AI, three things in the instructions were unclear: what to do when the agreed plan has a wrong clause number, how closely a test may follow the figures in a company's document, and what the model answer should contain. The first is our wording in `lib/ai.ts`. The other two belong in the private skill, so ask the owner.
 - The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
@@ -164,7 +192,7 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 - Leaving the wording page without pressing "Save" loses what was typed since the last save.
 - Going live checks that a test is complete, and nothing more. Anything else the owner wants done first is up to him until chunk 7 adds AI scores.
 - A role can still use a retired test. Chunk 8 has to decide whether it may invite anyone new.
-- Tables for attempts, answers, marks, AI scores and the log exist but nothing fills them yet. Their columns are a first go, for chunks 5 to 8 to change.
+- Tables for marks and AI scores exist but nothing fills them yet. Their columns are a first go, for chunks 7 and 8 to change.
 - `app.attempt.number` must be picked at random when chunk 8 invites people, so that it says nothing about who was invited first.
 - A role can't be changed or deleted yet (chunk 8). An order or a customer can't be changed either.
 - If someone is removed from a team while they are marking, their unfinished marks are left with no owner. Settle this at the start of chunk 7.
@@ -174,13 +202,27 @@ Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chun
 
 ## 6. Start here
 
-**Chunk 5, "Sitting a test by hand"**, on a new branch from `main`.
+**Finish chunk 5, "Sitting a test by hand",** on the branch `chunk-5-sitting-a-test`. Read "What the candidate sees" in `SPEC.md`, and "Look and feel", "Clock", "Work log", "Editor" and "Editor checks" in `BUILD-NOTES.md`. The choices made so far are in `DECISIONS.md`. Then, in this order:
 
-1. Check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks.
-2. Read "What the candidate sees" in `SPEC.md`, and "Clock", "Work log", "Editor", "Editor checks" and "Room for the contract" in `BUILD-NOTES.md`.
-3. Write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page.
-4. Open the contents of a test to candidates a stage at a time, by a function in the database that checks the stage. `app.open_test` shows the pattern. Then send them only through `copyFor`.
-5. The chat with the AI beside the contract is chunk 6.
+1. **Move the preview onto `components/workspace.tsx`,** with the contract's tab first. Keep the words and links that its tests look for.
+2. **The candidate's pages.** Every page, route and form action starts with `signedIn('candidate')` and checks the id with `isId`.
+   - `app/candidate/page.tsx`: one line on what the site is for, and a tile for each invitation, with the job, company, time needed, last day and where it stands.
+   - `app/candidate/[id]/page.tsx`: the screen for the stage the test is at: rules, waiting for the company, choosing how to work, the brief, the workspace, the twist, finished, or closed. Until Begin, the top says that the clock hasn't started.
+   - Rules: how long it takes, that some clauses need changing and some don't, what is recorded and what isn't, who sees it, that a person marks it and no AI does, that the clock doesn't stop and that there is one go. One optional box asks about extra time or another format, without asking why. Show the owner this wording when the chunk is done.
+   - Choosing: all three ways are shown, with the two AI ones switched off until chunk 6. Use the spec's own sentences.
+   - Brief: load the editor out of sight with the practice contract, and show Begin only after `onReady`. On a window narrower than 1024 pixels, ask for a laptop and show no Begin.
+   - `practice/page.tsx` with `practice/contract/route.ts`: the sample contract, only before the clock starts, and nothing is saved.
+   - `contract/route.ts` sends the last save, with `no-store` and `x-time-left`. `save/route.ts` takes one, checks the sizes and answers with the result and the time left.
+3. **Saving, in the browser.** Save 5 seconds after a change, one at a time, and when the tab is hidden. Try again when the connection drops, and warn anyone who leaves with unsaved work. Set the clock right from each answer. At zero, lock the page and hand in, even if the editor isn't ready. Say so when another window has taken over. Lock the page while handing in, and reload it afterwards.
+4. **The workspace and the twist.** The clock and "Hand in" are always in the same place. The email is the first tab open. The reply sits under the files, with a word count. A reply over the limit is pointed out, but can still be handed in. Words, not only colour, say when less than five minutes and less than one minute are left. In the twist the contract is locked, and the files and the reply open as tabs.
+5. **The company's side.** On a role's page, list the requests, with a choice of extra time and a button to let the candidate start. The company's home page says when a role has one waiting.
+6. **Sample data:** invitations for kit@candidate.example, enough for the owner to sit the test twice, and one request for a company to answer.
+7. **Tests.**
+   - Replace `tests/browser/editor.test.ts`, which tests the page that has gone, and take `/editor` out of `tests/browser/pages.ts`. Add the new addresses and forms there and in `access.test.ts`.
+   - `permissions.test.ts`: the closed columns, and which functions a signed-in person may run.
+   - `leaks.test.ts`: what arrives at each stage, as `clock.test.ts` lists it.
+   - In the browser: a whole test by hand, a dropped connection, a closed page, Begin in two windows, time running out, the lock after hand-in, a second window, comments, practice and accessibility. Also every one of the "Editor checks" that doesn't involve AI. `measure` has only been tried on edits made by Adeu, so try it on typing in the real editor. WebKit is slow on GitHub, so allow time.
+8. **Finish the chunk** as `CLAUDE.md` says, including the comparison with the spec by a subagent. Before the first push, read `git log -p origin/main..HEAD` for anything that mustn't be public.
 
 **Finishing chunk 4b.**
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { paragraphs, writeContract } from '../../lib/contract.ts';
-import { applyAiEdits, currentParagraphs, originalParagraphs } from '../../lib/redline.ts';
+import { applyAiEdits, currentParagraphs, measure, originalParagraphs, readContract } from '../../lib/redline.ts';
+import { countWords } from '../../lib/words.ts';
 
 const contract = {
   title: 'Made-up Agreement',
@@ -42,3 +43,22 @@ test('an edit whose words are missing or appear twice is refused, and the rest g
   expect(applied.map((e) => e.target_text)).toEqual(['one year']);
   expect(await originalParagraphs(file)).toEqual(paragraphs(contract));
 });
+
+test('words are counted by joining changes that touch, and clauses keep the numbers they started with', async () => {
+  const edits = [
+    { target_text: 'one year', new_text: 'three years' },
+    { target_text: 'Either party', new_text: 'The Customer' },
+  ];
+  const { file } = await applyAiEdits(await writeContract(contract), edits, '1042', start);
+  expect(await measure(file)).toEqual({ added: 4, deleted: 4, parts: ['1', '2'] });
+  expect(await measure(await writeContract(contract))).toEqual({ added: 0, deleted: 0, parts: [] });
+});
+
+test('only a Word file of a sensible size is read', async () => {
+  const file = await writeContract(contract);
+  expect(readContract(file)).toEqual(file);
+  for (const bad of [Buffer.from('hello'), Buffer.from('PK'), Buffer.alloc(0), Buffer.concat([file, Buffer.alloc(1024 * 1024)])]) expect(readContract(bad)).toBeNull();
+});
+
+test.each([['', 0], ['  \n ', 0], ['one', 1], ['two words', 2], ['14 days’ notice – now', 4], ['sub-clause 4.2, please', 3]])(
+  '%j has %i words', (text, count) => { expect(countWords(text)).toBe(count); });
