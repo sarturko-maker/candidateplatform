@@ -2,17 +2,18 @@
 
 ## 1. Where we are
 
-Chunk 4, "Writing a test", works and its checks pass. It is on the branch `chunk-4-writing-a-test`, in pull request 5, which isn't merged. The owner tried it on 28 December 2026 and wants the way a test is written changed.
+Chunk 4, "Writing a test", works, and so does its second part, an easier form. **Next is chunk 4b: AI drafts a test.** It hasn't been started. The company pages come after it, as chunk 4c, and then chunk 5.
 
-**Next is a refinement of chunk 4, not chunk 5.** `BUILD-NOTES.md` doesn't list it yet. Section 6 says what it is and what to settle first.
+The owner tried the easier form on 28 December 2026. It saved, and the notes appeared where they should, but he still found it clunky: one long page of boxes, each with a hint and an example. He doesn't want the form polished any further. He wants AI to lead.
 
-What the owner said:
+What he has decided:
 
-- The preview is right: email and files on the left, contract on the right.
-- Writing a test is too rigid. He had to battle a form. The form should be an option, not the only way in.
-- He typed "test" in every box and got "Clause 1 needs a short heading, a full stop and then its text, all on one line." He understood it, but not how to fix it.
-- The main way in should be led by AI. Someone describes the test they want, or drops in their own playbooks and policies if they trust the site with them, and the AI drafts the whole test.
-- The AI works from a skill, which he will refine himself. He asked only for its outline for now.
+- AI is the main way in, both for him as the admin and for companies in their own sign-in.
+- Someone describes the test they want, drops in their own playbooks and policies, or does both. The AI shows a short plan, then drafts the whole test.
+- The form stays as the other choice, for changing something by hand.
+- `unpdf` 3.1.0 reads PDFs.
+- The preview is right as it is: email and files on the left, contract on the right.
+- The AI works from a skill, which he will refine himself.
 
 ## 2. What works
 
@@ -29,7 +30,8 @@ What the owner said:
   - owen@tamsinvale.example is at Tamsin & Vale
   - kit@candidate.example is a candidate
 - To sign in, go to http://localhost:3000/sign-in and type one of those addresses. Then open http://localhost:3000/outbox, which shows the email, and follow its link. Use an incognito window to be a second person at the same time.
-- The admin's "Tests" page lists every test. "Write a test" starts a draft. Each test has a page for its wording, one for its guide, and a preview, and its own page lists what is still to do before it can go live.
+- The admin's "Tests" page lists every test. "Write a test" starts a draft. Each test has a page for its wording, one for its guide, and a preview. Its own page lists what is still to do before it can go live, and each line is a link to the box it is about.
+- A draft saves whatever is in it. Type "test" in every box and press "Save": it saves, and a note beside "Parties" says what to put right, with an example. "See an example" above a box unfolds one.
 - The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin sees customers, adds one with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
 - A company sees its roles and team, adds a role with a test and dates, and adds or removes colleagues.
@@ -43,13 +45,13 @@ What the owner said:
 - `lib/people.ts`: `signedIn('company')` gives the person, or sends them to sign in, or says "not found". **Every page and every form action for signed-in people must start with it.** A form action can be called without opening its page.
 - `lib/admin.ts`: `asAdmin(me, work)` is the only way for the admin's tools to skip the access rules. `npm run check` fails if a page, or any other file it doesn't list, uses `asSystem`.
 - `lib/candidate-copy.ts`: **the only way from a test to a candidate's screen.** Read the test with `candidateColumns` and send what `copyFor(row, name)` gives back. `fillIn` puts the other side's name into any other text, such as the guide on the marking screen.
-- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
+- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do: the page, the box, the words, and a note if something there is wrong. `notesFor` picks out the notes for one page. Nothing else decides what is wrong, so check an AI's draft with `missing` too. `lib/examples.ts`: the examples beside the boxes. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
 - `app/admin/tests/`: the pages. The preview is under `[id]/preview`.
 - `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. In Claude Code, `/write-a-test` runs it, so the owner can try it before the site can. Nothing on the site uses it yet.
 - The database gives each new row in `app.attempt` the next name from its test's `other_sides`, moves that name to `other_sides_used`, and ignores any name given by hand. With none left, the insert fails with the constraint name `other_sides_left`. The number of candidates on a test is the number of names used.
 - `lib/company.ts` and `lib/customers.ts`: what a company and the admin can do. `lib/forms.ts`: checking what was typed, and showing dates and money.
 - `lib/file-access.ts`: who may open a file. It is asked every time, so a link passed to someone else doesn't open. A candidate's files go under `attempt/<attempt id>/`, and whoever may see the answer may open them.
-- `components/`: `SignedInPage` is the frame of every signed-in page, `ActionForm` a form that shows what went wrong, `FormField` one labelled box and `TextField` a large one. `ActionForm` takes `keep` for changing something that is already there, and `locked` for showing it only.
+- `components/`: `SignedInPage` is the frame of every signed-in page, `ActionForm` a form that shows what went wrong, `FormField` one labelled box and `TextField` a large one, both with an optional hint, example and note. `ActionForm` takes `keep` for changing something that is already there, and `locked` for showing it only.
 - `db/002-every-other-record.sql`: all the other tables and their rules. Anything without both a rule and a grant is closed.
 - `db/001-companies-and-people.sql`: the `app` schema, `app.company` and `app.person`, their read-only rules, and `app.my_company()`, which gives the signed-in person's company. New tables go in new numbered files.
 - `db/local-only.sql`: stands in for what Supabase provides. `db/sample-data.sql`: the made-up people. `db/setup-laptop.sql`: run once per laptop, already done on the owner's.
@@ -71,6 +73,8 @@ What the owner said:
 
 ## 4. Watch out for
 
+- Merge with `gh pr merge <number> --merge --author-email "$(git config user.email)"`. If GitHub answers "Invalid email address", check that "Keep my email addresses private" is still on at https://github.com/settings/emails. Only the owner can change it. Don't merge without that option.
+- A contract's clause can have an empty heading. `clauseLine` in `lib/version-rules.ts` writes a clause as text, with or without one.
 - Use Node 24. In a shell that still has Node 20, run `. ~/.config/nvm/nvm.sh && nvm use 24`. New terminals pick it up by themselves.
 - `next dev` writes `AGENTS.md`. Commit it, and ignore its upgrade reminders.
 - A person's rule on `app.person` can't look inside `app.person` directly, or Postgres goes round in circles. Use a function like `app.my_company()`.
@@ -126,12 +130,17 @@ What the owner said:
 
 ## 6. Start here
 
-Don't start chunk 5. When the owner says "go", merge pull request 5, because the pages in it are what the refinement builds on. The work is listed in `TODO.md`. Then, on a new branch:
+The next chunk is 4b, on a new branch from `main`. If pull request 6 is still open, merge it first: the owner's "go" on 28 December 2026 accepted it.
 
-1. **Read `TODO.md`.** It has the owner's answers: companies write their own tests, PDFs are a must, and no company document is kept. It also lists three smaller points to check with him.
-2. **Propose the wording** for `SPEC.md` and `BUILD-NOTES.md`, and change them only once he agrees.
-3. **Take the form's rigidity out.** This part needs no answers. A suggestion: a draft always saves, whatever is in it. A clause needs no heading. What is wrong is shown beside the box it is about, with an example of how to put it right. Only going live insists that everything is there. `readClauses` in `lib/version-rules.ts` and `save` on the wording page are what refuse today.
-4. **Build the AI way in**, with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model. Check whatever the AI returns with the same rules as the form.
+1. **Read** "AI writes a test", "The house AI on Fireworks" and the Packages table in `BUILD-NOTES.md`, "Writing a test" in `SPEC.md`, and the skill in `.claude/skills/write-a-test/`. The rules and the owner's decisions are there, including the words for the upload box.
+2. **Write the tests first:** marker words in a document, looked for afterwards in the database, the files and the logs. A document that tries to give the AI orders. An answer that is empty, slow, cut short or in the wrong shape.
+3. **Build `lib/ai.ts`** with `plan` and `draft`, on prepared answers. The checks never call a real model. Add the names of the AI settings, without values, to `.env.example`, which doesn't have them yet.
+4. **Add `unpdf`** to `package.json` at exactly 3.1.0, and read Word files with Adeu. Try a PDF with two columns and one with a table before relying on it.
+5. **Build the screen** on "Write a test". A suggestion, which answers what he found clunky: one large box to say what you want, with a place to drop documents. Then the plan, to agree or change in words. Then the draft opens in the preview he likes, with a box for "What should change?" beside it. The boxes to fill in sit behind "Edit by hand". Show him this early, before finishing the details.
+6. **Check every draft** with `missing` in `lib/version-rules.ts`, the same as the form. Nothing the AI writes goes live by itself.
+7. **Then try the real model.** The key is in the owner's `.env.local`, which you must not open. The site reads it when `AI` is `live`. Ask him to change that setting himself. Keep live calls few, because the credit is small, and tell him what they cost. Nothing has been tried with the real key yet, so first check that the model's name is still on Fireworks' list.
+
+Chunk 4c gives companies a "Tests" page with the same screens. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. So in 4b, don't tie the AI screen to the admin: keep who is asking apart from what is drafted.
 
 Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
 

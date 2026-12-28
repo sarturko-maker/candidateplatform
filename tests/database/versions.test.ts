@@ -59,7 +59,7 @@ test('each attempt gets the next name, even when many are added at once', async 
 
 test('with no names left, nobody else can be added', async () => {
   const id = await newDraft();
-  expect(await saveNames(me, id, 'Only Example Limited')).toBeNull();
+  expect(await saveNames(me, id, 'Only Example Limited')).toEqual([]);
   expect((await newAttempt(id)).name).toBe('Only Example Limited');
   await expect(newAttempt(id)).rejects.toMatchObject({ code: '23514', constraint: 'other_sides_left' });
   expect((await version(me, id))!.candidates).toBe(1);
@@ -69,17 +69,15 @@ test('a name is used once, even after the candidate who had it is deleted', asyn
   const id = await newDraft();
   const { roleId, name } = await newAttempt(id);
   await asSystem((db) => db.query('delete from app.role where id = $1', [roleId]));
-  expect(await saveNames(me, id, `Fresh Example Limited\n${name.toUpperCase()}`)).toEqual({ problem: expect.stringContaining('already been used') });
-  expect(await version(me, id)).toMatchObject({ candidates: 1 });
-  expect((await version(me, id))!.otherSides).not.toContain('Fresh Example Limited');
+  expect(await saveNames(me, id, `Fresh Example Limited\n${name.toUpperCase()}`)).toEqual([`“${name.toUpperCase()}” has already been used`]);
+  expect(await version(me, id)).toMatchObject({ candidates: 1, otherSides: ['Fresh Example Limited'] });
 });
 
-test('names are checked before they are saved', async () => {
+test('every name that can be saved is, and the rest are given back with the reason', async () => {
   const id = await newDraft();
-  for (const typed of ['Same Example\nsame  example', 'x'.repeat(101), 'Bad {name}']) {
-    expect(await saveNames(me, id, typed)).toHaveProperty('problem');
-  }
-  expect(await saveNames(me, id, ' One Example \n\nTwo Example\n')).toBeNull();
+  expect(await saveNames(me, id, ` One Example \n\none  example\n${'x'.repeat(101)}\nBad {name}\nTwo Example\n`)).toEqual([
+    '“one  example” is on the list twice', expect.stringMatching(/^“x{60}…” is longer than 100 characters$/), '“Bad {name}” has curly brackets in it',
+  ]);
   expect((await version(me, id))!.otherSides).toEqual(['One Example', 'Two Example']);
 });
 
@@ -115,6 +113,11 @@ test('an unfinished test can’t go live', async () => {
   const id = await addVersion(me, 'Unfinished');
   expect(await makeLive(me, id)).not.toEqual([]);
   expect((await version(me, id))!.state).toBe('draft');
+  // Nor can a whole one with a slip in it that a candidate would see.
+  const slip = await newDraft();
+  await saveWording(me, slip, { ...(await version(me, slip))!, twist: 'About {otherside}' });
+  expect((await makeLive(me, slip)).map((todo) => todo.box)).toEqual(['twist']);
+  expect((await version(me, slip))!.state).toBe('draft');
 });
 
 test('companies can choose a test only while it is live, and one in use can’t go back to a draft', async () => {

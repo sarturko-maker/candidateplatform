@@ -18,7 +18,8 @@ const placeholder = /\{\s*other\s+side\s*\}/gi;
 export const fillIn = (text: string, name: string) => text.replace(placeholder, () => name);
 export const namesOtherSide = (text: string) => text.search(placeholder) >= 0;
 // Curly brackets that aren't {other side} are a slip, which a candidate would see.
-export const strayBracket = (text: string) => /[{}]/.test(fillIn(text, ''));
+// Gives back the first slip and what is in it, or "" if there is none.
+export const strayBracket = (text: string) => /\{[^{}\n]{0,40}\}?|\}/.exec(fillIn(text, ''))?.[0] ?? '';
 
 // Picks out each part by name, so that anything else in the row stays behind.
 export function copyFor({ actsFor, email, files, contract, twist }: CandidateCopy, name: string): CandidateCopy {

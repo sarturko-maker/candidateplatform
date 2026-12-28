@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm, type Outcome } from '@/components/action-form';
 import { TextField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
-import { field, isId, longest } from '@/lib/forms';
+import { field, isId, listed, longest } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { missing } from '@/lib/version-rules';
@@ -20,10 +20,9 @@ async function names(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   if (!isId(id)) notFound();
   const typed = field(form, 'names');
   if (typed.length > longest) return { problem: 'That list is too long.' };
-  const problem = await saveNames(me, id, typed);
-  if (problem) return problem;
+  const leftOut = await saveNames(me, id, typed);
   revalidatePath(`/admin/tests/${id}`);
-  return { done: 'The names are saved.' };
+  return leftOut.length ? { problem: `The names are saved, apart from these: ${listed(leftOut)}.` } : { done: 'The names are saved.' };
 }
 
 async function live(id: string): Promise<Outcome> {
@@ -32,7 +31,7 @@ async function live(id: string): Promise<Outcome> {
   if (!isId(id)) notFound();
   const todo = await makeLive(me, id);
   revalidatePath(`/admin/tests/${id}`);
-  return todo.length ? { problem: todo[0] } : null; // The page says that it is live.
+  return todo.length ? { problem: todo[0].text } : null; // The page says that it is live.
 }
 
 async function stop(id: string): Promise<Outcome> {
@@ -84,7 +83,13 @@ export default async function TestPage({ params }: PageProps<'/admin/tests/[id]'
       {todo.length > 0 && (
         <>
           <h2 className="mt-10 text-xl font-semibold">{found.state === 'live' ? 'Needs putting right' : 'Still to do before it goes live'}</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5">{todo.map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul className="mt-3 list-disc space-y-1 pl-5">
+            {todo.map(({ page, box, text }) => (
+              <li key={`${page} ${text}`}>
+                <Link href={`/admin/tests/${id}${page && `/${page}`}#${box}-box`} className="text-primary underline underline-offset-4">{text}</Link>
+              </li>
+            ))}
+          </ul>
         </>
       )}
       {found.state === 'live'

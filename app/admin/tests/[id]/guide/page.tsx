@@ -6,6 +6,7 @@ import { ActionForm, type Outcome } from '@/components/action-form';
 import { TextField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
 import { buttonVariants } from '@/components/ui/button';
+import { examples } from '@/lib/examples';
 import { field, isId, longest } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
@@ -32,6 +33,7 @@ export default async function GuidePage({ params }: PageProps<'/admin/tests/[id]
   const found = isId(id) ? await version(me, id) : null;
   if (!found) notFound();
   const locked = found.state !== 'draft';
+  const example = (name: string) => (locked ? undefined : examples[name]);
   const scores = 'Put each score on a line of its own, lowest first. The first line is a score of 1.';
   return (
     <SignedInPage me={me} title="Guide">
@@ -61,9 +63,9 @@ export default async function GuidePage({ params }: PageProps<'/admin/tests/[id]
 
       <h2 className="mt-10 text-xl font-semibold">Answers</h2>
       <ActionForm action={save.bind(null, id)} button="Save" wide keep locked={locked}>
-        <TextField name="modelAnswer" label="Model answer" defaultValue={found.modelAnswer} />
-        <TextField name="replyGuide" label="How to mark the reply to sales" hint={scores} defaultValue={found.replyGuide.join('\n')} />
-        <TextField name="twistGuide" label="How to mark the twist" hint={scores} defaultValue={found.twistGuide.join('\n')} />
+        <TextField name="modelAnswer" example={example('modelAnswer')} label="Model answer" defaultValue={found.modelAnswer} />
+        <TextField name="replyGuide" example={example('replyGuide')} label="How to mark the reply to sales" hint={scores} defaultValue={found.replyGuide.join('\n')} />
+        <TextField name="twistGuide" example={example('twistGuide')} label="How to mark the twist" hint={scores} defaultValue={found.twistGuide.join('\n')} />
       </ActionForm>
     </SignedInPage>
   );

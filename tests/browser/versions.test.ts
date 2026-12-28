@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { currentParagraphs } from '../../lib/redline.ts';
@@ -5,10 +6,9 @@ import { asSystem } from '../../lib/db.ts';
 import { newPerson, newWorld, sessionFor } from '../world.ts';
 
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
-const follow = (page: Page, name: string | RegExp) => page.getByRole('link', { name }).click();
+const follow = (page: Page, name: string | RegExp) => page.getByRole('link', { name, exact: true }).click();
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const problem = (page: Page) => page.getByRole('main').getByRole('alert');
-const saved = (page: Page, words: string) => expect(page.getByRole('status').filter({ hasText: words })).toBeVisible();
+const saved = (page: Page, words: string | RegExp) => expect(page.getByRole('status').filter({ hasText: words })).toBeVisible();
 
 test('the admin writes a whole test, previews it, puts it live and retires it', async ({ page, browser, baseURL }) => {
   const admin = await asSystem((db) => newPerson(db, 'admin'));
@@ -33,16 +33,15 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await page.getByLabel('Clauses').fill('1. Hire. {other side} will lend the plants.\n2. Price £100 a month');
   await page.getByLabel('Twist').fill('{other side} has been sold.');
   await press(page, 'Save');
-  await expect(problem(page)).toHaveText(/^Check the curly brackets in the contract’s parties/);
+  await saved(page, 'Saved. See the note beside the contract’s parties.');
+  await expect(page.getByLabel('Parties')).toHaveAccessibleDescription(/here it says “{otherside}”\. Type {other side}/);
   await page.getByLabel('Parties').fill('Between {other side} and Harbour Example Limited.');
   await press(page, 'Save');
-  await expect(problem(page)).toHaveText(/^Clause 2 needs a short heading/);
-  await page.getByLabel('Clauses').fill('1. Hire. {other side} will lend the plants.\n2. Price. £100 a month.');
-  await press(page, 'Save');
-  await saved(page, 'Saved.');
+  await saved(page, /^Saved\.$/);
+  await expect(page.getByText('here it says')).toHaveCount(0);
   await expect(page.getByLabel('Twist')).toHaveValue('{other side} has been sold.'); // The boxes keep their words.
   await page.reload();
-  await expect(page.getByLabel('Clauses')).toHaveValue('1. Hire. {other side} will lend the plants.\n\n2. Price. £100 a month.');
+  await expect(page.getByLabel('Clauses')).toHaveValue('1. Hire. {other side} will lend the plants.\n\n2. Price £100 a month');
   await expect(page.getByLabel('Email from the sales manager')).toHaveValue('Hello,\n\n{other side} sent this over.');
 
   await follow(page, `Back to ${title}`);
@@ -69,16 +68,15 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await expect(page.getByRole('link', { name: 'Decoy, clause 1' })).toBeVisible();
 
   await follow(page, `Back to ${title}`);
-  await expect(page.getByRole('listitem').filter({ hasText: 'the contract has no clause 7' })).toBeVisible();
-  await page.getByLabel(/^Names still to be used/).fill('Mosswell Example Limited\nFernbank Example Limited');
-  await press(page, 'Save names');
-  await expect(page.getByLabel('Names still to be used: 2')).toBeVisible();
-  await follow(page, 'Guide');
-  await follow(page, 'Trap, clause 7');
+  await follow(page, /the contract has no clause 7/);
+  await expect(page.getByLabel('Clauses')).toHaveAccessibleDescription(/Its last clause is number 2\./);
   await page.getByLabel('Clauses').fill('2');
   await press(page, 'Save');
   await expect(page.getByRole('link', { name: 'Trap, clause 2' })).toBeVisible();
   await follow(page, `Back to ${title}`);
+  await page.getByLabel(/^Names still to be used/).fill('Mosswell Example Limited\nFernbank Example Limited');
+  await press(page, 'Save names');
+  await expect(page.getByLabel('Names still to be used: 2')).toBeVisible();
 
   // The preview, with one name and then the other.
   await follow(page, 'Preview');
@@ -92,7 +90,7 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   const file = await page.request.get(page.url().replace('/preview', '/preview/contract'));
   expect(await currentParagraphs(new Uint8Array(await file.body()))).toEqual([
     'Plant Hire Agreement', 'Between Fernbank Example Limited and Harbour Example Limited.',
-    '1. Hire. Fernbank Example Limited will lend the plants.', '2. Price. £100 a month.',
+    '1. Hire. Fernbank Example Limited will lend the plants.', '2. Price £100 a month',
   ]);
   await follow(page, 'The twist');
   await expect(page.getByText('Fernbank Example Limited has been sold.')).toBeVisible();
@@ -120,6 +118,46 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await press(page, 'Go back to a draft');
   await expect(page.getByText('Draft. Companies can’t see it yet.')).toBeVisible();
   await company.close();
+});
+
+test('a draft saves with "test" in every box, or with nothing at all, and the page says what to do next', async ({ page, baseURL }) => {
+  const admin = await asSystem((db) => newPerson(db, 'admin'));
+  await page.context().addCookies([{ ...(await sessionFor(admin)), url: baseURL! }]);
+  await page.goto('/admin/tests/new');
+  await press(page, 'Start writing');
+  await expect(heading(page)).toHaveText('Untitled test');
+
+  await follow(page, 'Wording: give the test a title.');
+  await press(page, 'Save');
+  await saved(page, /^Saved\.$/);
+  const boxes = page.getByRole('main').getByRole('textbox');
+  await expect(boxes).toHaveCount(10);
+  for (const box of await boxes.all()) await box.fill('test');
+  await press(page, 'Save');
+  await saved(page, 'Saved. See the note beside the contract’s parties.');
+  await expect(page.getByLabel('Parties')).toHaveAccessibleDescription(/such as “This agreement is between {other side}/);
+  await page.getByText('See an example: Clauses').click();
+  await expect(page.getByText('Services. The Supplier will water')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await page.reload();
+  await expect(page.getByLabel('Clauses')).toHaveValue('1. test');
+  await expect(page.getByLabel('Parties')).toHaveAccessibleDescription(/such as “This agreement is between/);
+
+  // A trap can be started and finished later too.
+  await follow(page, 'Back to test');
+  await follow(page, 'Guide: add a trap.');
+  await press(page, 'Save');
+  await expect(page.getByRole('link', { name: 'Trap', exact: true })).toBeVisible();
+  await follow(page, 'Back to test');
+  await expect(page.getByRole('link', { name: 'Trap: add what it does, what counts as caught' })).toBeVisible();
+  await page.getByLabel(/^Names still to be used/).fill('Mosswell Example Limited\nmosswell example limited');
+  await press(page, 'Save names');
+  await expect(page.getByLabel('Names still to be used: 1')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('The names are saved, apart from these: “mosswell example limited” is on the list twice.');
+  await expect(page.getByRole('button', { name: 'Make it live' })).toHaveCount(0);
+  await follow(page, 'Preview');
+  await expect(page.locator('.canvas-page-mirror')).toContainText('1. test');
 });
 
 test('words typed while the page is still starting up are not lost', async ({ page, baseURL }) => {

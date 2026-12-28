@@ -1,16 +1,17 @@
 // Writes a contract as a one-page Word file, one paragraph for each clause.
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
+import { clauseLine, clauseStart } from './version-rules.ts';
 
 export type Contract = {
   title: string;
   parties: string;
-  clauses: { heading: string; text: string }[];
+  clauses: { heading: string; text: string }[]; // The heading can be empty.
 };
 
 // Every paragraph as plain text. The numbers are typed out, so that deleting a
 // clause doesn't renumber the rest and break "see clause 7".
 export const paragraphs = ({ title, parties, clauses }: Contract) =>
-  [title, parties, ...clauses.map((c, i) => `${i + 1}. ${c.heading}. ${c.text}`)];
+  [title, parties, ...clauses.map(clauseLine)];
 
 export async function writeContract(contract: Contract): Promise<Uint8Array<ArrayBuffer>> {
   const [title, parties, ...clauses] = paragraphs(contract);
@@ -33,7 +34,7 @@ export async function writeContract(contract: Contract): Promise<Uint8Array<Arra
           children: [new TextRun(title)] }),
         new Paragraph({ spacing, children: [new TextRun(parties)] }),
         ...clauses.map((text, i) => {
-          const start = `${i + 1}. ${contract.clauses[i].heading}.`;
+          const start = clauseStart(contract.clauses[i], i);
           return new Paragraph({ spacing, children: [
             new TextRun({ text: start, bold: true }), new TextRun(text.slice(start.length)),
           ] });
