@@ -126,12 +126,9 @@ What the owner said:
 
 ## 6. Start here
 
-Don't start chunk 5. When the owner says "go", merge pull request 5, because the pages in it are what the refinement builds on. Then, on a new branch:
+Don't start chunk 5. When the owner says "go", merge pull request 5, because the pages in it are what the refinement builds on. The work is listed in `TODO.md`. Then, on a new branch:
 
-1. **Settle these with him first.** Each changes the spec, what companies are told, or both.
-   - Do companies write their own tests, or only the admin? He said "as a client I go in and write a test". Today only the admin can, and `SPEC.md` has companies pick one of ours. If companies write their own, decide who can see and change such a test, and what it is compared with.
-   - Which AI reads a company's documents, where does it run, and are the originals deleted once the draft is made? `BUILD-NOTES.md` plans a house AI for candidates only.
-   - Which kinds of file can be dropped in? Word files and pasted text need no new package. PDFs do, so ask.
+1. **Read `TODO.md`.** It has the owner's answers: companies write their own tests, PDFs are a must, and no company document is kept. It also lists three smaller points to check with him.
 2. **Propose the wording** for `SPEC.md` and `BUILD-NOTES.md`, and change them only once he agrees.
 3. **Take the form's rigidity out.** This part needs no answers. A suggestion: a draft always saves, whatever is in it. A clause needs no heading. What is wrong is shown beside the box it is about, with an example of how to put it right. Only going live insists that everything is there. `readClauses` in `lib/version-rules.ts` and `save` on the wording page are what refuse today.
 4. **Build the AI way in**, with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model. Check whatever the AI returns with the same rules as the form.
