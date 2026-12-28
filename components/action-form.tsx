@@ -55,7 +55,8 @@ export function ActionForm({ action, button, minor, wide, keep, locked, children
         </p>
       )}
       {!locked && (
-        <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy || !started} className="justify-self-start">{button}</Button>
+        <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy || !started}
+          className={cn('justify-self-start', !started && 'disabled:opacity-100')}>{button}</Button>
       )}
       <p role="status" className="text-sm empty:hidden">{outcome?.done}</p>
     </form>

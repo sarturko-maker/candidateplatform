@@ -131,6 +131,8 @@ test('words typed while the page is still starting up are not lost', async ({ pa
   await page.goto(`/admin/tests/${world.draftId}/guide`, { waitUntil: 'commit' });
   const box = page.getByLabel('Model answer');
   await expect(box).toBeVisible();
+  // Nothing looks different meanwhile. A button that brightens would flicker on every form.
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCSS('opacity', '1');
   // Types at once if the page allows it, and otherwise as soon as it does.
   const early = await box.isEnabled();
   if (early) await box.fill('new words');
