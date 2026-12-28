@@ -28,7 +28,10 @@ What the owner asked for on 28 December 2026. A mock-up comes first, and nothing
 
 - [ ] **A company creates its own account.** Today only the admin can add one.
 - [ ] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
-- [ ] **Templates,** which the owner designs himself.
+- [ ] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
+- [ ] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
+- [ ] **Black, white and grey only.** This replaces the dark blue in the build notes.
+- [ ] **A logo.** Three ideas are in the mock-up for the owner to choose from.
 - [ ] **Several people on one company's account.** The Team page already adds and removes colleagues. The owner is happy for the rest of this to come later.
 
 ## Later
