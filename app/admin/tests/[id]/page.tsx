@@ -80,6 +80,13 @@ export default async function TestPage({ params }: PageProps<'/admin/tests/[id]'
         ))}
       </ul>
 
+      {found.notes && found.state === 'draft' && (
+        <>
+          <h2 className="mt-10 text-xl font-semibold">What the AI said about its draft</h2>
+          <p className="mt-3 max-w-2xl whitespace-pre-wrap wrap-break-word">{found.notes}</p>
+        </>
+      )}
+
       {todo.length > 0 && (
         <>
           <h2 className="mt-10 text-xl font-semibold">{found.state === 'live' ? 'Needs putting right' : 'Still to do before it goes live'}</h2>

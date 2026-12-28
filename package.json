@@ -12,7 +12,9 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "check": "node scripts/check.ts",
-    "reset": "node --env-file=.env.local scripts/reset.ts"
+    "check:live": "node --env-file=.env.local scripts/check-live.ts",
+    "reset": "node --env-file=.env.local scripts/reset.ts",
+    "skill": "node --env-file=.env.local scripts/load-skill.ts"
   },
   "dependencies": {
     "@adeu/core": "4.2.2",
@@ -28,7 +30,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.24.1",
-    "tw-animate-css": "1.5.0"
+    "tw-animate-css": "1.5.0",
+    "unpdf": "3.1.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

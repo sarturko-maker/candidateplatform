@@ -15,15 +15,16 @@ type Props = {
   wide?: boolean;
   keep?: boolean; // For changing something that is already there: the boxes aren't emptied.
   locked?: boolean; // Shows what is there, with nothing to press.
+  waiting?: string; // For something slow: what to say until the answer comes.
   children?: React.ReactNode;
 };
 
 // False until the page has started up. React then puts large boxes back to how
 // they were sent, so anything typed before that would be lost without a word.
 const never = () => () => {};
-const useStarted = () => useSyncExternalStore(never, () => true, () => false);
+export const useStarted = () => useSyncExternalStore(never, () => true, () => false);
 
-export function ActionForm({ action, button, minor, wide, keep, locked, children }: Props) {
+export function ActionForm({ action, button, minor, wide, keep, locked, waiting, children }: Props) {
   const [outcome, submit, busy] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
   const started = useStarted();
@@ -58,7 +59,7 @@ export function ActionForm({ action, button, minor, wide, keep, locked, children
         <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy || !started}
           className={cn('justify-self-start', !started && 'disabled:opacity-100')}>{button}</Button>
       )}
-      <p role="status" className="text-sm empty:hidden">{outcome?.done}</p>
+      <p role="status" className="text-sm empty:hidden">{busy ? waiting : outcome?.done}</p>
     </form>
   );
 }

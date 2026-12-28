@@ -24,6 +24,7 @@ export type Version = CandidateCopy & Guide & {
   candidates: number;
   inUse: boolean; // A company has chosen it for a role.
   traps: Trap[];
+  notes: string; // What the AI said about its own draft, for whoever checks it.
 };
 
 export const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -55,6 +56,22 @@ export function label({ decoy, clauses }: Pick<Trap, 'decoy' | 'clauses'>) {
   return `${decoy ? 'Decoy' : 'Trap'}${clauses && `, ${word}${clauses}`}`;
 }
 
+// Sorts names for the other side into the ones that can be used and the ones that
+// can't, with the reason.
+export function readNames(typed: string[], used: string[] = []) {
+  const plain = (name: string) => name.toLowerCase().replace(/\s+/g, ' ');
+  const gone = new Set(used.map(plain));
+  const names = new Map<string, string>();
+  const leftOut: string[] = [];
+  for (const name of typed) {
+    const why = name.length > 100 ? 'is longer than 100 characters' : /[{}]/.test(name) ? 'has curly brackets in it'
+      : gone.has(plain(name)) ? 'has already been used' : names.has(plain(name)) ? 'is on the list twice' : '';
+    if (why) leftOut.push(`“${name.length > 60 ? `${name.slice(0, 60)}…` : name}” ${why}`);
+    else if (name) names.set(plain(name), name);
+  }
+  return { names: [...names.values()], leftOut };
+}
+
 // One thing to do before a test can go live, and the box to do it in.
 export type Todo = {
   page: string; // Under the test's own address: "wording", "guide", "guide/<id>", or "" for the test itself.
@@ -75,7 +92,7 @@ export const wordingParts = (v: CandidateCopy): [box: string, name: string, valu
 
 // What is still to do before a test can go live. Empty when it is ready. A draft
 // can always be saved, whatever is on this list.
-export function missing(v: Omit<Version, 'id' | 'state' | 'candidates' | 'inUse'>): Todo[] {
+export function missing(v: Omit<Version, 'id' | 'state' | 'candidates' | 'inUse' | 'notes'>): Todo[] {
   const clauses = v.contract?.clauses ?? [];
   const wording = wordingParts(v);
   const guide: Part[] = [
@@ -126,3 +143,15 @@ export function missing(v: Omit<Version, 'id' | 'state' | 'candidates' | 'inUse'
 // The notes to show beside the boxes on one page.
 export const notesFor = (todo: Todo[], page: string): Record<string, string> =>
   Object.fromEntries(todo.filter((t) => t.page === page && t.note).map((t) => [t.box, t.note!]));
+
+// The parts that differ between two versions of a test, such as "the email".
+export function changedParts(before: Omit<Version, 'id' | 'state' | 'candidates' | 'inUse'>, after: typeof before): string[] {
+  const old = new Map(wordingParts(before).map(([box, , value]) => [box, value]));
+  const guide = ({ modelAnswer, replyGuide, twistGuide, traps }: typeof before) =>
+    JSON.stringify([modelAnswer, replyGuide, twistGuide, traps.map(({ id: _, ...trap }) => Object.entries(trap).sort())]);
+  return [
+    ...(before.title === after.title ? [] : ['the title']),
+    ...wordingParts(after).filter(([box, , value]) => old.get(box) !== value).map(([, name]) => name),
+    ...(guide(before) === guide(after) ? [] : ['the guide']),
+  ];
+}

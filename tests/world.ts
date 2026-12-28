@@ -24,9 +24,9 @@ export async function newPerson(db: Db, kind: string, companyId: string | null =
 // tests/database/versions.test.ts fails if a part of a test has no such word.
 export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired') {
   const id = await one(db, `insert into app.test_version
-      (title, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, other_sides)
+      (title, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, ai_notes, other_sides)
     values ($1, $2, 'secret-client', 'secret-email from {other side}', $3, $4, 'secret-twist about {other side}',
-      'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', $5) returning id`,
+      'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', 'hidden-ai-notes', $5) returning id`,
     [`Test ${randomUUID().slice(0, 8)}`, state,
       JSON.stringify(['Client profile', 'Policy', 'Playbook'].map((name, i) => ({ name, text: `secret-file-${i + 1}` }))),
       JSON.stringify({ title: 'secret-contract', parties: 'Between {other side} and secret-client.', clauses: [
@@ -97,3 +97,12 @@ export async function sessionFor(person: Someone) {
     [createHash('sha256').update(token).digest('hex'), person.signInId]));
   return { name: 'session', value: token };
 }
+
+// Every row of every table, as text, to search for something that shouldn't be there.
+export const everythingKept = () => asSystem(async (db) => {
+  const { rows: tables } = await db.query(
+    `select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname in ('app', 'local') order by 1`);
+  const kept: string[] = [];
+  for (const { name } of tables) kept.push(...(await db.query(`select to_jsonb(t)::text as row from ${name} t`)).rows.map(({ row }) => row));
+  return kept.join('\n');
+});

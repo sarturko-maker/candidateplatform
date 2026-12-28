@@ -24,11 +24,11 @@ beforeAll(async () => {
 
 const refused = 'refused';
 const tables = ['ai_score', 'answer', 'attempt', 'company', 'customer_order', 'log', 'mark', 'person', 'role',
-  'sign_in_link', 'test_version', 'trap', 'work_log'] as const;
+  'sign_in_link', 'skill', 'test_version', 'trap', 'work_log'] as const;
 type Seen = Record<(typeof tables)[number], string[] | typeof refused>;
 
 const nothing: Seen = {
-  ai_score: refused, customer_order: refused, log: refused, sign_in_link: refused,
+  ai_score: refused, customer_order: refused, log: refused, sign_in_link: refused, skill: refused,
   answer: [], attempt: [], company: [], mark: [], person: [], role: [], test_version: [], trap: [], work_log: [],
 };
 const key = (table: string) => (table === 'answer' ? 'attempt_id' : 'id');
@@ -156,7 +156,7 @@ test('a company gets the traps only once an answer is in', async () => {
 });
 
 test.each(['acts_for', 'email', 'files', 'contract', 'twist', 'model_answer', 'reply_guide', 'twist_guide',
-  'other_sides', 'other_sides_used', '*'])(
+  'ai_notes', 'other_sides', 'other_sides_used', '*'])(
   'nobody signed in can read a test’s %s', async (column) => {
     for (const person of [world.a.team[0], world.a.candidates.running, world.admin]) {
       await expect(asPerson(person.signInId, (db) => db.query(`select ${column} from app.test_version`)))

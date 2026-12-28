@@ -11,7 +11,7 @@ export function databaseIsHere(address = process.env.DATABASE_URL) {
 
 export function refuseStandIns(settings: Settings) {
   if (!settings.VERCEL) return;
-  const wrong = Object.entries({ FILES: 'supabase', SIGN_IN: 'supabase', MAIL: 'resend' })
+  const wrong = Object.entries({ FILES: 'supabase', SIGN_IN: 'supabase', MAIL: 'resend', AI: 'live' })
     .filter(([name, live]) => settings[name] !== live)
     .map(([name, live]) => `${name} must be "${live}"`);
   if (!settings.SITE_URL?.startsWith('https://')) wrong.push('SITE_URL must be the site’s own https address');
