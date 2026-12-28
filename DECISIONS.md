@@ -53,9 +53,18 @@ Choices that the spec and build notes left open.
 4. **Retiring** stops companies choosing a test for a new role. Roles that already use it keep it.
 5. **Who the candidate acts for** is a line of its own on each test, because the candidate sees it before the clock starts and the files only afterwards.
 6. **Files.** Each test has the same three: client profile, policy and playbook. They are plain text.
-7. **Clauses** are typed in one box, one on each line, as a heading, a full stop and the text. The site numbers them.
+7. **Clauses** are typed in one box, one on each line. The site numbers them.
 8. **The other side's name** is written as `{other side}` in the text, and the admin types a list of names. The names can be changed at any time. Each is used once.
 9. **Scores.** The guide to the reply and the guide to the twist have one line for each score, so each test sets its own scale.
 10. **Preview.** It shows the last save, in the same two stages as a candidate gets it, and says if the contract runs past one page. It uses up no names.
 11. **Forms wait for the page.** Their boxes and buttons work only once the page has finished starting up, so that no early typing is lost. They need JavaScript, as the editor does.
 12. **The made-up test** in the sample data is for trying the site. It isn't built the way a real one is.
+
+## Chunk 4, second part: an easier form
+
+1. **A draft always saves,** whatever is in it. Only going live needs everything to be there and right.
+2. **Notes and examples.** What needs another look is shown beside its box, with how to put it right. Most boxes also have an example to unfold. The examples are made up and public.
+3. **The to-do list is made of links.** Each one opens the page with the box it is about.
+4. **Clauses without headings** are fine. Up to five words and a full stop at the start of a clause count as its heading, which the contract shows in bold.
+5. **No title yet.** A test without one is called "Untitled test" and can't go live until it has one.
+6. **Names.** The site saves every name that it can, and says which ones it left out and why.

@@ -9,8 +9,9 @@ Settled by the owner on 28 December 2026.
 - [ ] **Agree the new wording** of `SPEC.md` and `BUILD-NOTES.md` with the owner before changing either.
 - [ ] **Companies write their own tests.** They sign in and do it themselves. The admin can also write one for a company.
 - [ ] **AI is the main way in.** Someone describes the test, drops in documents, or both. The AI shows a short plan, then drafts the whole test.
-- [ ] **The form is an option.** A draft always saves. A clause needs no heading. Help appears beside the box it is about, with an example.
-- [ ] **PDFs are a must**, along with Word files and pasted text. Use an open source reader. Check its licence and version, and tell the owner which one before pinning it in `BUILD-NOTES.md`.
+- [x] **The form is easier.** A draft always saves. A clause needs no heading. Help appears beside the box it is about, with an example.
+- [ ] **The form is an option,** beside the AI way in on "Write a test".
+- [ ] **PDFs are a must**, along with Word files and pasted text. Use an open source reader. Suggested to the owner: `unpdf` 3.1.0, which has an MIT licence, needs no other packages and is built on Mozilla's PDF reader. It read a made-up policy correctly, found no words in a scanned page and refused a broken file. Word files can be read with Adeu, which the site already has.
 - [ ] **Keep no company documents.** Read them, draft from them, and throw them away: not in the database, the file store, a log or an error report. The AI writes made-up documents of its own, and a real one never goes into a test. Test this the way the leak tests work, with marker words in the documents.
 - [ ] **Refine the skill** with the owner. He will say how.
 

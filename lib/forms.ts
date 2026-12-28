@@ -20,6 +20,8 @@ export function pence(text: string) {
   return /^\d{1,7}(\.\d\d)?$/.test(plain) ? Math.round(Number(plain) * 100) : null;
 }
 
+// "a", "a and b", or "a, b and c".
+export const listed = (words: string[]) => new Intl.ListFormat('en-GB').format(words);
 export const showDay = (day: string) => new Date(`${day}T00:00:00Z`)
   .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const showMoney = (amount: number) => (amount / 100)

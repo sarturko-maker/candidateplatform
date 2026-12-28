@@ -2,7 +2,7 @@
 import { asAdmin } from './admin.ts';
 import { candidateColumns, copyFor, type CandidateCopy } from './candidate-copy.ts';
 import type { Person } from './sign-in.ts';
-import { lines, missing, type Guide, type Trap, type Version } from './version-rules.ts';
+import { lines, missing, type Guide, type Todo, type Trap, type Version } from './version-rules.ts';
 
 type Db = Parameters<Parameters<typeof asAdmin>[1]>[0];
 export type VersionSummary = Pick<Version, 'id' | 'title' | 'state' | 'candidates'> & { namesLeft: number };
@@ -64,31 +64,31 @@ export const removeTrap = (me: Person, id: string, trapId: string) => change(me,
   db.query('delete from app.trap where test_version_id = $1 and id = $2', [id, trapId]));
 
 // Replaces the names that are still to be used, whatever state the test is in.
-export const saveNames = (me: Person, id: string, typed: string) => asAdmin(me, async (db): Promise<{ problem: string } | null> => {
-  const names = lines(typed);
-  const long = names.find((name) => name.length > 100);
-  if (long) return { problem: `Keep each name to 100 characters. This one is too long: ${long.slice(0, 40)}…` };
-  const bracket = names.find((name) => /[{}]/.test(name));
-  if (bracket) return { problem: `A name can’t have curly brackets in it: ${bracket}` };
-  const plain = names.map((name) => name.toLowerCase().replace(/\s+/g, ' '));
-  const twice = plain.findIndex((name, i) => plain.indexOf(name) !== i);
-  if (twice >= 0) return { problem: `This name is on the list twice: ${names[twice]}` };
+// Saves every name that it can. Gives back the ones it left out, and why.
+export const saveNames = (me: Person, id: string, typed: string): Promise<string[]> => asAdmin(me, async (db) => {
   // Held, so that nobody takes a name between the check and the save.
   const { rows: [found] } = await db.query<{ used: string[] }>(
     'select other_sides_used as used from app.test_version where id = $1 for no key update', [id]);
-  if (!found) return { problem: 'There is no such test.' };
-  const used = found.used.map((name) => name.toLowerCase().replace(/\s+/g, ' '));
-  const again = plain.findIndex((name) => used.includes(name));
-  if (again >= 0) return { problem: `This name has already been used: ${names[again]}` };
-  await db.query('update app.test_version set other_sides = $2 where id = $1', [id, names]);
-  return null;
+  if (!found) return ['There is no such test.'];
+  const plain = (name: string) => name.toLowerCase().replace(/\s+/g, ' ');
+  const used = new Set(found.used.map(plain));
+  const names = new Map<string, string>();
+  const leftOut: string[] = [];
+  for (const name of lines(typed)) {
+    const why = name.length > 100 ? 'is longer than 100 characters' : /[{}]/.test(name) ? 'has curly brackets in it'
+      : used.has(plain(name)) ? 'has already been used' : names.has(plain(name)) ? 'is on the list twice' : '';
+    if (why) leftOut.push(`“${name.length > 60 ? `${name.slice(0, 60)}…` : name}” ${why}`);
+    else names.set(plain(name), name);
+  }
+  await db.query('update app.test_version set other_sides = $2 where id = $1', [id, [...names.values()]]);
+  return leftOut;
 });
 
 // Gives back what is still to do. If that is nothing, the test is now live.
-export const makeLive = (me: Person, id: string): Promise<string[]> => asAdmin(me, async (db) => {
+export const makeLive = (me: Person, id: string): Promise<Todo[]> => asAdmin(me, async (db) => {
   await db.query('select from app.test_version where id = $1 for no key update', [id]);
   const found = await read(db, id);
-  if (!found) return ['There is no such test.'];
+  if (!found) return [{ page: '', box: '', text: 'There is no such test.' }];
   const todo = missing(found);
   if (!todo.length) await db.query(`update app.test_version set state = 'live' where id = $1`, [id]);
   return todo;
