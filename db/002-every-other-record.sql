@@ -21,11 +21,18 @@ create table app.test_version (
   id uuid primary key default gen_random_uuid(),
   title text not null check (title <> ''), -- The only part that a company sees.
   state text not null default 'draft' check (state in ('draft', 'live', 'retired')),
+  -- What a candidate gets, a stage at a time. lib/candidate-copy.ts reads these.
+  acts_for text not null default '',
   email text not null default '',
-  files jsonb not null default '[]',
+  files jsonb not null default '[]', -- A list of { name, text }.
   contract jsonb, -- In the shape of Contract in lib/contract.ts.
   twist text not null default '',
+  -- Never for a candidate.
   model_answer text not null default '',
+  reply_guide text[] not null default '{}',
+  twist_guide text[] not null default '{}',
+  other_sides text[] not null default '{}', -- Still to be used, next one first.
+  other_sides_used text[] not null default '{}',
   created_at timestamptz not null default now()
 );
 
@@ -76,6 +83,25 @@ create table app.attempt (
   unique (role_id, number)
 );
 create index attempt_person on app.attempt (person_id);
+
+-- Every new attempt takes the next name from its version's list. With none left,
+-- the attempt isn't added.
+create function app.take_other_side() returns trigger
+  language plpgsql security definer set search_path = ''
+  as $$
+  begin
+    select other_sides[1] into new.other_side from app.test_version
+      where id = new.test_version_id for no key update;
+    if new.other_side is null then
+      raise exception 'This test version has no names left' using errcode = 'check_violation', constraint = 'other_sides_left';
+    end if;
+    update app.test_version set other_sides = other_sides[2:], other_sides_used = other_sides_used || new.other_side
+      where id = new.test_version_id;
+    return new;
+  end $$;
+revoke execute on function app.take_other_side() from public;
+create trigger attempt_other_side before insert on app.attempt
+  for each row execute function app.take_other_side();
 
 create table app.answer (
   attempt_id uuid primary key references app.attempt (id) on delete cascade,

@@ -7,7 +7,7 @@ import '@betteroffice/docx-react/styles.css';
 import './contract-editor.css';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-export type ContractEditorApi = Pick<DocxEditorRef, 'save' | 'loadDocumentBuffer' | 'readRevisions'>;
+export type ContractEditorApi = Pick<DocxEditorRef, 'save' | 'loadDocumentBuffer' | 'readRevisions' | 'getTotalPages'>;
 
 type Props = {
   file: ArrayBuffer;

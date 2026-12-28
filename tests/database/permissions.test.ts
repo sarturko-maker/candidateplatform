@@ -13,7 +13,7 @@ beforeAll(async () => {
   for (const side of ['a', 'b'] as const) {
     const c = world[side];
     c.team.forEach((p, i) => names.set(p.id, `${side} team ${i}`));
-    for (const id of [c.id, c.versionId, c.trapId, c.roleId, c.orderId, c.scoreId]) names.set(id, side);
+    for (const id of [c.id, c.versionId, c.trapId, c.roleId, c.orderId, c.scoreId]) names.set(id, side); // The decoy goes unnamed.
     for (const s of states) {
       names.set(c.candidates[s].id, `${side} ${s}`);
       for (const id of [c.candidates[s].attemptId, c.marks[s]]) names.set(id, `${side} ${s}`);
@@ -151,11 +151,12 @@ test('a company gets the traps only once an answer is in', async () => {
       return newPerson(db, 'company', company);
     });
     const { rows } = await asPerson(signInId, (db) => db.query('select id from app.trap'));
-    expect(rows.length, state).toBe(state === 'done' || state === 'marked' ? 1 : 0);
+    expect(rows.length, state).toBe(state === 'done' || state === 'marked' ? 2 : 0); // A trap and a decoy.
   }
 });
 
-test.each(['email', 'files', 'contract', 'twist', 'model_answer', '*'])(
+test.each(['acts_for', 'email', 'files', 'contract', 'twist', 'model_answer', 'reply_guide', 'twist_guide',
+  'other_sides', 'other_sides_used', '*'])(
   'nobody signed in can read a test’s %s', async (column) => {
     for (const person of [world.a.team[0], world.a.candidates.running, world.admin]) {
       await expect(asPerson(person.signInId, (db) => db.query(`select ${column} from app.test_version`)))

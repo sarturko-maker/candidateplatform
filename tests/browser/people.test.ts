@@ -139,7 +139,9 @@ test('no page has a serious accessibility fault', async ({ page, baseURL }) => {
     [null, ['/sign-in', '/sign-in/link', '/outbox', '/nowhere']],
     [world.a.candidates.done, ['/candidate']],
     [world.a.team[0], ['/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]],
-    [world.admin, ['/admin', '/admin/customers/new', `/admin/customers/${world.a.id}`]],
+    [world.admin, ['/admin', '/admin/customers/new', `/admin/customers/${world.a.id}`, '/admin/tests', '/admin/tests/new',
+      ...[world.draftId, world.a.versionId].flatMap((id) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/admin/tests/${id}${part}`)),
+      `/admin/tests/${world.draftId}/guide/${world.draftTrapId}`, `/admin/tests/${world.draftId}/guide/new`, `/admin/tests/${world.a.versionId}/guide/${world.a.trapId}`]],
   ];
   for (const [person, addresses] of visits) {
     if (person) await page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL! }]);

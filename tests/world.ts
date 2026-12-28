@@ -18,10 +18,29 @@ export async function newPerson(db: Db, kind: string, companyId: string | null =
   return { id, signInId, email };
 }
 
+// A whole test, with words that give away where they came from. No candidate may
+// ever be sent one that starts with "hidden-". The ones that start with "secret-"
+// are for a candidate, at the right stage. Only an admin sees either before then.
+// tests/database/versions.test.ts fails if a part of a test has no such word.
 export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired') {
-  return one(db, `insert into app.test_version (title, state, email, twist, model_answer)
-    values ($1, $2, 'secret-email', 'secret-twist', 'secret-model-answer') returning id`,
-    [`Test ${randomUUID().slice(0, 8)}`, state]);
+  const id = await one(db, `insert into app.test_version
+      (title, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, other_sides)
+    values ($1, $2, 'secret-client', 'secret-email from {other side}', $3, $4, 'secret-twist about {other side}',
+      'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', $5) returning id`,
+    [`Test ${randomUUID().slice(0, 8)}`, state,
+      JSON.stringify(['Client profile', 'Policy', 'Playbook'].map((name, i) => ({ name, text: `secret-file-${i + 1}` }))),
+      JSON.stringify({ title: 'secret-contract', parties: 'Between {other side} and secret-client.', clauses: [
+        { heading: 'Services', text: 'secret-clause-1 is done by {other side}.' },
+        { heading: 'Term', text: 'secret-clause-2 lasts for one year.' },
+      ] }),
+      Array.from({ length: 30 }, (_, i) => `Name${i + 1}x Example Limited`)]);
+  for (const kind of ['trap', 'decoy']) {
+    await db.query(`insert into app.trap
+        (test_version_id, decoy, type, clauses, what_it_does, caught, partly_caught, interview_question)
+      values ($1, $2, $3, '1 hidden-clauses', $4, $5, $6, $7)`,
+      [id, kind === 'decoy', ...['type', 'what', 'caught', 'partly', 'question'].map((part) => `hidden-${kind}-${part}`)]);
+  }
+  return id;
 }
 
 async function newCompany(db: Db, versionState: 'live' | 'retired') {
@@ -29,8 +48,7 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
     [`Company ${randomUUID().slice(0, 8)}`]);
   const team = [await newPerson(db, 'company', id), await newPerson(db, 'company', id)];
   const versionId = await newVersion(db, versionState);
-  const trapId = await one(db, `insert into app.trap (test_version_id, type, clauses, what_it_does)
-    values ($1, 'secret-type', '1', 'secret-trap') returning id`, [versionId]);
+  const trapId = await one(db, 'select id from app.trap where test_version_id = $1 and not decoy', [versionId]);
   const jobTitle = `Job ${randomUUID().slice(0, 8)}`;
   const roleId = await one(db, `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
     values ($1, $2, $3, current_date + 30, current_date + 60) returning id`, [id, jobTitle, versionId]);
@@ -55,12 +73,20 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
   return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, candidates, workLog, marks };
 }
 
+// Two tests that no company has chosen.
+async function newSpares(db: Db) {
+  const draftId = await newVersion(db, 'draft');
+  const draftTrapId = await one(db, 'select id from app.trap where test_version_id = $1 and not decoy', [draftId]);
+  return { draftId, draftTrapId, spareId: await newVersion(db, 'retired') };
+}
+
 export type Company = Awaited<ReturnType<typeof newCompany>>;
 
 export const newWorld = () => asSystem(async (db) => ({
   a: await newCompany(db, 'live'),
   b: await newCompany(db, 'retired'),
   admin: await newPerson(db, 'admin'),
+  ...(await newSpares(db)),
   stranger: { id: '', signInId: randomUUID(), email: 'nobody@people.example' }, // Has no account.
 }));
 

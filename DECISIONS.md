@@ -44,3 +44,17 @@ Choices that the spec and build notes left open.
 13. **A new setting, `SITE_URL`,** holds the site's own address for links in emails.
 14. **Browsers.** Firefox and Safari's engine must pass before anything is merged. The longest editor test may take three minutes, because Safari's engine is slow on GitHub's computers.
 15. **This computer only.** On the laptop the site answers only the laptop itself, not other devices on the same network. `/outbox` opens only when the site and its database are both on the same computer.
+
+## Chunk 4
+
+1. **Draft, live, retired.** A new test is a draft, which companies can't see. Only a draft can be changed, so that everyone who sits a test gets the same one.
+2. **Going live.** The page lists what is still missing. The button appears once nothing is.
+3. **Changing one's mind.** A live or retired test can go back to a draft until a company chooses it for a role. After that its wording stays as it is. A retired test can be made live again.
+4. **Retiring** stops companies choosing a test for a new role. Roles that already use it keep it.
+5. **Who the candidate acts for** is a line of its own on each test, because the candidate sees it before the clock starts and the files only afterwards.
+6. **Files.** Each test has the same three: client profile, policy and playbook. They are plain text.
+7. **Clauses** are typed in one box, one on each line, as a heading, a full stop and the text. The site numbers them.
+8. **The other side's name** is written as `{other side}` in the text, and the admin types a list of names. The names can be changed at any time. Each is used once.
+9. **Scores.** The guide to the reply and the guide to the twist have one line for each score, so each test sets its own scale.
+10. **Preview.** It shows the last save, in the same two stages as a candidate gets it, and says if the contract runs past one page. It uses up no names.
+11. **The made-up test** in the sample data is for trying the site. It isn't built the way a real one is.

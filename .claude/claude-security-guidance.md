@@ -4,6 +4,7 @@ This file is public. Don't add how tests are designed or marked, or how the site
 
 - Every page, file link, save and timed job checks on the server that this person may do this. A form action can be called without opening its page, so it checks for itself. Start with `signedIn()` in `lib/people.ts`, or `asAdmin()` in `lib/admin.ts`.
 - Nothing about traps, decoys, the marking guide or the model answer may reach a candidate's browser. That includes props passed to client components, page source and error messages.
+- What a candidate gets of a test comes only from `lib/candidate-copy.ts`. Read a test with its list of columns, and send what `copyFor` gives back.
 - Use `asPerson` for everything a signed-in person does. `asSystem` skips the database's access rules, so keep it to sign-in, email, timed jobs and the admin's tools.
 - Only the connector files listed in `scripts/boundaries.ts` may import an outside service's package or write to disk.
 - Take every deadline from the database's clock. Keep nothing in server memory between requests and start no background timers.
