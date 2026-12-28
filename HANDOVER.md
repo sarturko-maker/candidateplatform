@@ -141,6 +141,7 @@ Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-w
 - Nothing deletes old rows from `app.ai_request`. There is one for each company and day.
 - `CONTACT_EMAIL` is a made-up address until the owner creates a real one. The site won't start on Vercel without it.
 - A new company isn't asked to accept any terms yet. That is in chunk 12.
+- Go over the check on the AI's instructions again in chunk 9a. It compares words, so nothing that has to stay secret belongs in them.
 - Look at the limits on new accounts again in chunk 9a, and at AI requests for the whole site as well as for each company.
 - Nothing counts visitors. `TODO.md` has a suggestion for the owner to decide on.
 - The admin can't undo an approval or delete a company.

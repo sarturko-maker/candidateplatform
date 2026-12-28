@@ -25,6 +25,7 @@ test.each([
   ['a draft', () => newDraft(skill, asked, agreed), { ...whole, notes: said }],
   ['a change', () => changedDraft(skill, whole, asked.description), { twist: said }],
   ['a list of changes', () => listChanges(skill, { title: whole.title, copy: whole }, asked.description), { changes: [said] }],
+  ['a list, a few words on each line,', () => listChanges(skill, { title: whole.title, copy: whole }, asked.description), { changes: secret.match(/(\S+\s*){1,4}/g)!.map((part) => part.trim()) }],
   ['a copy', () => changedCopy(skill, whole, asked.description, ['All of it']), { twist: said, otherSides: ['One Example'] }],
 ])('%s that repeats them is thrown away', async (_, ask, bad) => {
   ai = await pretendAi(answer(bad));

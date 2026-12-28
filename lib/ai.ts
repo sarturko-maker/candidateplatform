@@ -113,8 +113,9 @@ async function ask(name: string, skill: string, shape: ObjectShape, material: ob
   } catch {
     throw unusable(name, 'it was in the wrong shape'); // The reason itself would quote the answer.
   }
-  // The instructions are private, and somebody may ask for them.
-  if (copied([skill], allWords(answer)).length) throw unusable(name, 'it repeated its own instructions');
+  // The instructions are private, and somebody may ask for them. Read as one run
+  // of words, so that they can't come back a few words to a line.
+  if (copied([skill], [allWords(answer).join(' ')]).length) throw unusable(name, 'it repeated its own instructions');
   console.info(`AI ${name}: ${used}, in ${Math.round((Date.now() - start) / 1000)} seconds.`);
   return answer;
 }
