@@ -2,13 +2,28 @@
 
 ## 1. Where we are
 
-Chunk 4b, "AI drafts a test", is built and works with prepared answers. **One thing is left in it: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. After that comes chunk 4c, companies write tests, and then chunk 5.
+Chunk 4b, "AI drafts a test", is built and works with prepared answers. **One thing is left in it: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Claude has stood in for the AI once, and the whole run worked.
+
+Meanwhile the owner is settling what a company sees first, with a clickable mock-up. None of that is built, and `SPEC.md` and `BUILD-NOTES.md` don't have it yet. It changes chunk 4c, so agree the new wording with him before starting 4c. Chunk 5 comes after that.
 
 What the owner has decided:
 
 - AI is the main way in, both for him as the admin and for companies in their own sign-in. The form is the other choice.
 - The preview is right as it is: email and files on the left, contract on the right.
 - The AI works from a private skill, which he will refine himself.
+
+What he decided on 28 December 2026 about a company's first steps:
+
+- A company creates its own account, starting with only a work email. Today only the admin can add one.
+- After signing in, a simple home page with two choices: create your own test, or use a template.
+- As few forms as possible. The person says what they want and AI does it, for a new test and for changes to a template. Editing by hand stays, behind a quiet link.
+- He writes the templates. Only companies can open them. There will also be some demo templates, and those are different tests from the ones that companies use.
+- A company sees the whole template before it can press "Use it as it is". Changing one makes the company's own copy.
+- There is no payment at first. Build nothing that waits for one.
+- Say "They can take the test until…", never "closing date". The job itself can close on another day.
+- Black, white and grey only, with no blue. shadcn/ui throughout.
+- The logo is the caret, the mark people make by hand to add words. Its drawing is in the mock-up.
+- Several people on one company's account. The Team page already does most of this, and the rest can wait.
 
 ## 2. What works
 
@@ -122,6 +137,10 @@ What the owner has decided:
 - Both kinds of test wipe the same test database when they start, so don't run them at the same moment.
 - The contents of `app.test_version` are closed to everyone signed in. Chunk 5 opens them to candidates a stage at a time. They must come from the database by a route that checks the stage, never by opening the columns to everyone.
 - The preview has a simple layout of its own. When chunk 5 builds the real workspace, make the preview use it.
+- `SPEC.md` still says that only the admin and the company that wrote a test can see it, that a role has a closing date, and what a role costs. `BUILD-NOTES.md` still has the dark blue. The site still has the blue and says "closing date". All of this waits for the owner to agree new wording.
+- Nobody has settled what makes a new account a company that may open the templates. If signing up is enough, a candidate could do it and read a test before taking it. The suggestion is that the admin approves each new company, and that everyone else sees only the demos. **Ask the owner.**
+- Nobody has checked whether another company uses a logo too close to the caret.
+- When Claude stood in for the AI, three things in the instructions were unclear: what to do when the agreed plan has a wrong clause number, how closely a test may follow the figures in a company's document, and what the model answer should contain. The first is our wording in `lib/ai.ts`. The other two belong in the private skill, so ask the owner.
 - The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
 - Nothing limits how often someone can ask the AI. Only the admin can today. Settle it before companies can, in chunk 4c.
 - A Word file that would unpack to more than 25 MB is refused before it is read. A PDF made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
@@ -141,13 +160,27 @@ What the owner has decided:
 
 ## 6. Start here
 
-Finish chunk 4b first, on its branch `chunk-4b-ai-drafts-a-test`.
+Two things are open, both on the branch `chunk-4b-ai-drafts-a-test` (pull request 7). Ask the owner which he wants first.
+
+**A company's first steps.** Look at the mock-up in the owner's Claude account, "Company first steps mock-up". It is private, so don't put its link in a public file. Ask him the question about new accounts in section 5. Then draft the changes to `SPEC.md` and `BUILD-NOTES.md`, chunk 4c included, and show him the wording. Edit neither file, and build nothing, until he agrees. `TODO.md` has the list.
+
+**Finishing chunk 4b.**
 
 1. **The owner sets `AI=live`** in `.env.local`, with `AI_URL` and `AI_MODEL` from `BUILD-NOTES.md`. Never open that file. The site says which setting is missing.
 2. **Run `npm run check:live`.** It asks for a plan, a test and a change, from a document that tries to give the AI orders, and prints what is wrong and how much was used. What the AI wrote is in `.data/files/live-check/latest.json`. Never quote it in a public file. Keep these runs few, and tell the owner what they cost.
 3. **Judge the draft** against the skill. If it is weak, try it with reasoning on.
 4. **Let the owner try it** with a document of his own choosing, and hear what he wants changed.
 
-Then chunk 4c, on a new branch. It gives companies a "Tests" page with the same screens. Write its tests first: one company against another's test, in every table, page and form. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. A company must be able to use the skill without being able to read it.
+To try the site before then, Claude can stand in for the AI. It costs nothing on the owner's AI account:
+
+1. `.data/stand-in/relay.mjs` is on the owner's laptop only, since Git ignores `.data`. Make an empty folder and run `node .data/stand-in/relay.mjs <folder>`. It listens on port 3199 of this computer, writes each question from the site to `question-1.md` and so on, and waits for `answer-1.json`.
+2. Have a subagent watch the folder and answer as the AI would: one JSON object in the shape that the question gives, saved under another name and then moved into place. The site waits 120 seconds at most. Last time the plan took 14 seconds, the whole test 58 and a change 7.
+3. For the check, put `AI=live AI_URL=http://127.0.0.1:3199/chat AI_MODEL=claude-stand-in AI_KEY=stand-in` in front of `node scripts/check-live.ts`. This has worked.
+4. For the browser, stop the site and put the same settings in front of `npm run dev`. This hasn't been tried yet. Use only made-up documents, because Claude reads them.
+5. Stop the relay afterwards.
+
+This tests the site, the skill and the checks. It says nothing about how good, quick or cheap the real AI is.
+
+Then chunk 4c, on a new branch, once the new wording is agreed. As written today, it gives companies a "Tests" page with the same screens. Write its tests first: one company against another's test, in every table, page and form. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. A company must be able to use the skill without being able to read it.
 
 Chunk 5 comes after that. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

@@ -29,10 +29,12 @@ What the owner asked for on 28 December 2026. A mock-up comes first, and nothing
 - [ ] **A company creates its own account.** Today only the admin can add one.
 - [ ] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
 - [ ] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
+- [ ] **Demo templates** for everyone else. They are different tests from the ones that companies use.
+- [ ] **No payment at first.** Nothing waits for one.
 - [ ] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
 - [ ] **Black, white and grey only.** This replaces the dark blue in the build notes.
 - [ ] **The logo:** the caret, the mark people make by hand to add words. The owner chose it on 28 December 2026. Check first that nobody else uses something too close.
-- [ ] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Decide who may open templates, because anyone could sign up as a company.
+- [ ] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Only companies can open templates. Settle what makes a new account a company, because a candidate could sign up as one.
 - [ ] **Say "They can take the test until…", not "closing date".** The test's last day and the day the job closes can differ.
 - [ ] **Several people on one company's account.** The Team page already adds and removes colleagues. The owner is happy for the rest of this to come later.
 
