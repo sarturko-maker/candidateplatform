@@ -71,6 +71,7 @@ Chunk 5, "Sitting a test by hand", comes next.
 - A company can read only the `id`, `title` and `state` of a test. `select *` on `app.test_version` is refused for everyone signed in.
 - The leak tests skip `/_next/static`, because those files are the same for everyone and are built without the database. Never write anything about a real test into the code.
 - On a page that a candidate sees, a `<Link>` to a private page could load it ahead of time. The preview's links have `prefetch={false}` for that reason.
+- React puts a large box back to its first text when a page starts up, so words typed before that are lost. `ActionForm` keeps its boxes locked until then. In chunk 5, do the same for the reply and the twist if they aren't in an `ActionForm`.
 - A form that disappears once it has worked takes its message with it. Show the new state on the page instead, as the test's own page does.
 - Nothing has run on Supabase, so files 001 and 002 can still be edited until chunk 10. Run `npm run reset` afterwards.
 - Emails use `SITE_URL`, never the address of the request, or a forged request could send someone a link to another site.

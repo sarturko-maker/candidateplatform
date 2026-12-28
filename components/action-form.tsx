@@ -2,7 +2,7 @@
 
 // A form that says what went wrong, in words, and keeps what was typed.
 import { CircleAlert } from 'lucide-react';
-import { startTransition, useActionState, useEffect, useRef } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -18,9 +18,15 @@ type Props = {
   children?: React.ReactNode;
 };
 
+// False until the page has started up. React then puts large boxes back to how
+// they were sent, so anything typed before that would be lost without a word.
+const never = () => () => {};
+const useStarted = () => useSyncExternalStore(never, () => true, () => false);
+
 export function ActionForm({ action, button, minor, wide, keep, locked, children }: Props) {
   const [outcome, submit, busy] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
+  const started = useStarted();
   useEffect(() => { if (outcome?.done && !keep) form.current?.reset(); }, [outcome, keep]);
 
   return (
@@ -35,8 +41,12 @@ export function ActionForm({ action, button, minor, wide, keep, locked, children
       }}
       className={cn('mt-6 grid gap-5', !wide && 'max-w-md')}
     >
-      {/* What is locked still has to be easy to read, so it isn't faded. */}
-      <fieldset disabled={locked} className="grid min-w-0 gap-5 empty:hidden [&_:disabled]:opacity-100! [&_[data-slot=native-select-wrapper]]:opacity-100!">
+      {/* What is locked still has to be easy to read, so it isn't faded. While the page starts up, nothing looks different. */}
+      <fieldset
+        disabled={locked || !started}
+        className={cn('grid min-w-0 gap-5 empty:hidden [&_:disabled]:opacity-100! [&_[data-slot=native-select-wrapper]]:opacity-100!',
+          !locked && '[&_:disabled]:bg-transparent!')}
+      >
         {children}
       </fieldset>
       {outcome?.problem && (
@@ -45,7 +55,7 @@ export function ActionForm({ action, button, minor, wide, keep, locked, children
         </p>
       )}
       {!locked && (
-        <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy} className="justify-self-start">{button}</Button>
+        <Button type="submit" size="lg" variant={minor ? 'outline' : 'default'} disabled={busy || !started} className="justify-self-start">{button}</Button>
       )}
       <p role="status" className="text-sm empty:hidden">{outcome?.done}</p>
     </form>

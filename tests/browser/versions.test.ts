@@ -121,3 +121,24 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await expect(page.getByText('Draft. Companies can’t see it yet.')).toBeVisible();
   await company.close();
 });
+
+test('words typed while the page is still starting up are not lost', async ({ page, baseURL }) => {
+  const world = await newWorld();
+  await page.context().addCookies([{ ...(await sessionFor(world.admin)), url: baseURL! }]);
+  let start = () => {};
+  const held = new Promise<void>((resolve) => { start = resolve; });
+  await page.route('**/_next/static/**/*.js', async (route) => { await held; await route.continue(); });
+  await page.goto(`/admin/tests/${world.draftId}/guide`, { waitUntil: 'commit' });
+  const box = page.getByLabel('Model answer');
+  await expect(box).toBeVisible();
+  // Types at once if the page allows it, and otherwise as soon as it does.
+  const early = await box.isEnabled();
+  if (early) await box.fill('new words');
+  start();
+  await page.waitForLoadState('networkidle');
+  if (!early) await box.fill('new words');
+  await press(page, 'Save');
+  await saved(page, 'Saved.');
+  await page.reload();
+  await expect(box).toHaveValue('new words');
+});

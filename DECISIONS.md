@@ -57,4 +57,5 @@ Choices that the spec and build notes left open.
 8. **The other side's name** is written as `{other side}` in the text, and the admin types a list of names. The names can be changed at any time. Each is used once.
 9. **Scores.** The guide to the reply and the guide to the twist have one line for each score, so each test sets its own scale.
 10. **Preview.** It shows the last save, in the same two stages as a candidate gets it, and says if the contract runs past one page. It uses up no names.
-11. **The made-up test** in the sample data is for trying the site. It isn't built the way a real one is.
+11. **Forms wait for the page.** Their boxes and buttons work only once the page has finished starting up, so that no early typing is lost. They need JavaScript, as the editor does.
+12. **The made-up test** in the sample data is for trying the site. It isn't built the way a real one is.
