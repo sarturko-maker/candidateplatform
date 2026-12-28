@@ -31,7 +31,9 @@ What the owner asked for on 28 December 2026. A mock-up comes first, and nothing
 - [ ] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
 - [ ] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
 - [ ] **Black, white and grey only.** This replaces the dark blue in the build notes.
-- [ ] **A logo.** Three ideas are in the mock-up for the owner to choose from.
+- [ ] **The logo:** the caret, the mark people make by hand to add words. The owner chose it on 28 December 2026. Check first that nobody else uses something too close.
+- [ ] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Decide who may open templates, because anyone could sign up as a company.
+- [ ] **Say "They can take the test until…", not "closing date".** The test's last day and the day the job closes can differ.
 - [ ] **Several people on one company's account.** The Team page already adds and removes colleagues. The owner is happy for the rest of this to come later.
 
 ## Later
