@@ -158,16 +158,14 @@ test('a preview uses up no names, and each number shows another one', async () =
   expect(await parties(1)).toContain('Made-up Example Limited');
 });
 
-test('none of the admin’s tools for tests work for anyone else', async () => {
+test('none of the tools for writing a test work for a candidate', async () => {
   const id = await newDraft();
   const before = await version(me, id);
-  for (const kind of ['company', 'candidate'] as const) {
-    const other: Person = { ...world.a.team[0], kind, name: 'Sam', companyId: world.a.id, companyName: 'A' };
-    for (const call of [
-      () => versions(other), () => version(other, id), () => addVersion(other, 'X'), () => savePurpose(other, id, purpose), () => saveWording(other, id, wording),
-      () => saveGuide(other, id, guide), () => saveTrap(other, id, null, trap), () => removeTrap(other, id, before!.traps[0].id),
-      () => saveNames(other, id, 'X'), () => makeLive(other, id), () => retire(other, id), () => backToDraft(other, id), () => preview(other, id),
-    ]) await expect(call()).rejects.toThrow('Only the admin can do this');
-  }
+  const other: Person = { ...world.a.candidates.done, kind: 'candidate', name: 'Kit', companyId: null, companyName: null };
+  for (const call of [
+    () => versions(other), () => version(other, id), () => addVersion(other, 'X'), () => savePurpose(other, id, purpose), () => saveWording(other, id, wording),
+    () => saveGuide(other, id, guide), () => saveTrap(other, id, null, trap), () => removeTrap(other, id, before!.traps[0].id),
+    () => saveNames(other, id, 'X'), () => makeLive(other, id), () => retire(other, id), () => backToDraft(other, id), () => preview(other, id),
+  ]) await expect(call()).rejects.toThrow('Only the admin can do this');
   expect(await version(me, id)).toEqual(before);
 });

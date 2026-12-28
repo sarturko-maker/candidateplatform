@@ -21,7 +21,7 @@ const locked = 'This test isn’t a draft any more, so its guide can’t change.
 // In the address, "new" stands for one that isn't there yet.
 async function save(id: string, item: string, _: Outcome, form: FormData): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   if (!isId(id) || !(item === 'new' || isId(item))) notFound();
   const [kind, type, clauses, whatItDoes, caught, partlyCaught, interviewQuestion] =
     ['kind', 'type', 'clauses', 'whatItDoes', 'caught', 'partlyCaught', 'interviewQuestion'].map((name) => field(form, name));
@@ -31,21 +31,21 @@ async function save(id: string, item: string, _: Outcome, form: FormData): Promi
   const saved = await saveTrap(me, id, item === 'new' ? null : item,
     { decoy: kind === 'decoy', type, clauses, whatItDoes, caught, partlyCaught, interviewQuestion });
   if (!saved) return { problem: locked };
-  revalidatePath(`/admin/tests/${id}`, 'layout');
-  redirect(`/admin/tests/${id}/guide`);
+  revalidatePath(`/tests/${id}`, 'layout');
+  redirect(`/tests/${id}/guide`);
 }
 
 async function remove(id: string, item: string): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   if (!isId(id) || !isId(item)) notFound();
   if (!(await removeTrap(me, id, item))) return { problem: locked };
-  revalidatePath(`/admin/tests/${id}`, 'layout');
-  redirect(`/admin/tests/${id}/guide`);
+  revalidatePath(`/tests/${id}`, 'layout');
+  redirect(`/tests/${id}/guide`);
 }
 
-export default async function TrapPage({ params }: PageProps<'/admin/tests/[id]/guide/[item]'>) {
-  const me = await signedIn('admin');
+export default async function TrapPage({ params }: PageProps<'/tests/[id]/guide/[item]'>) {
+  const me = await signedIn('admin', 'company');
   const { id, item } = await params;
   const found = isId(id) ? await version(me, id) : null;
   const trap = found?.traps.find((t) => t.id === item);
@@ -56,7 +56,7 @@ export default async function TrapPage({ params }: PageProps<'/admin/tests/[id]/
   return (
     <SignedInPage me={me} title={trap ? label(trap) : 'Add a trap or decoy'}>
       <p className="mt-4">
-        <Link href={`/admin/tests/${id}/guide`} className="text-primary underline underline-offset-4">Back to the guide</Link>
+        <Link href={`/tests/${id}/guide`} className="text-primary underline underline-offset-4">Back to the guide</Link>
       </p>
       {!draft && <p className="mt-4">{locked}</p>}
       <ActionForm action={save.bind(null, id, item)} button="Save" wide keep locked={!draft}>

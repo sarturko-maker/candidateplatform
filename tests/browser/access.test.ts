@@ -50,9 +50,23 @@ test('each person can open their own pages and nobody else’s', async ({ reques
   }
 });
 
+test('a company can’t open a test that isn’t its own, by any address', async ({ request }) => {
+  const { world, as } = await newSetting();
+  const parts = Object.keys(pages).filter((pattern) => pattern.startsWith('/tests/[id]') && !pattern.includes('[item]'));
+  for (const [id, trapId] of [[world.draftId, world.draftTrapId], [world.a.versionId, world.a.trapId], [world.b.own.draftId, world.b.own.draftTrapId]]) {
+    const theirs = [...parts.map((part) => part.replace('[id]', id)), `/tests/${id}/guide/${trapId}`];
+    for (const address of [...theirs, `/tests/${world.a.own.draftId}/guide/${trapId}`]) {
+      const response = await open(request, address, as('company a'));
+      expect(response.status(), address).toBe(404);
+      expect(await response.text()).not.toMatch(/(secret|hidden)-/);
+    }
+    for (const address of theirs) expect((await open(request, address, as('admin'))).status(), address).toBe(200);
+  }
+});
+
 test('a page never sends the contents of a test, or another company’s names', async ({ request }) => {
   const { world, as } = await newSetting();
-  for (const address of ['/company', '/company/team', '/company/roles/new', '/company/templates', `/company/roles/${world.a.roleId}`]) {
+  for (const address of ['/company', '/tests', '/company/team', '/company/roles/new', '/company/templates', `/company/roles/${world.a.roleId}`]) {
     const body = await (await open(request, address, as('company a'))).text();
     expect(body).not.toMatch(/(secret|hidden)-/);
     for (const theirs of [world.b.jobTitle, world.b.team[0].email, world.b.candidates.done.email]) expect(body).not.toContain(theirs);
@@ -100,6 +114,7 @@ const signInAs = async (page: Page, person: Someone, baseURL: string) =>
 type Form = {
   name: string; by: 'admin' | 'company a'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>;
   button: string; sent: string; about?: (w: World) => string;
+  admin?: boolean; // The admin may send it too.
   press?: (w: World) => string; // The button's whole name, where a page has several alike.
 };
 const aTest = (w: World) => w.draftId;
@@ -111,8 +126,8 @@ const forms: Form[] = [
   { name: 'change how many candidates a company can invite', by: 'admin', at: (w) => `/admin/customers/${w.a.id}`, button: 'Save number',
     fill: async (p) => { await p.getByLabel(/^How many people they can invite/).fill('7'); },
     sent: 'select from app.company where $1::text is not null and candidates_allowed = 7 and id = $2' },
-  { name: 'say who can open a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Save who can open it', about: aTest,
-    fill: async (p, mark) => { await p.getByLabel('Template or demo').selectOption('Demo'); await p.getByLabel(/^One line/).fill(mark); },
+  { name: 'say who can open a test', by: 'admin', at: (w) => `/tests/${w.draftId}`, button: 'Save who can open it', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('Template, demo or one company').selectOption('Demo'); await p.getByLabel(/^One line/).fill(mark); },
     sent: `select from app.test_version where about = $1 and kind = 'demo' and id = $2` },
   { name: 'add a customer', by: 'admin', at: () => '/admin/customers/new', button: 'Add customer',
     fill: async (p, mark) => {
@@ -139,37 +154,60 @@ const forms: Form[] = [
   { name: 'add a role', by: 'company a', at: () => '/company/roles/new', button: 'Add role',
     fill: async (p, mark) => { await p.getByLabel('Job title').fill(mark); await p.getByLabel('They can take the test until').fill('2099-01-01'); },
     sent: 'select from app.role where job_title = $1 and company_id = $2' },
-  { name: 'start writing a test', by: 'admin', at: () => '/admin/tests/new', button: 'Start writing',
+  { name: 'start writing a test', by: 'admin', at: () => '/tests/new', button: 'Start writing',
     fill: async (p, mark) => { await p.getByText('Write it by hand instead').click(); await p.getByLabel('Title').fill(mark); },
-    sent: 'select from app.test_version where title = $1 and id <> $2' },
-  { name: 'write a test with AI', by: 'admin', at: () => '/admin/tests/new', button: 'Write the test',
+    sent: 'select from app.test_version where title = $1 and company_id is null and id <> $2' },
+  { name: 'write a test with AI', by: 'admin', at: () => '/tests/new', button: 'Write the test',
     fill: async (p, mark) => {
       await p.getByLabel('What test do you want?').fill(mark);
       await p.getByRole('button', { name: 'Make a plan' }).click();
       await expect(p.getByRole('heading', { name: `The plan: ${mark}` })).toBeVisible();
-    }, sent: 'select from app.test_version where title = $1 and id <> $2' },
-  { name: 'ask the AI to change a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/preview`, button: 'Change it', about: aTest,
+    }, sent: 'select from app.test_version where title = $1 and company_id is null and id <> $2' },
+  { name: 'ask the AI to change a test', by: 'admin', at: (w) => `/tests/${w.draftId}/preview`, button: 'Change it', about: aTest,
     fill: async (p, mark) => { await p.getByLabel('What should change?').fill(mark); },
     sent: `select from app.test_version where $1::text is not null and twist like '%Changed by a prepared answer%' and id = $2` },
-  { name: 'change a test’s wording', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/wording`, button: 'Save', about: aTest,
+  { name: 'change a test’s wording', by: 'admin', at: (w) => `/tests/${w.draftId}/wording`, button: 'Save', about: aTest,
     fill: async (p, mark) => { await p.getByLabel('Twist').fill(mark); }, sent: 'select from app.test_version where twist = $1 and id = $2' },
-  { name: 'change a test’s guide', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide`, button: 'Save', about: aTest,
+  { name: 'change a test’s guide', by: 'admin', at: (w) => `/tests/${w.draftId}/guide`, button: 'Save', about: aTest,
     fill: async (p, mark) => { await p.getByLabel('Model answer').fill(mark); }, sent: 'select from app.test_version where model_answer = $1 and id = $2' },
-  { name: 'add a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/new`, button: 'Save', about: aTest,
+  { name: 'add a trap', by: 'admin', at: (w) => `/tests/${w.draftId}/guide/new`, button: 'Save', about: aTest,
     fill: async (p, mark) => { await p.getByLabel('What it does').fill(mark); }, sent: 'select from app.trap where what_it_does = $1 and test_version_id = $2' },
-  { name: 'change a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Save', about: (w) => w.draftTrapId,
+  { name: 'change a trap', by: 'admin', at: (w) => `/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Save', about: (w) => w.draftTrapId,
     fill: async (p, mark) => { await p.getByLabel('What it does').fill(mark); }, sent: 'select from app.trap where what_it_does = $1 and id = $2' },
-  { name: 'remove a trap', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Remove it', about: aTest, fill: async () => {},
+  { name: 'remove a trap', by: 'admin', at: (w) => `/tests/${w.draftId}/guide/${w.draftTrapId}`, button: 'Remove it', about: aTest, fill: async () => {},
     sent: 'select where $1::text is not null and (select count(*) from app.trap where test_version_id = $2) = 1' },
-  { name: 'change the names on a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Save names', about: aTest,
-    fill: async (p, mark) => { await p.getByLabel(/^Names still/).fill(mark); }, sent: 'select from app.test_version where other_sides = array[$1] and id = $2' },
-  { name: 'make a test live', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Make it live', about: aTest, fill: async () => {},
+  { name: 'change the names on a test', by: 'admin', at: (w) => `/tests/${w.draftId}`, button: 'Save names', about: aTest,
+    fill: async (p, mark) => {
+      const folded = p.locator('summary').filter({ hasText: 'Names for the other side' }); // For a company.
+      if (await folded.count()) await folded.click();
+      await p.getByLabel(/^Names still/).fill(mark);
+    }, sent: 'select from app.test_version where other_sides = array[$1] and id = $2' },
+  { name: 'make a test live', by: 'admin', at: (w) => `/tests/${w.draftId}`, button: 'Make it live', about: aTest, fill: async () => {},
     sent: `select from app.test_version where $1::text is not null and state = 'live' and id = $2` },
-  { name: 'retire a test', by: 'admin', at: (w) => `/admin/tests/${w.a.versionId}`, button: 'Retire this test', about: (w) => w.a.versionId, fill: async () => {},
+  { name: 'retire a test', by: 'admin', at: (w) => `/tests/${w.a.versionId}`, button: 'Retire this test', about: (w) => w.a.versionId, fill: async () => {},
     sent: `select from app.test_version where $1::text is not null and state = 'retired' and id = $2` },
-  { name: 'turn a test back into a draft', by: 'admin', at: (w) => `/admin/tests/${w.spareId}`, button: 'Go back to a draft', about: (w) => w.spareId, fill: async () => {},
+  { name: 'turn a test back into a draft', by: 'admin', at: (w) => `/tests/${w.spareId}`, button: 'Go back to a draft', about: (w) => w.spareId, fill: async () => {},
     sent: `select from app.test_version where $1::text is not null and state = 'draft' and id = $2` },
 ];
+
+
+// The same forms on a company's own tests. Company b has its own copy of each, which must never touch company a's.
+const ownTests = (w: World): World => ({ ...w, draftId: w.a.own.draftId, draftTrapId: w.a.own.draftTrapId, spareId: w.a.own.liveId, a: { ...w.a, versionId: w.a.own.liveId } });
+const companyForms = forms.filter((form) => form.name !== 'say who can open a test' && /\/tests/.test(String(form.at)))
+  .map((form): Form => ({
+    ...form, name: `${form.name}, as a company`, by: 'company a', at: (w) => form.at(ownTests(w)), about: form.about && ((w) => form.about!(ownTests(w))),
+    button: form.button === 'Make it live' ? 'Approve this test' : form.button, sent: form.sent.replace('company_id is null and id <> $2', 'company_id = $2'),
+    admin: true,
+  }));
+forms.push(...companyForms, {
+  name: 'make a copy of a template', by: 'company a', at: (w) => `/company/templates/${w.a.versionId}/change`, button: 'Make our copy',
+  fill: async (p, mark) => {
+    await p.getByLabel('What should be different?').fill(mark);
+    await p.getByRole('button', { name: 'Show me what will change' }).click();
+    await expect(p.getByRole('heading', { name: 'What the AI will change' })).toBeFocused();
+  }, sent: `select from app.test_version where $1::text is not null and title like '%, changed' and copied_from is not null and company_id = $2`,
+});
+test('every form for writing a test is tried as a company too', () => expect(companyForms).toHaveLength(12));
 
 for (const form of forms) test(`only the right person can ${form.name}`, async ({ page, request, baseURL }) => {
   const { world, as } = await newSetting();
@@ -183,6 +221,7 @@ for (const form of forms) test(`only the right person can ${form.name}`, async (
   // Company b's own copy of a form may do something to company b, but never to company a.
   for (const viewer of viewers.filter((v) => v !== form.by && !(form.by === 'admin' && v === 'admin'))) {
     // Adding the same address to another company would block the real one.
+    if (viewer === 'admin' && form.admin) continue;
     if ((viewer === 'company b' || viewer === 'new company') && form.name === 'add to a team') continue;
     await request.post(url, { headers: { ...headers, ...as(viewer) }, data, maxRedirects: 0 });
     expect(await done(), viewer).toBe(0);
@@ -191,14 +230,17 @@ for (const form of forms) test(`only the right person can ${form.name}`, async (
   expect(await done(), 'the right person').toBe(1); // Proves that the copy works.
 });
 
-test('only the right person can ask the AI for a plan', async ({ page, request, baseURL }) => {
+for (const [what, at, label, button, words, allowed] of [
+  ['ask the AI for a plan', () => '/tests/new', 'What test do you want?', 'Make a plan', 'Harbour Example Limited hires two coffee machines', ['company a', 'company b', 'new company', 'admin']],
+  ['ask what would change in a template', (w) => `/company/templates/${w.a.versionId}/change`, 'What should be different?', 'Show me what will change', 'Clause 1 says a little more.', ['company a', 'company b']],
+] as [string, (w: World) => string, string, string, string, Viewer[]][]) test(`only the right person can ${what}`, async ({ page, request, baseURL }) => {
   const { world, as } = await newSetting();
-  await signInAs(page, world.admin, baseURL!);
-  await page.goto('/admin/tests/new');
-  await page.getByLabel('What test do you want?').fill('Lorries');
-  const { url, headers, data } = await capture(page, () => page.getByRole('button', { name: 'Make a plan' }).click());
+  await signInAs(page, world.a.team[1], baseURL!);
+  await page.goto(at(world));
+  await page.getByLabel(label).fill('Lorries');
+  const { url, headers, data } = await capture(page, () => page.getByRole('button', { name: button }).click());
   for (const viewer of viewers) {
     const response = await request.post(url, { headers: { ...headers, ...as(viewer) }, data, maxRedirects: 0 });
-    expect((await response.text()).includes('Harbour Example Limited hires two coffee machines'), viewer).toBe(viewer === 'admin');
+    expect((await response.text()).includes(words), viewer).toBe(allowed.includes(viewer));
   }
 });

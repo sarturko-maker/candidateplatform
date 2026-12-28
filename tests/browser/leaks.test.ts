@@ -78,7 +78,7 @@ test('the preview sends what a candidate may have, a stage at a time, and nothin
     'secret-file-1', 'secret-file-2', 'secret-file-3'];
   for (const id of [world.a.versionId, world.draftId]) {
     const heard = listen(page);
-    await page.goto(`/admin/tests/${id}/preview`);
+    await page.goto(`/tests/${id}/preview`);
     await expect(page.getByRole('status').filter({ hasText: 'The contract fits on one page.' })).toBeVisible();
     const first = await heard();
     expect(markers(first)).toEqual(start);
@@ -88,7 +88,7 @@ test('the preview sends what a candidate may have, a stage at a time, and nothin
     page.removeAllListeners('response');
 
     const heardNext = listen(page);
-    await page.goto(`/admin/tests/${id}/preview/twist`);
+    await page.goto(`/tests/${id}/preview/twist`);
     const second = await heardNext();
     expect(markers(second)).toEqual(['secret-twist']);
     expect(names(second)).toEqual(names(first));
@@ -99,7 +99,7 @@ test('the preview sends what a candidate may have, a stage at a time, and nothin
 test('a demo or a template sends nothing about marking, and no name from its list', async ({ page, baseURL }) => {
   const world = await newWorld();
   for (const [address, word] of [[`/demos/${world.demoId}`, 'open'], [`/company/templates/${world.a.versionId}`, 'secret']]) {
-    if (word === 'secret') await signInAs(page, world.a.team[0], baseURL!);
+    if (word === 'secret') await signInAs(page, world.b.team[0], baseURL!); // Approved, with no role that uses it.
     const heard = listen(page);
     await page.goto(address);
     for (const [tab, words] of [['Email', 'email'], ['Files', 'file-1'], ['The twist', 'twist'], ['Contract', 'clause-1']]) {
@@ -116,6 +116,6 @@ test('the search finds what it looks for', async ({ page, baseURL }) => {
   const world = await newWorld();
   await signInAs(page, world.admin, baseURL!);
   const heard = listen(page);
-  await page.goto(`/admin/tests/${world.a.versionId}/guide`);
+  await page.goto(`/tests/${world.a.versionId}/guide`);
   expect(markers(await heard())).toEqual(expect.arrayContaining(['hidden-model-answer', 'hidden-reply-weak', 'hidden-trap-what', 'hidden-decoy-what']));
 });

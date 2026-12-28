@@ -24,6 +24,7 @@ export type Version = CandidateCopy & Guide & {
   title: string;
   state: 'draft' | 'live' | 'retired';
   kind: Kind;
+  companyName: string | null; // The company it belongs to, if it is one company's own.
   about: string; // A line for companies, shown under the title.
   otherSides: string[]; // Names still to be used, next one first.
   candidates: number;
@@ -97,7 +98,7 @@ export const wordingParts = (v: CandidateCopy): [box: string, name: string, valu
 
 // What is still to do before a test can go live. Empty when it is ready. A draft
 // can always be saved, whatever is on this list.
-export function missing(v: Omit<Version, 'id' | 'state' | 'kind' | 'about' | 'candidates' | 'inUse' | 'notes'> & { kind?: Kind }): Todo[] {
+export function missing(v: Omit<Version, 'id' | 'state' | 'kind' | 'companyName' | 'about' | 'candidates' | 'inUse' | 'notes'> & { kind?: Kind }): Todo[] {
   const clauses = v.contract?.clauses ?? [];
   const wording = wordingParts(v);
   const guide: Part[] = [
@@ -151,7 +152,7 @@ export const notesFor = (todo: Todo[], page: string): Record<string, string> =>
   Object.fromEntries(todo.filter((t) => t.page === page && t.note).map((t) => [t.box, t.note!]));
 
 // The parts that differ between two versions of a test, such as "the email".
-export function changedParts(before: Omit<Version, 'id' | 'state' | 'kind' | 'about' | 'candidates' | 'inUse'>, after: typeof before): string[] {
+export function changedParts(before: Omit<Version, 'id' | 'state' | 'kind' | 'companyName' | 'about' | 'candidates' | 'inUse'>, after: typeof before): string[] {
   const old = new Map(wordingParts(before).map(([box, , value]) => [box, value]));
   const guide = ({ modelAnswer, replyGuide, twistGuide, traps }: typeof before) =>
     JSON.stringify([modelAnswer, replyGuide, twistGuide, traps.map(({ id: _, ...trap }) => Object.entries(trap).sort())]);

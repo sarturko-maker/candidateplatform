@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ContactUs } from '@/components/contact-us';
 import { SignedInPage } from '@/components/signed-in-page';
 import { TestList } from '@/components/test-list';
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: `Templates – ${siteName}` };
 export default async function Templates() {
   const me = await signedIn('company');
   const { approved } = await standing(me);
-  const [templates, examples] = [await testsToChoose(me), approved ? [] : await demos()];
+  const [templates, examples] = [(await testsToChoose(me)).filter((t) => t.kind === 'template'), approved ? [] : await demos()];
   return (
     <SignedInPage me={me} title="Templates">
       {approved ? (
@@ -22,7 +23,7 @@ export default async function Templates() {
         </>
       ) : (
         <>
-          <p className="mt-4 max-w-2xl text-lg">These are real tests, so we check each company before we open them. We’ll email you when yours is approved. Until then, look at a demo.</p>
+          <p className="mt-4 max-w-2xl text-lg">These are real tests, so we check each company before we open them. We’ll email you when yours is approved. Until then you can <Link href="/tests/new" className="underline underline-offset-4">write your own test</Link>, or look at a demo.</p>
           {examples.length > 0 && <><h2 className="mt-10 text-xl font-semibold">Demos</h2><TestList under="/demos" tests={examples} /></>}
         </>
       )}

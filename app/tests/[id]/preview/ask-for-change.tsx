@@ -9,11 +9,11 @@ import { changedDraft } from '@/lib/drafting';
 import { field, isId, listed, longest } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { changedParts } from '@/lib/version-rules';
-import { replaceDraft, skill, version } from '@/lib/versions';
+import { instructions, replaceDraft, version } from '@/lib/versions';
 
 async function ask(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   const before = isId(id) ? await version(me, id) : null;
   if (!before) notFound();
   const change = field(form, 'change');
@@ -21,13 +21,13 @@ async function ask(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   if (change.length > longest) return { problem: 'That is too long.' };
   if (before.state !== 'draft') return { problem: 'This test isn’t a draft any more, so it can’t change.' };
   try {
-    const after = await changedDraft(await skill(me), before, change);
+    const after = await changedDraft(await instructions(me), before, change);
     const parts = changedParts(before, { ...before, ...after, traps: after.traps.map((trap, i) => ({ ...trap, id: String(i) })) });
     if (!parts.length) return { problem: 'The AI changed nothing. Say it another way, or edit the test by hand.' };
     if (!(await replaceDraft(me, id, before, after))) {
       return { problem: 'Someone changed this test while the AI was working, so its answer wasn’t saved. Reload the page and ask again.' };
     }
-    revalidatePath(`/admin/tests/${id}`, 'layout');
+    revalidatePath(`/tests/${id}`, 'layout');
     return { done: `Changed ${listed(parts)}.` };
   } catch (e) {
     if (e instanceof AiProblem) return { problem: e.message };

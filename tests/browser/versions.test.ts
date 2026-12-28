@@ -124,7 +124,7 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
 test('a draft saves with "test" in every box, or with nothing at all, and the page says what to do next', async ({ page, baseURL }) => {
   const admin = await asSystem((db) => newPerson(db, 'admin'));
   await page.context().addCookies([{ ...(await sessionFor(admin)), url: baseURL! }]);
-  await page.goto('/admin/tests/new');
+  await page.goto('/tests/new');
   await page.getByText('Write it by hand instead').click();
   await press(page, 'Start writing');
   await expect(heading(page)).toHaveText('Untitled test');
@@ -168,7 +168,7 @@ test('words typed while the page is still starting up are not lost', async ({ pa
   let start = () => {};
   const held = new Promise<void>((resolve) => { start = resolve; });
   await page.route('**/_next/static/**/*.js', async (route) => { await held; await route.continue(); });
-  await page.goto(`/admin/tests/${world.draftId}/guide`, { waitUntil: 'commit' });
+  await page.goto(`/tests/${world.draftId}/guide`, { waitUntil: 'commit' });
   const box = page.getByLabel('Model answer');
   await expect(box).toBeVisible();
   // Nothing looks different meanwhile. A button that brightens would flicker on every form.

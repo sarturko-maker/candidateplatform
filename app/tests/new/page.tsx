@@ -4,16 +4,15 @@ import { ActionForm, type Outcome } from '@/components/action-form';
 import { DraftWithAi } from '@/components/draft-with-ai';
 import { FormField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
-import { aiIsPrepared, AiProblem, plan } from '@/lib/ai';
-import { Unreadable } from '@/lib/documents';
+import { aiIsPrepared, plan } from '@/lib/ai';
 import { fit, planShape, type Plan } from '@/lib/draft-shape';
-import { newDraft, readAsked } from '@/lib/drafting';
+import { inWords, newDraft, readAsked } from '@/lib/drafting';
 import { examples } from '@/lib/examples';
 import { field, isName, longest } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { untitled } from '@/lib/version-rules';
-import { addDraft, addVersion, skill } from '@/lib/versions';
+import { addDraft, addVersion, instructions } from '@/lib/versions';
 
 export const maxDuration = 300; // Seconds. A whole draft can take a few minutes.
 export const metadata: Metadata = { title: `Write a test – ${siteName}` };
@@ -26,21 +25,14 @@ function sentPlan(form: FormData): Plan | null {
     return null;
   }
 }
-// What went wrong, in words. Anything unexpected is told apart, and says nothing of what was sent.
-function inWords(e: unknown): { problem: string } {
-  if (e instanceof AiProblem || e instanceof Unreadable) return { problem: e.message };
-  console.error('Writing a test with AI failed:', e instanceof Error ? e.name : 'unknown');
-  return { problem: 'Something went wrong on our side. Nothing you typed is lost. Try again in a moment.' };
-}
-
 async function makePlan(form: FormData): Promise<{ plan: Plan } | { problem: string }> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   try {
     const asked = await readAsked(form);
     const [change, last] = [field(form, 'change'), sentPlan(form)];
     if (change.length > longest) return { problem: 'That change is too long.' };
-    return { plan: await plan(await skill(me), asked, change && last ? { plan: last, change } : undefined) };
+    return { plan: await plan(await instructions(me), asked, change && last ? { plan: last, change } : undefined) };
   } catch (e) {
     return inWords(e);
   }
@@ -48,12 +40,12 @@ async function makePlan(form: FormData): Promise<{ plan: Plan } | { problem: str
 
 async function write(form: FormData): Promise<{ to: string } | { problem: string }> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   const agreed = sentPlan(form);
   if (!agreed) return { problem: 'The plan didn’t arrive in one piece. Go back and make it again.' };
   try {
     const asked = await readAsked(form);
-    return { to: `/admin/tests/${await addDraft(me, await newDraft(await skill(me), asked, agreed))}/preview` };
+    return { to: `/tests/${await addDraft(me, await newDraft(await instructions(me), asked, agreed))}/preview` };
   } catch (e) {
     return inWords(e);
   }
@@ -61,14 +53,14 @@ async function write(form: FormData): Promise<{ to: string } | { problem: string
 
 async function add(_: Outcome, form: FormData): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   const title = field(form, 'title') || untitled;
   if (!isName(title)) return { problem: 'Keep the title to 200 characters.' };
-  redirect(`/admin/tests/${await addVersion(me, title)}`);
+  redirect(`/tests/${await addVersion(me, title)}`);
 }
 
 export default async function NewTest() {
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   return (
     <SignedInPage me={me} title="Write a test">
       <p className="mt-4 max-w-2xl">Tell the AI what you want. It shows you a short plan, and once you agree it, it drafts the whole test for you to check.</p>
@@ -80,7 +72,7 @@ export default async function NewTest() {
         <summary className="w-fit cursor-pointer text-primary">Write it by hand instead</summary>
         <ActionForm action={add} button="Start writing" minor>
           <FormField name="title" label="Title (optional)" maxLength={200} autoComplete="off"
-            hint="Companies see this when they choose a test. Candidates don’t. You can add or change it later." />
+            hint={`${me.kind === 'company' ? 'Candidates don’t see it.' : 'Companies see this when they choose a test. Candidates don’t.'} You can add or change it later.`} />
         </ActionForm>
       </details>
     </SignedInPage>

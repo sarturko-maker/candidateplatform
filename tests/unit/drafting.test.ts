@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Asked } from '@/lib/ai';
-import { changedDraft, copied, newDraft, readAsked } from '@/lib/drafting';
+import { copied } from '@/lib/copied';
+import { changedDraft, newDraft, readAsked } from '@/lib/drafting';
 import { preparedDraft, preparedPlan } from '@/lib/prepared-answers';
 import { word } from '../made-up-files';
 import { answer, pretendAi, send } from '../pretend-ai';

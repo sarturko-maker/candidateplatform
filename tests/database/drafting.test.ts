@@ -7,7 +7,7 @@ import { changedDraft, newDraft, readAsked } from '@/lib/drafting';
 import { preparedDraft, preparedPlan } from '@/lib/prepared-answers';
 import type { Person } from '@/lib/sign-in';
 import { changedParts, missing } from '@/lib/version-rules';
-import { addDraft, makeLive, replaceDraft, saveWording, skill, version } from '@/lib/versions';
+import { addDraft, makeLive, replaceDraft, saveWording, instructions, version } from '@/lib/versions';
 import { pdf } from '../made-up-files';
 import { answer, pretendAi } from '../pretend-ai';
 import { everythingKept, newWorld } from '../world';
@@ -107,15 +107,14 @@ test('a change never overwrites what someone else did in the meantime', async ()
 test('the AI’s instructions are for the admin’s tools only', async () => {
   await asSystem((db) => db.query(`insert into app.skill (id, words) values ('write-a-test', 'hidden-skill')
     on conflict (id) do update set words = excluded.words`));
-  expect(await skill(me)).toBe('hidden-skill');
+  expect(await instructions(me)).toBe('hidden-skill');
   for (const person of [world.a.team[0], world.a.candidates.running, world.admin]) {
     await expect(asPerson(person.signInId, (db) => db.query('select words from app.skill'))).rejects.toThrow(/permission denied/);
   }
   const before = (await version(me, world.draftId))!;
-  for (const kind of ['company', 'candidate'] as const) {
-    const other: Person = { ...world.a.team[0], kind, name: 'Sam', companyId: world.a.id, companyName: 'A' };
-    for (const call of [() => skill(other), () => addDraft(other, whole), () => replaceDraft(other, world.draftId, before, whole)]) {
-      await expect(call()).rejects.toThrow('Only the admin can do this');
-    }
+  // A company's own tests are in company-tests.test.ts.
+  const other: Person = { ...world.a.candidates.done, kind: 'candidate', name: 'Kit', companyId: null, companyName: null };
+  for (const call of [() => instructions(other), () => addDraft(other, whole), () => replaceDraft(other, world.draftId, before, whole)]) {
+    await expect(call()).rejects.toThrow('Only the admin can do this');
   }
 });

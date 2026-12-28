@@ -98,3 +98,18 @@ Choices that the spec and build notes left open.
 8. **Only a draft** can change between a template and a demo.
 9. **"Contact us"** opens an email. The address is also written out, for anyone without an email program.
 10. **Colours.** Black, white and grey. Buttons and boxes are a little taller than before.
+
+## Chunk 4d: companies write tests
+
+1. **One set of pages.** The admin and companies write tests on the same pages, at `/tests`. The admin sees every test there, and a company sees only its own.
+2. **Approving.** A company presses "Approve this test", which does what "Make it live" does for the admin. Until then nobody can use it. It can go back to a draft until one of the company's roles uses it.
+3. **AI first.** On a company's test, the preview with its "What should change?" box comes first, and "Edit by hand" last. The names for the other side are folded away.
+4. **Changing a template.** The company says what should be different and gets a list of what the AI will change. Typing anything else means asking for the list again. The copy is made only once the AI has written it, so a failure leaves nothing behind.
+5. **A template's guide** is on the template's own page, once one of the company's roles uses it. It stays there after we retire the template.
+6. **Names on a copy.** The site leaves out any name that the template or another copy has, and says so when someone types one in.
+7. **What counts as an AI request.** Each press that reaches the AI is one: a plan, a change to the plan, a whole test, a list of changes, a copy or a change. It counts whether or not it works. If the site sends a draft back once to be put right, that isn't another one. The day ends at midnight in London.
+8. **The limit is for the whole company,** not for each person on its team. The admin has none.
+9. **A test for one company.** The admin picks the company under "Who can open it", while the test is a draft. It then stays with that company, so that its words can't reach another one.
+10. **Choosing a test for a role.** The list has the company's own tests first, then the templates.
+11. **The AI's private instructions.** An answer that repeats 12 words in a row from them is thrown away, whoever asked.
+12. **A daily AI limit for the whole site,** on top of each company's own. The owner agreed to it on 28 December 2026. It is built in chunk 9a, before the site goes live.

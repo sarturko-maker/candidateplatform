@@ -61,3 +61,14 @@ export const preparedChange = ({ contract, twist }: Draft): Partial<Draft> => ({
   twist: `${twist} (Changed by a prepared answer.)`,
   notes: 'This is a prepared answer, not the AI’s own work. Clause 1 and the twist have changed.',
 });
+
+export const preparedList = ['Clause 1 says a little more.', 'The twist says a little more.'];
+
+// In made-up places, with numbers, so that two copies of one template don't get the same names.
+export const preparedCopy = (template: Draft): Partial<Draft> => {
+  const from = Math.floor(Math.random() * 9000) + 1000;
+  return {
+    ...preparedChange(template), title: `${template.title}, changed`,
+    otherSides: ['Willowmere', 'Oakhanger', 'Thornfield', 'Peartree'].map((place, i) => `${place} ${from + i} Example Limited`),
+  };
+};
