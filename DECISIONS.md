@@ -69,3 +69,19 @@ Choices that the spec and build notes left open.
 5. **No title yet.** A test without one is called "Untitled test" and can't go live until it has one.
 6. **Names.** The site saves every name that it can, and says which ones it left out and why.
 7. **Reading PDFs.** `unpdf`, version 3.1.0, chosen by the owner after it read ten sample contracts without missing a word. Chunk 4b adds it.
+
+## Chunk 4b: AI drafts a test
+
+1. **Three steps.** Say what you want, agree a short plan, then get the whole draft, which opens in the preview. Going back a step loses nothing.
+2. **No questions from the AI.** It chooses whatever it wasn't told and lists its choices with the plan, where they can be changed in words.
+3. **"What should change?"** sits beside the preview of a draft. The AI changes that and whatever depends on it, and the page says which parts changed.
+4. **By hand** is folded away at the foot of "Write a test". "Edit by hand" in the preview opens the ordinary boxes.
+5. **Documents** can be PDF or Word (.docx), up to 10 files and 4 MB together, and 100 pages for a PDF. Pasting the words in works too. Scans, old .doc files and files with a password are turned away, with what to do instead.
+6. **Nothing copied.** The site compares each draft with the documents. If 12 words in a row, a company's name or an email address is the same, the AI has to say it another way. If it still copies, the draft is thrown away.
+7. **One more go.** If a draft has a slip that the site can spot, the AI gets one chance to put it right. A draft that still has one is saved, and its page says what to do.
+8. **Nobody's work is overwritten.** If someone changes a test while the AI is working on it, the AI's answer isn't saved.
+9. **What the AI was least sure of** is kept with the draft and shown on the test's page until it goes live.
+10. **Time.** The site waits two minutes for one answer from the AI.
+11. **Prepared answers.** With `AI=prepared` the page says that the AI is switched off and gives the same made-up test every time.
+12. **`npm run skill`** loads the AI's private instructions into the database. `npm run reset` does it too.
+13. **`npm run check:live`** tries the real AI once and says what is wrong with its answers. It costs a little, so nothing runs it by itself.

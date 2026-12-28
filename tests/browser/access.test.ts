@@ -130,7 +130,17 @@ const forms: Form[] = [
     fill: async (p, mark) => { await p.getByLabel('Job title').fill(mark); await p.getByLabel('Closing date').fill('2099-01-01'); },
     sent: 'select from app.role where job_title = $1 and company_id = $2' },
   { name: 'start writing a test', by: 'admin', at: () => '/admin/tests/new', button: 'Start writing',
-    fill: async (p, mark) => { await p.getByLabel('Title').fill(mark); }, sent: 'select from app.test_version where title = $1 and id <> $2' },
+    fill: async (p, mark) => { await p.getByText('Write it by hand instead').click(); await p.getByLabel('Title').fill(mark); },
+    sent: 'select from app.test_version where title = $1 and id <> $2' },
+  { name: 'write a test with AI', by: 'admin', at: () => '/admin/tests/new', button: 'Write the test',
+    fill: async (p, mark) => {
+      await p.getByLabel('What test do you want?').fill(mark);
+      await p.getByRole('button', { name: 'Make a plan' }).click();
+      await expect(p.getByRole('heading', { name: `The plan: ${mark}` })).toBeVisible();
+    }, sent: 'select from app.test_version where title = $1 and id <> $2' },
+  { name: 'ask the AI to change a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/preview`, button: 'Change it', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('What should change?').fill(mark); },
+    sent: `select from app.test_version where $1::text is not null and twist like '%Changed by a prepared answer%' and id = $2` },
   { name: 'change a test’s wording', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/wording`, button: 'Save', about: aTest,
     fill: async (p, mark) => { await p.getByLabel('Twist').fill(mark); }, sent: 'select from app.test_version where twist = $1 and id = $2' },
   { name: 'change a test’s guide', by: 'admin', at: (w) => `/admin/tests/${w.draftId}/guide`, button: 'Save', about: aTest,
@@ -169,4 +179,16 @@ for (const form of forms) test(`only the right person can ${form.name}`, async (
   }
   await request.post(url, { headers: { ...headers, ...as(form.by) }, data, maxRedirects: 0 });
   expect(await done(), 'the right person').toBe(1); // Proves that the copy works.
+});
+
+test('only the right person can ask the AI for a plan', async ({ page, request, baseURL }) => {
+  const { world, as } = await newSetting();
+  await signInAs(page, world.admin, baseURL!);
+  await page.goto('/admin/tests/new');
+  await page.getByLabel('What test do you want?').fill('Lorries');
+  const { url, headers, data } = await capture(page, () => page.getByRole('button', { name: 'Make a plan' }).click());
+  for (const viewer of viewers) {
+    const response = await request.post(url, { headers: { ...headers, ...as(viewer) }, data, maxRedirects: 0 });
+    expect((await response.text()).includes('Harbour Example Limited hires two coffee machines'), viewer).toBe(viewer === 'admin');
+  }
 });

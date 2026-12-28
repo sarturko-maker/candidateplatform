@@ -18,6 +18,7 @@ test('the admin writes a whole test, previews it, puts it live and retires it', 
   await page.goto('/admin');
   await follow(page, 'Tests');
   await follow(page, 'Write a test');
+  await page.getByText('Write it by hand instead').click();
   await page.getByLabel('Title').fill(title);
   await press(page, 'Start writing');
   await expect(heading(page)).toHaveText(title);
@@ -124,6 +125,7 @@ test('a draft saves with "test" in every box, or with nothing at all, and the pa
   const admin = await asSystem((db) => newPerson(db, 'admin'));
   await page.context().addCookies([{ ...(await sessionFor(admin)), url: baseURL! }]);
   await page.goto('/admin/tests/new');
+  await page.getByText('Write it by hand instead').click();
   await press(page, 'Start writing');
   await expect(heading(page)).toHaveText('Untitled test');
 

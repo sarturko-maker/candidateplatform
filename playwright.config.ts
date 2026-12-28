@@ -25,7 +25,8 @@ export default defineConfig({
   webServer: {
     // The finished build, because that is what goes live.
     // Answering only this computer, like `npm run dev` and `npm start`.
-    command: 'npx next build && npx next start -H 127.0.0.1 -p 3100',
+    // What the site writes to its log is kept, so that a test can search it.
+    command: 'mkdir -p .data && npx next build && npx next start -H 127.0.0.1 -p 3100 > .data/test-site.log 2>&1',
     url,
     timeout: 180_000,
     reuseExistingServer: false,

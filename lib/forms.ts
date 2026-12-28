@@ -8,6 +8,10 @@ export const isId = (text: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12
 export const isEmail = (text: string) => text.length <= 254 && /^[\x21-\x7e]+$/.test(text) && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]+$/.test(text);
 export const isName = (text: string) => text.length > 0 && text.length <= 200;
 export const longest = 20_000; // Letters in one large box. A page holds about 4,000.
+// Documents that someone adds when writing a test. Vercel takes up to 4.5 MB at a time.
+export const mostDocuments = 10;
+export const mostMegabytes = 4;
+export const mostWords = 200_000; // Letters in all of them together.
 
 // A real day, written like 2027-01-31, which is what a date box gives.
 export function isDay(text: string) {

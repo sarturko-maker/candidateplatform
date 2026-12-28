@@ -2,6 +2,11 @@
 // line with the made-up test in db/sample-data.sql. This file is public, so
 // never put anything from a real test in it.
 export const examples: Record<string, string> = {
+  description: `A test for a contracts lawyer with about three years’ experience.
+
+They act for the customer, a small company that is hiring coffee machines for its offices. It cares most about being able to leave early and about not paying in advance.
+
+People we interview often miss what happens to the price after the first year.`,
   actsFor: 'Harbour Example Limited, the customer',
   email: `Hi,
 

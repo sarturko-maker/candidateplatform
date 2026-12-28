@@ -2,18 +2,13 @@
 
 ## 1. Where we are
 
-Chunk 4, "Writing a test", works, and so does its second part, an easier form. **Next is chunk 4b: AI drafts a test.** It hasn't been started. The company pages come after it, as chunk 4c, and then chunk 5.
+Chunk 4b, "AI drafts a test", is built and works with prepared answers. **One thing is left in it: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. After that comes chunk 4c, companies write tests, and then chunk 5.
 
-The owner tried the easier form on 28 December 2026. It saved, and the notes appeared where they should, but he still found it clunky: one long page of boxes, each with a hint and an example. He doesn't want the form polished any further. He wants AI to lead.
+What the owner has decided:
 
-What he has decided:
-
-- AI is the main way in, both for him as the admin and for companies in their own sign-in.
-- Someone describes the test they want, drops in their own playbooks and policies, or does both. The AI shows a short plan, then drafts the whole test.
-- The form stays as the other choice, for changing something by hand.
-- `unpdf` 3.1.0 reads PDFs.
+- AI is the main way in, both for him as the admin and for companies in their own sign-in. The form is the other choice.
 - The preview is right as it is: email and files on the left, contract on the right.
-- The AI works from a skill, which he will refine himself.
+- The AI works from a private skill, which he will refine himself.
 
 ## 2. What works
 
@@ -24,13 +19,13 @@ What he has decided:
   - throw a change out with the X on its card
   - press "Save", then reload the page and find everything still there
   - press "Download last save" to get the Word file
-- Run `npm run reset` once before trying chunk 4, because the database has changed. It wipes the local database and puts in made-up people:
+- Run `npm run reset` once before trying chunk 4b, because the database has changed. It wipes the local database and puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
   - kit@candidate.example is a candidate
 - To sign in, go to http://localhost:3000/sign-in and type one of those addresses. Then open http://localhost:3000/outbox, which shows the email, and follow its link. Use an incognito window to be a second person at the same time.
-- The admin's "Tests" page lists every test. "Write a test" starts a draft. Each test has a page for its wording, one for its guide, and a preview. Its own page lists what is still to do before it can go live, and each line is a link to the box it is about.
+- The admin's "Tests" page lists every test. "Write a test" asks what you want and takes documents. "Make a plan" shows a short plan, which can be changed in words. "Write the test" drafts it all and opens the preview, with a "What should change?" box on the left. With `AI=prepared` the answers are always the same, and the page says so. "Write it by hand instead" is at the foot of the page. Each test has a page for its wording, one for its guide, and a preview. Its own page lists what is still to do before it can go live, and each line is a link to the box it is about.
 - A draft saves whatever is in it. Type "test" in every box and press "Save": it saves, and a note beside "Parties" says what to put right, with an example. "See an example" above a box unfolds one.
 - The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin sees customers, adds one with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
@@ -45,9 +40,16 @@ What he has decided:
 - `lib/people.ts`: `signedIn('company')` gives the person, or sends them to sign in, or says "not found". **Every page and every form action for signed-in people must start with it.** A form action can be called without opening its page.
 - `lib/admin.ts`: `asAdmin(me, work)` is the only way for the admin's tools to skip the access rules. `npm run check` fails if a page, or any other file it doesn't list, uses `asSystem`.
 - `lib/candidate-copy.ts`: **the only way from a test to a candidate's screen.** Read the test with `candidateColumns` and send what `copyFor(row, name)` gives back. `fillIn` puts the other side's name into any other text, such as the guide on the marking screen.
-- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do: the page, the box, the words, and a note if something there is wrong. `notesFor` picks out the notes for one page. Nothing else decides what is wrong, so check an AI's draft with `missing` too. `lib/examples.ts`: the examples beside the boxes. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
+- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do: the page, the box, the words, and a note if something there is wrong. `notesFor` picks out the notes for one page. Nothing else decides what is wrong, and an AI's draft is checked with `missing` too. `changedParts` says what differs between two versions. `lib/examples.ts`: the examples beside the boxes. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
 - `app/admin/tests/`: the pages. The preview is under `[id]/preview`.
-- `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. In Claude Code, `/write-a-test` runs it, so the owner can try it before the site can. Nothing on the site uses it yet.
+- `lib/ai.ts`: `plan`, `draft` and `revise`, prepared or live. It never logs what was sent or what came back, and never passes on an error that it didn't write. `AiProblem` holds words for the person. `limits` is there for the tests. `lib/prepared-answers.ts` has the made-up answers.
+- `lib/draft-shape.ts`: the shape of a plan and a draft, sent to the AI and used to check its answer. `tidy` puts a draft into the form that the pages save.
+- `lib/documents.ts`: reads PDF and Word files in memory. `Unreadable` holds words for the person.
+- `lib/drafting.ts`: `readAsked` reads the form, `newDraft` and `changedDraft` get a checked draft, and `copied` finds words taken from a document. It doesn't know who is asking.
+- `components/draft-with-ai.tsx`: the three steps. The page gives it two actions, `makePlan` and `write`, so a company's page can use it as it is. The actions are in `app/admin/tests/new/page.tsx`, and the box in the preview is `ask-for-change.tsx`.
+- `lib/versions.ts` has `addDraft`, `replaceDraft` and `skill` for all this. `db/003-ai-drafts.sql` adds `ai_notes` to a test, and `app.skill` for the private instructions. `scripts/load-skill.ts` fills it.
+- `tests/pretend-ai.ts` stands in for the AI service and can misbehave. `tests/made-up-files.ts` makes PDF and Word files. `everythingKept` in `tests/world.ts` gives every row of every table as text.
+- `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. The site works from the copy in the database, so run `npm run skill` after changing it. In Claude Code, `/write-a-test` runs it too.
 - The database gives each new row in `app.attempt` the next name from its test's `other_sides`, moves that name to `other_sides_used`, and ignores any name given by hand. With none left, the insert fails with the constraint name `other_sides_left`. The number of candidates on a test is the number of names used.
 - `lib/company.ts` and `lib/customers.ts`: what a company and the admin can do. `lib/forms.ts`: checking what was typed, and showing dates and money.
 - `lib/file-access.ts`: who may open a file. It is asked every time, so a link passed to someone else doesn't open. A candidate's files go under `attempt/<attempt id>/`, and whoever may see the answer may open them.
@@ -74,6 +76,10 @@ What he has decided:
 ## 4. Watch out for
 
 - Merge with `gh pr merge <number> --merge --author-email "$(git config user.email)"`. If GitHub answers "Invalid email address", check that "Keep my email addresses private" is still on at https://github.com/settings/emails. Only the owner can change it. Don't merge without that option.
+- In development, Next.js writes whatever is sent to a form action in the terminal. `next.config.ts` switches that off, because a document could be in it. Leave it off.
+- An error from a JSON, PDF or Word reader can quote what it was reading. Never log one or show it.
+- The browser tests keep the site's log in `.data/test-site.log`, and search it. If the site doesn't start in a test, look there.
+- The AI's address in `BUILD-NOTES.md` works only with the models on its own list. Ours was still on it on 28 December 2026.
 - A contract's clause can have an empty heading. `clauseLine` in `lib/version-rules.ts` writes a clause as text, with or without one.
 - Use Node 24. In a shell that still has Node 20, run `. ~/.config/nvm/nvm.sh && nvm use 24`. New terminals pick it up by themselves.
 - `next dev` writes `AGENTS.md`. Commit it, and ignore its upgrade reminders.
@@ -116,6 +122,11 @@ What he has decided:
 - Both kinds of test wipe the same test database when they start, so don't run them at the same moment.
 - The contents of `app.test_version` are closed to everyone signed in. Chunk 5 opens them to candidates a stage at a time. They must come from the database by a route that checks the stage, never by opening the columns to everyone.
 - The preview has a simple layout of its own. When chunk 5 builds the real workspace, make the preview use it.
+- The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
+- Nothing limits how often someone can ask the AI. Only the admin can today. Settle it before companies can, in chunk 4c.
+- A PDF or Word file made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
+- A change by the AI can't be undone, except by asking again or editing by hand.
+- The privacy policy isn't there to link to yet. It has to be before a real company adds a document.
 - A test can't be deleted or copied. The spec doesn't ask for either.
 - Leaving the wording page without pressing "Save" loses what was typed since the last save.
 - Going live checks that a test is complete, and nothing more. Anything else the owner wants done first is up to him until chunk 7 adds AI scores.
@@ -130,18 +141,13 @@ What he has decided:
 
 ## 6. Start here
 
-The next chunk is 4b, on a new branch from `main`. If pull request 6 is still open, merge it first: the owner's "go" on 28 December 2026 accepted it.
+Finish chunk 4b first, on its branch `chunk-4b-ai-drafts-a-test`.
 
-1. **Read** "AI writes a test", "The house AI on Fireworks" and the Packages table in `BUILD-NOTES.md`, "Writing a test" in `SPEC.md`, and the skill in `.claude/skills/write-a-test/`. The rules and the owner's decisions are there, including the words for the upload box.
-2. **Write the tests first:** marker words in a document, looked for afterwards in the database, the files and the logs. A document that tries to give the AI orders. An answer that is empty, slow, cut short or in the wrong shape.
-3. **Build `lib/ai.ts`** with `plan` and `draft`, on prepared answers. The checks never call a real model. Add the names of the AI settings, without values, to `.env.example`, which doesn't have them yet.
-4. **Add `unpdf`** to `package.json` at exactly 3.1.0, and read Word files with Adeu. Try a PDF with two columns and one with a table before relying on it.
-5. **Build the screen** on "Write a test". A suggestion, which answers what he found clunky: one large box to say what you want, with a place to drop documents. Then the plan, to agree or change in words. Then the draft opens in the preview he likes, with a box for "What should change?" beside it. The boxes to fill in sit behind "Edit by hand". Show him this early, before finishing the details.
-6. **Check every draft** with `missing` in `lib/version-rules.ts`, the same as the form. Nothing the AI writes goes live by itself.
-7. **Then try the real model.** The key is in the owner's `.env.local`, which you must not open. The site reads it when `AI` is `live`. Ask him to change that setting himself. Keep live calls few, because the credit is small, and tell him what they cost. Nothing has been tried with the real key yet, so first check that the model's name is still on Fireworks' list.
+1. **The owner sets `AI=live`** in `.env.local`, with `AI_URL` and `AI_MODEL` from `BUILD-NOTES.md`. Never open that file. The site says which setting is missing.
+2. **Run `npm run check:live`.** It asks for a plan, a test and a change, from a document that tries to give the AI orders, and prints what is wrong and how much was used. What the AI wrote is in `.data/files/live-check/latest.json`. Never quote it in a public file. Keep these runs few, and tell the owner what they cost.
+3. **Judge the draft** against the skill. If it is weak, try it with reasoning on.
+4. **Let the owner try it** with a document of his own choosing, and hear what he wants changed.
 
-Chunk 4c gives companies a "Tests" page with the same screens. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. So in 4b, don't tie the AI screen to the admin: keep who is asking apart from what is drafted.
+Then chunk 4c, on a new branch. It gives companies a "Tests" page with the same screens. Write its tests first: one company against another's test, in every table, page and form. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. A company must be able to use the skill without being able to read it.
 
-Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
-
-Chunk 5 comes after this. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.
+Chunk 5 comes after that. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

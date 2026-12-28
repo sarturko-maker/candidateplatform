@@ -1,5 +1,6 @@
 import nextEnv from '@next/env';
 import { expect, test, vi } from 'vitest';
+import config from '@/next.config';
 
 test('the checks never use the real AI or the owner’s key', async () => {
   // As if .env.local had switched the real AI on.
@@ -15,4 +16,8 @@ test('the checks never use the real AI or the owner’s key', async () => {
   nextEnv.processEnv([{ path: '.env.local', contents, env: {} }], '.', console, true);
   expect(process.env.AI).toBe('prepared');
   expect(process.env.AI_KEY === '').toBe(true);
+});
+
+test('`npm run dev` doesn’t write what is sent to a form in the terminal', () => {
+  expect(config.logging).toMatchObject({ serverFunctions: false });
 });
