@@ -2,7 +2,9 @@
 
 ## 1. Where we are
 
-Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-write-tests`. Chunks 4b and 4c are merged. Chunk 5, "Sitting a test by hand", comes next.
+Chunk 4d, "Companies write tests", is built, and the owner has accepted it. Chunks 4b, 4c and 4d are merged into `main`. Chunk 5, "Sitting a test by hand", comes next.
+
+**The owner's local database hasn't been reset since chunk 4d.** Until it is, a template's page stops with `column "state" does not exist`. The code is right and the database is old. `npm run reset` puts it right, but it wipes the tests he has written, and he hasn't said yet whether he wants to keep any. Ask him before running it. Because of this he hasn't yet tried "Use it as it is" or "Change it" himself.
 
 **One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
 
@@ -24,7 +26,7 @@ Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-w
   - throw a change out with the X on its card
   - press "Save", then reload the page and find everything still there
   - press "Download last save" to get the Word file
-- Run `npm run reset` once before trying chunk 4d, because the database has changed. It wipes the local database, so ask the owner first whether he wants to keep a test he has written. It puts in made-up people:
+- `npm run reset` wipes the local database and builds it again. It is needed after any chunk that changes `db/`, and section 1 says why it is needed now. It puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
@@ -172,7 +174,7 @@ Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-w
 
 ## 6. Start here
 
-**Chunk 5, "Sitting a test by hand"**, on a new branch from `main` once chunk 4d is merged.
+**Chunk 5, "Sitting a test by hand"**, on a new branch from `main`.
 
 1. Check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks.
 2. Read "What the candidate sees" in `SPEC.md`, and "Clock", "Work log", "Editor", "Editor checks" and "Room for the contract" in `BUILD-NOTES.md`.
