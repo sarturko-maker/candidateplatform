@@ -1,6 +1,6 @@
 // From what someone asks for to a draft that has been checked. It doesn't know
 // who is asking, or where the draft goes. That is for the page to say.
-import { AiProblem, draft, revise, type Asked } from './ai.ts';
+import { AiProblem, copy, draft, revise, type Asked } from './ai.ts';
 import { readDocuments, Unreadable } from './documents.ts';
 import type { Draft, Plan } from './draft-shape.ts';
 import { field, longest, mostWords } from './forms.ts';
@@ -42,8 +42,17 @@ export async function newDraft(skill: string, asked: Asked, plan: Plan): Promise
 }
 
 // The same test with one thing changed, and whatever has to change with it.
-export async function changedDraft(skill: string, before: Draft, change: string): Promise<Draft> {
-  const after = await revise(skill, before, change);
+export const changedDraft = async (skill: string, before: Draft, change: string): Promise<Draft> =>
+  putRight(skill, before, await revise(skill, before, change));
+
+// A company's own copy of a template, with the changes that it agreed.
+export async function changedCopy(skill: string, template: Draft, change: string, agreed: string[]): Promise<Draft> {
+  const made = await putRight(skill, template, await copy(skill, template, change, agreed));
+  return made.title === template.title ? { ...made, title: `${template.title.slice(0, 180)}, changed` } : made;
+}
+
+// Sends a changed test back once if the change left a slip in it.
+async function putRight(skill: string, before: Draft, after: Draft): Promise<Draft> {
   const slips = slipsIn(after).filter((slip) => !slipsIn(before).includes(slip));
   if (!slips.length) return after;
   try {
@@ -52,6 +61,13 @@ export async function changedDraft(skill: string, before: Draft, change: string)
     if (!(e instanceof AiProblem)) throw e;
     return after; // It can be finished by hand.
   }
+}
+
+// What went wrong, in words. Anything unexpected is told apart, and says nothing of what was sent.
+export function inWords(e: unknown): { problem: string } {
+  if (e instanceof AiProblem || e instanceof Unreadable) return { problem: e.message };
+  console.error('Writing a test with AI failed:', e instanceof Error ? e.name : 'unknown');
+  return { problem: 'Something went wrong on our side. Nothing you typed is lost. Try again in a moment.' };
 }
 
 // What the site itself would ask someone to put right, and words that a

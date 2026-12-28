@@ -2,7 +2,7 @@
 
 ## 1. Where we are
 
-Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-first-steps`. It is stacked on chunk 4b (pull request 7), which isn't merged, so merge that one first. Chunk 4d, "Companies write tests", comes next, then chunk 5, the candidate's side.
+Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-write-tests`. Chunks 4b and 4c are merged. Chunk 5, "Sitting a test by hand", comes next.
 
 **One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
 
@@ -11,9 +11,12 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 ## 2. What works
 
 - `npm run dev`, then http://localhost:3000 in Chrome. Type any made-up address, open http://localhost:3000/outbox and follow the link. Give a name and a company, and you are on that company's home page.
-- That home page has two choices. "Use a template" says that templates wait for approval, and shows the demos. "Create your own test" says "Coming next", for chunk 4d. Below are the roles, what is left of the trial, and "Contact us".
+- That home page has two choices. "Use a template" says that templates wait for approval, and shows the demos. "Create your own test" opens the AI way in. Below are the roles, what is left of the trial, and "Contact us".
 - The admin's "Customers" page lists companies waiting, with "Approve". That emails the company's team, opens the templates, and lets the company add colleagues. A company's own page there sets how many people it can invite.
-- An approved company looks through a template in four tabs, and "Use it as it is" goes on to adding a role with it.
+- A company writes a test: "Create your own test", "Make a plan", "Write the test". It opens in the preview, where "What should change?" changes it. "Finish and approve" goes to the test's own page, and "Approve this test" lets it be used for a role. This works before the admin has approved the company. "Tests" at the top lists the company's own.
+- An approved company looks through a template in four tabs. "Use it as it is" goes on to adding a role with it, and its marking guide then opens on the template's page. "Change it" asks what should be different, lists what the AI will change and makes the company's own copy.
+- After 30 AI requests in a day a company is told to go on by hand or wait until tomorrow.
+- The admin can give a draft to one company, under "Who can open it" on the test's page.
 - "Demos" at the top of every public page needs no sign-in. A test's own page, for the admin, says whether it is a template or a demo.
 - http://localhost:3000/editor: "Write a contract" writes a new made-up contract and opens it in the editor. No page links to it. There you can:
   - type in the contract, and see each change tracked as candidate 1042
@@ -21,7 +24,7 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
   - throw a change out with the X on its card
   - press "Save", then reload the page and find everything still there
   - press "Download last save" to get the Word file
-- Run `npm run reset` once before trying chunk 4c, because the database has changed. It wipes the local database, so ask the owner first whether he wants to keep a test he has written. It puts in made-up people:
+- Run `npm run reset` once before trying chunk 4d, because the database has changed. It wipes the local database, so ask the owner first whether he wants to keep a test he has written. It puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
@@ -40,7 +43,8 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 
 - `lib/db.ts`: `asPerson(signInId, work)` runs with the database's access rules, `asSystem(work)` without them. Each call is one transaction.
 - `lib/db.ts` also has `asAnyone(work)`, for pages that need no sign-in. The access rules treat everyone there as a stranger.
-- `db/004-first-steps.sql`: approval, the trial's two numbers, the kind of each test, and `app.sign_up`. `app.is_approved()` and `app.may_use(test)` are used by the rules. A test's kind is `template`, `demo` or `company`. The last has a `company_id`, and nothing makes one yet.
+- `db/004-first-steps.sql`: approval, the trial's two numbers, the kind of each test, and `app.sign_up`. `app.is_approved()` and `app.may_use(test)` are used by the rules. A test's kind is `template`, `demo` or `company`. The last has a `company_id`.
+- `db/005-company-tests.sql`: the view `app.own_test`, which is the only way for a company to read and change its own tests. Also `app.copy_template`, `app.open_guide`, the rule that a template and its copies share no names, and `app.ask_ai()`, which counts a company's request and gives the AI's instructions for it.
 - `lib/open-tests.ts`: `demos`, `openDemo` and `openTemplate`. They read through `app.open_test(id)`, which decides who may look and gives back only what a candidate would get. `components/test-view.tsx` shows it.
 - `lib/sign-in.ts` has `makeStartLink`, `startLinkWorks` and `createAccount` for a new company. Nothing but the address is kept until the link is used. In chunk 10 Supabase has to create the sign-in inside `createAccount`.
 - `lib/company.ts`: `standing(me)` says whether a company is approved and what is left of its trial. `lib/customers.ts`: `waiting`, `approve` and `allowCandidates`.
@@ -49,14 +53,15 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 - `lib/people.ts`: `signedIn('company')` gives the person, or sends them to sign in, or says "not found". **Every page and every form action for signed-in people must start with it.** A form action can be called without opening its page.
 - `lib/admin.ts`: `asAdmin(me, work)` is the only way for the admin's tools to skip the access rules. `npm run check` fails if a page, or any other file it doesn't list, uses `asSystem`.
 - `lib/candidate-copy.ts`: **the only way from a test to a candidate's screen.** Read the test with `candidateColumns` and send what `copyFor(row, name)` gives back. `fillIn` puts the other side's name into any other text, such as the guide on the marking screen.
-- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do: the page, the box, the words, and a note if something there is wrong. `notesFor` picks out the notes for one page. Nothing else decides what is wrong, and an AI's draft is checked with `missing` too. `changedParts` says what differs between two versions. `lib/examples.ts`: the examples beside the boxes. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft.
-- `app/admin/tests/`: the pages. The preview is under `[id]/preview`.
-- `lib/ai.ts`: `plan`, `draft` and `revise`, prepared or live. It never logs what was sent or what came back, and never passes on an error that it didn't write. `AiProblem` holds words for the person. `limits` is there for the tests. `lib/prepared-answers.ts` has the made-up answers.
+- `lib/version-rules.ts`: the shape of a test, reading typed clauses, and `missing`, which lists what is still to do: the page, the box, the words, and a note if something there is wrong. `notesFor` picks out the notes for one page. Nothing else decides what is wrong, and an AI's draft is checked with `missing` too. `changedParts` says what differs between two versions. `lib/examples.ts`: the examples beside the boxes. `lib/versions.ts`: the admin's tools. Every change to a test goes through `change`, which refuses anything but a draft. For the admin these work on `app.test_version`, and for a company on `app.own_test`, through `asPerson`. `instructions(me)` gives the private instructions and counts a company's request, so call it once for each press, after checking what was typed. `templateToCopy` and `addCopy` make a copy of a template.
+- `app/tests/`: the pages for writing a test, for the admin and for companies. Each starts with `signedIn('admin', 'company')`. The preview is under `[id]/preview`.
+- `app/company/templates/[id]/change/` and `components/change-template.tsx`: changing a template. `components/guide-view.tsx` shows a template's guide to a company that uses it.
+- `lib/ai.ts`: `plan`, `draft`, `revise`, `listChanges` and `copy`, prepared or live. It never logs what was sent or what came back, and never passes on an error that it didn't write. `AiProblem` holds words for the person. `limits` is there for the tests. `lib/prepared-answers.ts` has the made-up answers.
 - `lib/draft-shape.ts`: the shape of a plan and a draft, sent to the AI and used to check its answer. `tidy` puts a draft into the form that the pages save.
 - `lib/documents.ts`: reads PDF and Word files in memory. `Unreadable` holds words for the person.
 - `lib/drafting.ts`: `readAsked` reads the form, `newDraft` and `changedDraft` get a checked draft, and `copied` finds words taken from a document. It doesn't know who is asking.
-- `components/draft-with-ai.tsx`: the three steps. The page gives it two actions, `makePlan` and `write`, so a company's page can use it as it is. The actions are in `app/admin/tests/new/page.tsx`, and the box in the preview is `ask-for-change.tsx`.
-- `lib/versions.ts` has `addDraft`, `replaceDraft` and `skill` for all this. `db/003-ai-drafts.sql` adds `ai_notes` to a test, and `app.skill` for the private instructions. `scripts/load-skill.ts` fills it.
+- `components/draft-with-ai.tsx`: the three steps. The page gives it two actions, `makePlan` and `write`, which are in `app/tests/new/page.tsx`, and the box in the preview is `ask-for-change.tsx`.
+- `lib/versions.ts` has `addDraft`, `replaceDraft` and `instructions` for all this. `db/003-ai-drafts.sql` adds `ai_notes` to a test, and `app.skill` for the private instructions. `scripts/load-skill.ts` fills it.
 - `tests/pretend-ai.ts` stands in for the AI service and can misbehave. `tests/made-up-files.ts` makes PDF and Word files. `everythingKept` in `tests/world.ts` gives every row of every table as text.
 - `.claude/skills/write-a-test/`: the outline of the skill for drafting a test. It is private and Git ignores it, like `SPEC.md`. **Never commit it or quote it in a public file.** `SKILL.md` has the steps, and `shape.md` has the shape of a finished test, which matches `Version` in `lib/version-rules.ts`. The site works from the copy in the database, so run `npm run skill` after changing it. In Claude Code, `/write-a-test` runs it too.
 - The database gives each new row in `app.attempt` the next name from its test's `other_sides`, moves that name to `other_sides_used`, and ignores any name given by hand. With none left, the insert fails with the constraint name `other_sides_left`. The number of candidates on a test is the number of names used.
@@ -76,7 +81,7 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 - `scripts/boundaries.ts`: the list of connector files and the packages each may import. Any file may read from disk with the few functions it lists. Only `lib/files.ts` may write.
 - `scripts/test-env.ts` points the tests at `TEST_DATABASE_URL` and `.data/test-files`, so they never touch the owner's data. It also switches the real AI off and empties `AI_KEY`, so they never use the owner's key.
 - `lib/site.ts` holds the site's name. `app/globals.css` holds every colour.
-- `tests/world.ts`: two made-up companies with a team, a role, and a candidate at every stage, a new company that isn't approved, a demo, and two tests that nobody uses. In a made-up test, words that start with `hidden-` must never reach a candidate, and words that start with `secret-` only at the right stage. Words that start with `shown-` are for companies, and `open-` for anyone. `sessionFor(person)` gives a cookie, so that a test can skip the email.
+- `tests/world.ts`: two made-up companies with a team, a role, three tests of its own, and a candidate at every stage, a new company that isn't approved, a demo, and two tests that nobody uses. In a made-up test, words that start with `hidden-` must never reach a candidate, and words that start with `secret-` only at the right stage. Words that start with `shown-` are for companies, and `open-` for anyone. `sessionFor(person)` gives a cookie, so that a test can skip the email.
 - `.claude/claude-security-guidance.md`: the safety rules, for the security-guidance plugin that the owner has been asked to install.
 - `tests/database/permissions.test.ts` covers every table and `tests/browser/access.test.ts` every address. **Both fail when a new one isn't listed.** Addresses are listed in `tests/browser/pages.ts`. `access.test.ts` also sends each form again as the wrong person. Add every new form to its list.
 - `tests/browser/leaks.test.ts` opens every listed address as a candidate at each stage and searches what arrives, Word files included. A new column in `app.test_version` or `app.trap` fails `tests/database/versions.test.ts` until it has a marker word or is listed as harmless.
@@ -124,10 +129,15 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 - In the browser tests, the same words can be on the page and on a card. Look for them inside `.canvas-page-mirror`, and aim near the top of a word. Cards appear a moment after the page says it is ready.
 - Playwright's recordings copy the 25 MB engine at each load and slow the tests several times over. They are off. A failed test leaves a picture.
 
+- A view skips the access rules of the table under it. `app.own_test` is safe only because of the line in it that asks for the company, so a change there needs the tests in `tests/database/company-tests.test.ts`.
+- The filter in `tests/browser/access.test.ts` tries every form for writing a test as a company too. A new form there is picked up by its address, and the count of forms has to go up.
+
 ## 5. Not done
 
 - The trial's numbers are counted and shown, and nothing refuses an invitation yet. Chunk 8 must, in the database.
-- The page for looking through a template doesn't open the marking guide. `SPEC.md` says when it opens, for chunk 4d.
+- The result has to say when AI hasn't been tried on a company's own test (chunk 7). `kind` and `copied_from` tell which tests those are.
+- Copying a template with the real AI hasn't been tried either. `npm run check:live` doesn't cover it.
+- Nothing deletes old rows from `app.ai_request`. There is one for each company and day.
 - `CONTACT_EMAIL` is a made-up address until the owner creates a real one. The site won't start on Vercel without it.
 - A new company isn't asked to accept any terms yet. That is in chunk 12.
 - Look at the limits on new accounts again in chunk 9a.
@@ -142,7 +152,7 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 - Nobody has checked whether another company uses a logo too close to the caret.
 - When Claude stood in for the AI, three things in the instructions were unclear: what to do when the agreed plan has a wrong clause number, how closely a test may follow the figures in a company's document, and what the model answer should contain. The first is our wording in `lib/ai.ts`. The other two belong in the private skill, so ask the owner.
 - The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
-- Nothing limits how often someone can ask the AI. Only the admin can today. Chunk 4d sets a daily limit for each company, as `BUILD-NOTES.md` says.
+- Nothing limits how often someone can ask the AI. For the admin, that is. A company has 30 requests a day.
 - A Word file that would unpack to more than 25 MB is refused before it is read. A PDF made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
 - A change by the AI can't be undone, except by asking again or editing by hand.
 - The privacy policy isn't there to link to yet. It has to be before a real company adds a document.
@@ -160,13 +170,13 @@ Chunk 4c, "A company's first steps", is built, on the branch `chunk-4c-company-f
 
 ## 6. Start here
 
-**Chunk 4d, "Companies write tests"**, on a new branch from this one, or from `main` once both pull requests are merged.
+**Chunk 5, "Sitting a test by hand"**, on a new branch from `main` once chunk 4d is merged.
 
-1. Read "A company's first steps" and "AI writes a test" in `BUILD-NOTES.md`, and "Writing a test" in `SPEC.md`.
-2. Write the tests first: one company against another's test or copy, in every table, page and form.
-3. The tools in `lib/versions.ts` go through `asAdmin`. A company's must go through `asPerson`, with rules in the database. It must be able to use the skill without being able to read it.
-4. `components/draft-with-ai.tsx` works for a company's page as it is. Make "Create your own test" on the home page a link to it.
-5. "Change it" on a template makes the company's own copy, with new names of its own. Count each company's AI requests in the database.
+1. Check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks.
+2. Read "What the candidate sees" in `SPEC.md`, and "Clock", "Work log", "Editor", "Editor checks" and "Room for the contract" in `BUILD-NOTES.md`.
+3. Write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page.
+4. Open the contents of a test to candidates a stage at a time, by a function in the database that checks the stage. `app.open_test` shows the pattern. Then send them only through `copyFor`.
+5. The chat with the AI beside the contract is chunk 6.
 
 **Finishing chunk 4b.**
 
@@ -184,5 +194,3 @@ To try the site before then, Claude can stand in for the AI. It costs nothing on
 5. Stop the relay afterwards.
 
 This tests the site, the skill and the checks. It says nothing about how good, quick or cheap the real AI is.
-
-Chunk 5 comes after chunk 4d. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

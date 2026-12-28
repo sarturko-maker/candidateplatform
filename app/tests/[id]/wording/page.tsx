@@ -19,7 +19,7 @@ const boxes = ['actsFor', 'email', ...fileNames.map(fileBox), 'contractTitle', '
 // Saves whatever is there. What still needs putting right is shown beside its box.
 async function save(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   if (!isId(id)) notFound();
   const title = field(form, 'title') || untitled;
   const typed = Object.fromEntries(boxes.map((name) => [name, field(form, name)]));
@@ -31,14 +31,14 @@ async function save(id: string, _: Outcome, form: FormData): Promise<Outcome> {
     contract: { title: typed.contractTitle, parties: typed.parties, clauses: readClauses(typed.clauses) },
   };
   if (!(await saveWording(me, id, wording))) return { problem: 'This test isn’t a draft any more, so its wording can’t change.' };
-  revalidatePath(`/admin/tests/${id}`, 'layout');
+  revalidatePath(`/tests/${id}`, 'layout');
   const notes = notesFor(missing((await version(me, id))!), 'wording');
   const look = wordingParts(wording).filter(([box]) => notes[box]).map(([, name]) => name);
   return { done: look.length ? `Saved. See the note beside ${listed(look)}.` : 'Saved.' };
 }
 
-export default async function Wording({ params }: PageProps<'/admin/tests/[id]/wording'>) {
-  const me = await signedIn('admin');
+export default async function Wording({ params }: PageProps<'/tests/[id]/wording'>) {
+  const me = await signedIn('admin', 'company');
   const { id } = await params;
   const found = isId(id) ? await version(me, id) : null;
   if (!found) notFound();
@@ -49,7 +49,7 @@ export default async function Wording({ params }: PageProps<'/admin/tests/[id]/w
   return (
     <SignedInPage me={me} title="Wording">
       <p className="mt-4">
-        <Link href={`/admin/tests/${id}`} className="text-primary underline underline-offset-4">Back to {found.title}</Link>
+        <Link href={`/tests/${id}`} className="text-primary underline underline-offset-4">Back to {found.title}</Link>
       </p>
       <p className="mt-4 max-w-2xl">
         {draft
@@ -58,7 +58,7 @@ export default async function Wording({ params }: PageProps<'/admin/tests/[id]/w
       </p>
       <ActionForm action={save.bind(null, id)} button="Save" wide keep locked={!draft}>
         <FormField name="title" label="Title" maxLength={200} autoComplete="off" defaultValue={found.title === untitled ? '' : found.title}
-          hint="Companies see this when they choose a test. Candidates don’t." />
+          hint={me.kind === 'company' ? 'For finding it again. Candidates don’t see it.' : 'Companies see this when they choose a test. Candidates don’t.'} />
         <FormField {...box('actsFor')} label="Who the candidate acts for" maxLength={longest} autoComplete="off" defaultValue={found.actsFor}
           hint="Shown before the clock starts, so keep it to who they are and which side they are on." />
         <TextField {...box('email')} label="Email from the sales manager" defaultValue={found.email} />

@@ -4,7 +4,7 @@ import { asPerson } from './db.ts';
 import type { Person } from './sign-in.ts';
 
 export type Teammate = { id: string; name: string; email: string };
-export type Role = { id: string; jobTitle: string; test: string; closesOn: string; deleteOn: string };
+export type Role = { id: string; jobTitle: string; test: string; testId: string; ownTest: boolean; closesOn: string; deleteOn: string };
 
 // `left` is how many more candidates the company may invite in its trial.
 export type Standing = { approved: boolean; allowed: number; left: number };
@@ -35,7 +35,7 @@ export async function addTeammate(me: Person, { name, email }: { name: string; e
 export const removeTeammate = (me: Person, id: string) => asPerson(me.signInId, async (db) =>
   (await db.query('delete from app.person where id = $1', [id])).rowCount === 1);
 
-const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test,
+const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test, v.id as "testId", v.kind = 'company' as "ownTest",
   r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn"
   from app.role r join app.test_version v on v.id = r.test_version_id`;
 
@@ -45,10 +45,10 @@ export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, asyn
 export const role = (me: Person, id: string): Promise<Role | undefined> => asPerson(me.signInId, async (db) =>
   (await db.query(`select ${roleColumns} where r.id = $1`, [id])).rows[0]);
 
-// None until the admin has approved the company.
-export const testsToChoose = (me: Person): Promise<{ id: string; title: string; about: string }[]> =>
+// The company's own tests, and the templates once the admin has approved the company.
+export const testsToChoose = (me: Person): Promise<{ id: string; title: string; about: string; kind: 'company' | 'template' }[]> =>
   asPerson(me.signInId, async (db) =>
-    (await db.query(`select id, title, about from app.test_version where state = 'live' and kind = 'template' order by title`)).rows);
+    (await db.query(`select id, title, about, kind from app.test_version where state = 'live' and kind <> 'demo' order by kind, title`)).rows);
 
 type NewRole = { jobTitle: string; testId: string; closesOn: string; deleteOn: string };
 
@@ -63,7 +63,7 @@ export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: Ne
     const last = deleteOn || day.latest;
     if (last <= closesOn) return { problem: 'Results have to be deleted after the last day to take the test, not before.' };
     if (last > day.latest) return { problem: 'Results can be kept for up to 12 months after the last day to take the test.' };
-    const live = await db.query(`select from app.test_version where id = $1 and state = 'live' and kind = 'template'`, [testId]);
+    const live = await db.query(`select from app.test_version where id = $1 and state = 'live' and kind <> 'demo'`, [testId]);
     if (!live.rowCount) return { problem: 'That test is no longer available. Choose another.' };
     const { rows: [added] } = await db.query(
       `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)

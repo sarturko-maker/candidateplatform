@@ -8,7 +8,7 @@ Settled by the owner on 28 December 2026.
 
 - [x] **Agree the new wording** of `SPEC.md` and `BUILD-NOTES.md`. Agreed and changed on 28 December 2026.
 - [x] **AI is the main way in.** Someone describes the test, drops in documents, or both. The AI shows a short plan, then drafts the whole test.
-- [ ] **Companies write their own tests.** They sign in and do it themselves. The admin can also write one for a company.
+- [x] **Companies write their own tests.** They sign in and do it themselves. The admin can also write one for a company.
 - [x] **The form is easier.** A draft always saves. A clause needs no heading. Help appears beside the box it is about, with an example.
 - [x] **The form is an option,** beside the AI way in on "Write a test".
 - [x] **PDFs are a must**, along with Word files and pasted text. Word files can be read with Adeu, which the site already has. For PDFs, add `unpdf` 3.1.0, which the owner agreed to. On 28 December 2026 three readers were tried on the ten sample contracts in the LQ.AI repository: `unpdf` 3.1.0, PyMuPDF 2.3 and PDFium. All three got every word. `unpdf` has an MIT licence and runs in the site as it is. PyMuPDF has an AGPL licence, and the versions of it and PDFium that were tried need Python. Columns come out in the right order, and tables row by row.
@@ -17,21 +17,21 @@ Settled by the owner on 28 December 2026.
 
 To check with the owner on the way:
 
-- [ ] A company's own test is seen only by that company and the admin. This was suggested to him, and he hasn't objected.
+- [x] A company's own test is seen only by that company and the admin. This was suggested to him, and he hasn't objected.
 - [x] What a company is told beside the upload box. Settled, and in `BUILD-NOTES.md`. The owner still has to supply the privacy policy that it points to.
 - [x] A scanned PDF is a picture with no words to read. It is turned away with a clear message.
 - [ ] Link the privacy policy beside the upload box, once the owner has supplied it.
 
 ## A company's first steps
 
-What the owner asked for on 28 December 2026. Agreed, and mostly built in chunk 4c. `SPEC.md` and `BUILD-NOTES.md` have the details.
+What the owner asked for on 28 December 2026. Agreed, and built in chunks 4c and 4d. `SPEC.md` and `BUILD-NOTES.md` have the details.
 
 - [x] **A company creates its own account.** Today only the admin can add one.
-- [ ] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
-- [ ] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
+- [x] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
+- [x] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
 - [x] **Demo templates** for everyone else. They are different tests from the ones that companies use.
 - [x] **No payment at first.** Nothing waits for one.
-- [ ] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
+- [x] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
 - [x] **Black, white and grey only.** This replaces the dark blue in the build notes.
 - [ ] **The logo:** the caret, the mark people make by hand to add words. The owner chose it on 28 December 2026. Check first that nobody else uses something too close.
 - [x] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Only companies can open templates. The admin approves each company first.

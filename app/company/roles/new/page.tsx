@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm, type Outcome } from '@/components/action-form';
 import { FormField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
 import { Label } from '@/components/ui/label';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
 import { addRole, testsToChoose } from '@/lib/company';
 import { field, isDay, isId, isName } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
@@ -38,7 +39,11 @@ export default async function NewRole({ searchParams }: PageProps<'/company/role
           <div className="grid gap-2">
             <Label htmlFor="test">Test</Label>
             <NativeSelect id="test" name="test" className="w-full" defaultValue={chosen} required>
-              {tests.map(({ id, title }) => <NativeSelectOption key={id} value={id}>{title}</NativeSelectOption>)}
+              {([['company', 'Your own tests'], ['template', 'Templates']] as const).map(([kind, name]) => tests.some((t) => t.kind === kind) && (
+                <NativeSelectOptGroup key={kind} label={name}>
+                  {tests.filter((t) => t.kind === kind).map(({ id, title }) => <NativeSelectOption key={id} value={id}>{title}</NativeSelectOption>)}
+                </NativeSelectOptGroup>
+              ))}
             </NativeSelect>
           </div>
           <FormField name="closesOn" label="They can take the test until" type="date" required
@@ -46,7 +51,7 @@ export default async function NewRole({ searchParams }: PageProps<'/company/role
           <FormField name="deleteOn" label="Delete results on (optional)" type="date"
             hint="If you leave this empty, we delete them 12 months after the last day to take the test. You can choose an earlier date, but not a later one." />
         </ActionForm>
-      ) : <p className="mt-4">You need a test first. You can choose one here once we’ve approved your company and opened the templates.</p>}
+      ) : <p className="mt-4">You need a test first. <Link href="/tests/new" className="underline underline-offset-4">Write your own</Link>, or <Link href="/company/templates" className="underline underline-offset-4">use a template</Link>.</p>}
     </SignedInPage>
   );
 }

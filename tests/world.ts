@@ -1,5 +1,5 @@
-// Two made-up companies, each with a team, a role, and one candidate at every
-// stage of a test. Both kinds of permission test, database and browser, use it.
+// Two made-up companies, each with a team, a role, tests of its own, and one
+// candidate at every stage of a test. Both kinds of permission test, database and browser, use it.
 import { createHash, randomUUID } from 'node:crypto';
 import { asSystem } from '../lib/db.ts';
 
@@ -24,19 +24,22 @@ export async function newPerson(db: Db, kind: string, companyId: string | null =
 // Words that start with "shown-" are for companies and not for candidates. In a
 // demo, which anyone may read, all but the hidden ones start with "open-" instead.
 // tests/database/versions.test.ts fails if a part of a test has no such word.
-export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired', kind: 'template' | 'demo' = 'template') {
+// `of` is the company that a test belongs to, and the template it was copied from.
+type Kind = 'template' | 'demo' | 'company';
+export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired', kind: Kind = 'template', of: { companyId?: string; template?: string } = {}) {
   const [word, about] = kind === 'demo' ? ['open', 'open-about'] : ['secret', 'shown-about'];
   const id = await one(db, `insert into app.test_version
-      (title, state, kind, about, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, ai_notes, other_sides)
+      (title, state, kind, about, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, ai_notes, other_sides, company_id, copied_from)
     values ($1, $2, $6, $7, $8 || '-client', $8 || '-email from {other side}', $3, $4, $8 || '-twist about {other side}',
-      'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', 'hidden-ai-notes', $5) returning id`,
+      'hidden-model-answer', '{hidden-reply-weak,hidden-reply-good}', '{hidden-twist-weak,hidden-twist-good}', 'hidden-ai-notes', $5, $9, $10) returning id`,
     [`Test ${randomUUID().slice(0, 8)}`, state,
       JSON.stringify(['Client profile', 'Policy', 'Playbook'].map((name, i) => ({ name, text: `${word}-file-${i + 1}` }))),
       JSON.stringify({ title: `${word}-contract`, parties: `Between {other side} and ${word}-client.`, clauses: [
         { heading: 'Services', text: `${word}-clause-1 is done by {other side}.` },
         { heading: 'Term', text: `${word}-clause-2 lasts for one year.` },
       ] }),
-      Array.from({ length: 30 }, (_, i) => `Name${i + 1}x Example Limited`), kind, about, word]);
+      // A copy never shares a name with its template.
+      Array.from({ length: 30 }, (_, i) => `Name${i + (of.template ? 101 : 1)}x Example Limited`), kind, about, word, of.companyId, of.template]);
   for (const kind of ['trap', 'decoy']) {
     await db.query(`insert into app.trap
         (test_version_id, decoy, type, clauses, what_it_does, caught, partly_caught, interview_question)
@@ -44,6 +47,16 @@ export async function newVersion(db: Db, state: 'draft' | 'live' | 'retired', ki
       [id, kind === 'decoy', ...['type', 'what', 'caught', 'partly', 'question'].map((part) => `hidden-${kind}-${part}`)]);
   }
   return id;
+}
+
+// Three tests of a company's own: a draft, one it can use, and a copy of a template.
+async function newOwnTests(db: Db, companyId: string, template: string) {
+  const draftId = await newVersion(db, 'draft', 'company', { companyId });
+  const draftTrapId = await one(db, 'select id from app.trap where test_version_id = $1 and not decoy', [draftId]);
+  return {
+    draftId, draftTrapId, liveId: await newVersion(db, 'live', 'company', { companyId }),
+    copyId: await newVersion(db, 'draft', 'company', { companyId, template }),
+  };
 }
 
 async function newCompany(db: Db, versionState: 'live' | 'retired') {
@@ -61,6 +74,8 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
   const scoreId = await one(db, `insert into app.ai_score (test_version_id, tool, taken_on)
     values ($1, 'Made-up AI', current_date) returning id`, [versionId]);
 
+  const own = await newOwnTests(db, id, versionId);
+
   const candidates = {} as Record<State, Someone & { attemptId: string }>;
   const [workLog, marks] = [{}, {}] as Record<State, string>[];
   for (const [i, state] of states.entries()) {
@@ -74,7 +89,7 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
       values ($1, $2, 'caught', $3) returning id`, [attemptId, trapId, team[0].id]);
     candidates[state] = { ...person, attemptId };
   }
-  return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, candidates, workLog, marks };
+  return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, own, candidates, workLog, marks };
 }
 
 // Two tests that no company has chosen.

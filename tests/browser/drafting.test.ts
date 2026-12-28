@@ -19,7 +19,7 @@ const noFaults = async (page: Page) => {
 async function asAdmin(page: Page, baseURL: string) {
   const admin = await asSystem((db) => newPerson(db, 'admin'));
   await page.context().addCookies([{ ...(await sessionFor(admin)), url: baseURL }]);
-  await page.goto('/admin/tests/new');
+  await page.goto('/tests/new');
 }
 const filesIn = (folder: string) => readdirSync(folder, { recursive: true, encoding: 'utf8' })
   .map((name) => join(folder, name)).filter((name) => statSync(name).isFile());

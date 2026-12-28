@@ -9,7 +9,7 @@ export type Plan = {
   assumptions: string[]; // What the AI chose because nobody said.
   items: { decoy: boolean; clauses: string; whatItDoes: string; goodLawyer: string }[];
 };
-export type Draft = Omit<Version, 'id' | 'state' | 'kind' | 'about' | 'candidates' | 'inUse' | 'traps'> & { traps: Omit<Trap, 'id'>[] };
+export type Draft = Omit<Version, 'id' | 'state' | 'kind' | 'companyName' | 'about' | 'candidates' | 'inUse' | 'traps'> & { traps: Omit<Trap, 'id'>[] };
 
 // The parts of JSON Schema that we use.
 type Shape =
@@ -40,6 +40,9 @@ const { otherSides, ...parts } = {
 export const draftShape = whole({ ...parts, otherSides });
 // For a change: only the parts that change. The names stay as they are.
 export const changeShape: ObjectShape = { ...whole(parts), required: [] };
+// For a copy of a template: the same, and always with new names.
+export const copyShape: ObjectShape = { ...whole({ ...parts, otherSides }), required: ['otherSides'] };
+export const listShape = whole({ changes: list(text) });
 
 // Gives back what was sent, with only the parts that the shape names. Throws if
 // one is missing, too long or of the wrong kind.

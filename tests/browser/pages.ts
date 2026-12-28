@@ -9,6 +9,7 @@ export type World = Awaited<ReturnType<typeof newWorld>>;
 const companies: Viewer[] = ['company a', 'company b', 'new company']; // The new one isn't approved yet.
 const anyone = [...viewers];
 const admin: Viewer[] = ['admin'];
+const ofA: Viewer[] = ['company a', 'admin'];
 
 export const pages: Record<string, Viewer[]> = {
   '/': anyone, '/how-it-works': anyone, '/sign-in': ['signed out', 'forged cookie'], '/sign-in/link': anyone,
@@ -18,18 +19,19 @@ export const pages: Record<string, Viewer[]> = {
   '/candidate': ['candidate'],
   '/company': companies, '/company/team': companies, '/company/roles/new': companies,
   '/company/roles/[id]': ['company a'],
-  '/company/templates': companies, '/company/templates/[id]': ['company a', 'company b'],
+  '/company/templates': companies, '/company/templates/[id]': ['company a', 'company b'], '/company/templates/[id]/change': ['company a', 'company b'],
   '/admin': admin, '/admin/customers/new': admin, '/admin/customers/[id]': admin,
-  '/admin/tests': admin, '/admin/tests/new': admin, '/admin/tests/[id]': admin,
-  '/admin/tests/[id]/wording': admin, '/admin/tests/[id]/guide': admin,
-  '/admin/tests/[id]/guide/[item]': admin, // "new" adds one.
-  '/admin/tests/[id]/preview': admin, '/admin/tests/[id]/preview/twist': admin, '/admin/tests/[id]/preview/contract': admin,
+  // The one test here is company a's own. For the admin's, see access.test.ts.
+  '/tests': [...companies, 'admin'], '/tests/new': [...companies, 'admin'], '/tests/[id]': ofA,
+  '/tests/[id]/wording': ofA, '/tests/[id]/guide': ofA,
+  '/tests/[id]/guide/[item]': ofA, // "new" adds one.
+  '/tests/[id]/preview': ofA, '/tests/[id]/preview/twist': ofA, '/tests/[id]/preview/contract': ofA,
 };
 // Covered by a test of their own, in access.test.ts or editor.test.ts.
 export const others = ['/files', '/editor/[id]', '/editor/[id]/ai-edit', '/editor/[id]/contract', '/editor/[id]/download'];
 
 export const addressOf = (pattern: string, world: World) => pattern
-  .replace('[item]', world.a.trapId)
+  .replace('[item]', world.a.own.draftTrapId)
   .replace('[id]', pattern.startsWith('/demos') ? world.demoId
-    : /^\/(admin\/tests|company\/templates)/.test(pattern) ? world.a.versionId
+    : pattern.startsWith('/tests') ? world.a.own.draftId : pattern.startsWith('/company/templates') ? world.a.versionId
     : pattern.startsWith('/admin') ? world.a.id : world.a.roleId);

@@ -6,10 +6,10 @@ import { currentPerson, type Person } from './sign-in.ts';
 export const homes = { candidate: '/candidate', company: '/company', admin: '/admin' } as const;
 
 // Someone signed out is asked to sign in. For the wrong kind of person the page
-// doesn't exist, so they learn nothing about it.
-export async function signedIn(kind: Person['kind']): Promise<Person> {
+// doesn't exist, so they learn nothing about it. Some pages are for two kinds.
+export async function signedIn(...kinds: Person['kind'][]): Promise<Person> {
   const me = await currentPerson();
   if (!me) redirect('/sign-in');
-  if (me.kind !== kind) notFound();
+  if (!kinds.includes(me.kind)) notFound();
   return me;
 }

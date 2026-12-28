@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: `Preview – ${siteName}` };
 
 // The first part of the test: the email, the files and the contract. The twist
 // has a page of its own, because a candidate gets it later.
-export default async function Preview({ params, searchParams }: PageProps<'/admin/tests/[id]/preview'>) {
-  const me = await signedIn('admin');
+export default async function Preview({ params, searchParams }: PageProps<'/tests/[id]/preview'>) {
+  const me = await signedIn('admin', 'company');
   const { id } = await params;
   const which = whichName((await searchParams).name);
   const found = isId(id) ? await preview(me, id, which) : null;
@@ -25,12 +25,12 @@ export default async function Preview({ params, searchParams }: PageProps<'/admi
   const { copy, names, draft } = found;
   // Opens the contract again once its words have changed.
   const words = createHash('sha256').update(JSON.stringify(copy.contract)).digest('hex').slice(0, 12);
-  const page = `/admin/tests/${id}/preview`;
+  const page = `/tests/${id}/preview`;
   const links: [string, string][] = [[`${page}/twist?name=${which}`, 'The twist']];
   if (names > 1) links.unshift([`${page}?name=${(which % names) + 1}`, 'Another name for the other side']);
   const papers = [{ name: 'Email from the sales manager', text: copy.email }, ...copy.files];
   return (
-    <PreviewFrame id={id} draft={draft} links={links}>
+    <PreviewFrame id={id} draft={draft} mine={me.kind === 'company'} links={links}>
       <main className="flex min-h-0 flex-1">
         <div className="flex w-72 shrink-0 flex-col border-r">
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">

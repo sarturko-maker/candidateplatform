@@ -137,7 +137,7 @@ test('someone with no account is told the same, and gets nothing', async ({ page
 
 // One test for each person, so that they can run side by side.
 type World = Awaited<ReturnType<typeof newWorld>>;
-const parts = (id: string) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/admin/tests/${id}${part}`);
+const parts = (id: string) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/tests/${id}${part}`);
 const visits: Record<string, (w: World) => [Parameters<typeof sessionFor>[0] | null, string[]]> = {
   'someone signed out': () => [null, ['/sign-in', '/sign-in/link', '/outbox', '/nowhere']],
   'a candidate': (w) => [w.a.candidates.done, ['/candidate']],
@@ -145,10 +145,13 @@ const visits: Record<string, (w: World) => [Parameters<typeof sessionFor>[0] | n
     ['/company', '/company/templates', '/company/roles/new', '/company/team', `/demos/${w.demoId}`]],
   'an approved company': (w) => [w.a.team[0], ['/company', '/company/templates', `/company/templates/${w.a.versionId}`,
     '/company/team', '/company/roles/new', `/company/roles/${w.a.roleId}`]],
-  'the admin': (w) => [w.admin, ['/admin', '/admin/customers/new', `/admin/customers/${w.a.id}`, '/admin/tests', '/admin/tests/new']],
+  'a company, on its own draft': (w) => [w.a.team[0],
+    ['/tests', '/tests/new', ...parts(w.a.own.draftId), `/tests/${w.a.own.draftId}/guide/${w.a.own.draftTrapId}`]],
+  'a company, on its own live test and a template': (w) => [w.a.team[0], [...parts(w.a.own.liveId), `/company/templates/${w.a.versionId}/change`]],
+  'the admin': (w) => [w.admin, ['/admin', '/admin/customers/new', `/admin/customers/${w.a.id}`, '/tests', '/tests/new']],
   'the admin, on a draft': (w) => [w.admin,
-    [...parts(w.draftId), `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, `/admin/tests/${w.draftId}/guide/new`]],
-  'the admin, on a live test': (w) => [w.admin, [...parts(w.a.versionId), `/admin/tests/${w.a.versionId}/guide/${w.a.trapId}`]],
+    [...parts(w.draftId), `/tests/${w.draftId}/guide/${w.draftTrapId}`, `/tests/${w.draftId}/guide/new`]],
+  'the admin, on a live test': (w) => [w.admin, [...parts(w.a.versionId), `/tests/${w.a.versionId}/guide/${w.a.trapId}`]],
 };
 for (const [who, visit] of Object.entries(visits)) test(`no page has a serious accessibility fault for ${who}`, async ({ page, baseURL }) => {
   const [person, addresses] = visit(await newWorld());

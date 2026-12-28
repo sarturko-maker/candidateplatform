@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 
 const links: Record<Person['kind'], [string, string][]> = {
   candidate: [],
-  company: [['/company', 'Home'], ['/company/templates', 'Templates'], ['/company/team', 'Team']],
-  admin: [['/admin', 'Customers'], ['/admin/tests', 'Tests']],
+  company: [['/company', 'Home'], ['/tests', 'Tests'], ['/company/templates', 'Templates'], ['/company/team', 'Team']],
+  admin: [['/admin', 'Customers'], ['/tests', 'Tests']],
 };
 
 async function leave() {

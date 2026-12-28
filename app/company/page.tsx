@@ -10,7 +10,7 @@ import { siteName } from '@/lib/site';
 
 export const metadata: Metadata = { title: `Home – ${siteName}` };
 
-const tile = 'block rounded-3xl bg-muted p-8';
+const tile = 'block rounded-3xl border border-transparent bg-muted p-8 hover:border-input';
 
 export default async function CompanyHome() {
   const me = await signedIn('company');
@@ -19,14 +19,12 @@ export default async function CompanyHome() {
     <SignedInPage me={me} title={`Hello, ${me.name.split(' ')[0]}`} big>
       <p className="mt-4 text-center text-lg text-muted-foreground">How would you like to start?</p>
       <div className="mt-12 grid gap-5 sm:grid-cols-2">
-        {/* Chunk 4d makes this a link. */}
-        <div className={tile}>
+        <Link href="/tests/new" className={tile}>
           <PencilLine aria-hidden strokeWidth={1.5} className="size-11" />
           <h2 className="mt-8 text-2xl font-semibold tracking-tight">Create your own test</h2>
           <p className="mt-2 text-foreground/75">Say what you need, or drop in your playbook. AI writes it and you approve it.</p>
-          <p className="mt-4 font-medium">Coming next</p>
-        </div>
-        <Link href="/company/templates" className={`${tile} border border-transparent hover:border-input`}>
+        </Link>
+        <Link href="/company/templates" className={tile}>
           <LayoutTemplate aria-hidden strokeWidth={1.5} className="size-11" />
           <h2 className="mt-8 text-2xl font-semibold tracking-tight">Use a template</h2>
           <p className="mt-2 text-foreground/75">Start from a test that a lawyer has written.</p>

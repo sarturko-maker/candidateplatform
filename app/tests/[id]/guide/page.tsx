@@ -17,18 +17,18 @@ export const metadata: Metadata = { title: `Guide – ${siteName}` };
 
 async function save(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   'use server';
-  const me = await signedIn('admin');
+  const me = await signedIn('admin', 'company');
   if (!isId(id)) notFound();
   const [modelAnswer, reply, twist] = ['modelAnswer', 'replyGuide', 'twistGuide'].map((name) => field(form, name));
   if ([modelAnswer, reply, twist].some((text) => text.length > longest)) return { problem: 'Make the longest box shorter.' };
   const saved = await saveGuide(me, id, { modelAnswer, replyGuide: lines(reply), twistGuide: lines(twist) });
   if (!saved) return { problem: 'This test isn’t a draft any more, so its guide can’t change.' };
-  revalidatePath(`/admin/tests/${id}`, 'layout');
+  revalidatePath(`/tests/${id}`, 'layout');
   return { done: 'Saved.' };
 }
 
-export default async function GuidePage({ params }: PageProps<'/admin/tests/[id]/guide'>) {
-  const me = await signedIn('admin');
+export default async function GuidePage({ params }: PageProps<'/tests/[id]/guide'>) {
+  const me = await signedIn('admin', 'company');
   const { id } = await params;
   const found = isId(id) ? await version(me, id) : null;
   if (!found) notFound();
@@ -38,7 +38,7 @@ export default async function GuidePage({ params }: PageProps<'/admin/tests/[id]
   return (
     <SignedInPage me={me} title="Guide">
       <p className="mt-4">
-        <Link href={`/admin/tests/${id}`} className="text-primary underline underline-offset-4">Back to {found.title}</Link>
+        <Link href={`/tests/${id}`} className="text-primary underline underline-offset-4">Back to {found.title}</Link>
       </p>
       <p className="mt-4 max-w-2xl">
         {locked ? 'This test isn’t a draft, so its guide can’t change.' : 'Candidates never get anything on this page.'}
@@ -49,14 +49,14 @@ export default async function GuidePage({ params }: PageProps<'/admin/tests/[id]
         <ul className="mt-3 space-y-3">
           {found.traps.map((trap) => (
             <li key={trap.id}>
-              <Link href={`/admin/tests/${id}/guide/${trap.id}`} className="text-primary underline underline-offset-4">{label(trap)}</Link>
+              <Link href={`/tests/${id}/guide/${trap.id}`} className="text-primary underline underline-offset-4">{label(trap)}</Link>
               <p className="line-clamp-2 text-sm text-muted-foreground">{trap.whatItDoes}</p>
             </li>
           ))}
         </ul>
       ) : <p className="mt-3">None yet.</p>}
       {!locked && (
-        <Link href={`/admin/tests/${id}/guide/new`} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'mt-5' })}>
+        <Link href={`/tests/${id}/guide/new`} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'mt-5' })}>
           Add a trap or decoy
         </Link>
       )}
