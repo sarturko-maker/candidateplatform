@@ -2,18 +2,16 @@
 
 ## 1. Where we are
 
-Chunk 4, "Writing a test", is being refined after the owner tried it on 28 December 2026. The work comes in two halves:
+Chunk 4, "Writing a test", works, and so does its second part, an easier form. **Next is chunk 4b: AI drafts a test.** It hasn't been started. The company pages come after it, as chunk 4c, and then chunk 5.
 
-- **An easier form: built.** It is on the branch `chunk-4a-easier-writing`, in pull request 6. The owner hasn't tried it yet.
-- **Companies write their own tests, led by AI: not started.** The owner agreed the wording on 28 December 2026, and `SPEC.md` and `BUILD-NOTES.md` now have it as chunks 4b and 4c.
+The owner tried the easier form on 28 December 2026. It saved, and the notes appeared where they should, but he still found it clunky: one long page of boxes, each with a hint and an example. He doesn't want the form polished any further. He wants AI to lead.
 
-Pull request 5, the first version of chunk 4, is merged. Pull request 6 waits for the owner to try the form.
+What he has decided:
 
-What the owner asked for:
-
-- Companies sign in and write their own tests. The admin can also write one for a company. Today only the admin can write one, and a company sees just its roles and its team.
-- The main way in is led by AI. Someone describes the test they want, or drops in their own playbooks and policies, or both, and the AI drafts the whole test.
-- The form is an option, not the only way in, and it shouldn't be a battle.
+- AI is the main way in, both for him as the admin and for companies in their own sign-in.
+- Someone describes the test they want, drops in their own playbooks and policies, or does both. The AI shows a short plan, then drafts the whole test.
+- The form stays as the other choice, for changing something by hand.
+- `unpdf` 3.1.0 reads PDFs.
 - The preview is right as it is: email and files on the left, contract on the right.
 - The AI works from a skill, which he will refine himself.
 
@@ -132,15 +130,18 @@ What the owner asked for:
 
 ## 6. Start here
 
-Don't start chunk 5. First finish the refinement of chunk 4:
+The next chunk is 4b, on a new branch from `main`. If pull request 6 is still open, merge it first: the owner's "go" on 28 December 2026 accepted it.
 
-1. **Merge pull request 6** once the owner has tried the form and accepts it.
-2. **Settle two points with him before chunk 4c:** which PDF reader to add, and what a company is told, beside the upload box, about the AI that reads its documents. `TODO.md` has what is known about both.
-3. **Chunk 4b: let companies write tests.** A "Tests" page in the company's own sign-in, with the same pages that the admin has now. Each test belongs to one company or to everyone, and only that company and the admin can open it. Start with the tests: one company against another's test, in every table, page and form. The tools in `lib/versions.ts` go through `asAdmin` today. A company's must go through `asPerson`, with rules in the database.
-4. **Chunk 4c: build the AI way in,** with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model.
+1. **Read** "AI writes a test", "The house AI on Fireworks" and the Packages table in `BUILD-NOTES.md`, "Writing a test" in `SPEC.md`, and the skill in `.claude/skills/write-a-test/`. The rules and the owner's decisions are there, including the words for the upload box.
+2. **Write the tests first:** marker words in a document, looked for afterwards in the database, the files and the logs. A document that tries to give the AI orders. An answer that is empty, slow, cut short or in the wrong shape.
+3. **Build `lib/ai.ts`** with `plan` and `draft`, on prepared answers. The checks never call a real model. Add the names of the AI settings, without values, to `.env.example`, which doesn't have them yet.
+4. **Add `unpdf`** to `package.json` at exactly 3.1.0, and read Word files with Adeu. Try a PDF with two columns and one with a table before relying on it.
+5. **Build the screen** on "Write a test". A suggestion, which answers what he found clunky: one large box to say what you want, with a place to drop documents. Then the plan, to agree or change in words. Then the draft opens in the preview he likes, with a box for "What should change?" beside it. The boxes to fill in sit behind "Edit by hand". Show him this early, before finishing the details.
+6. **Check every draft** with `missing` in `lib/version-rules.ts`, the same as the form. Nothing the AI writes goes live by itself.
+7. **Then try the real model.** The key is in the owner's `.env.local`, which you must not open. The site reads it when `AI` is `live`. Ask him to change that setting himself. Keep live calls few, because the credit is small, and tell him what they cost. Nothing has been tried with the real key yet, so first check that the model's name is still on Fireworks' list.
+
+Chunk 4c gives companies a "Tests" page with the same screens. Each test belongs to one company or to everyone, and only that company and the admin can open it. The tools in `lib/versions.ts` go through `asAdmin` today, and a company's must go through `asPerson` with rules in the database. So in 4b, don't tie the AI screen to the admin: keep who is asking apart from what is drafted.
 
 Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
-
-Steps 3 and 4 are two chunks, each with its own branch and pull request. "AI writes a test" in `BUILD-NOTES.md` has the rules for both.
 
 Chunk 5 comes after this. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.

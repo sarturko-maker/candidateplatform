@@ -68,3 +68,4 @@ Choices that the spec and build notes left open.
 4. **Clauses without headings** are fine. Up to five words and a full stop at the start of a clause count as its heading, which the contract shows in bold.
 5. **No title yet.** A test without one is called "Untitled test" and can't go live until it has one.
 6. **Names.** The site saves every name that it can, and says which ones it left out and why.
+7. **Reading PDFs.** `unpdf`, version 3.1.0, chosen by the owner after it read ten sample contracts without missing a word. Chunk 4b adds it.
