@@ -135,25 +135,29 @@ test('someone with no account is told the same, and gets nothing', async ({ page
   expect(rowCount).toBe(0);
 });
 
-test('no page has a serious accessibility fault', async ({ page, baseURL }) => {
-  const world = await newWorld();
-  const visits: [Parameters<typeof sessionFor>[0] | null, string[]][] = [
-    [null, ['/sign-in', '/sign-in/link', '/outbox', '/nowhere']],
-    [world.a.candidates.done, ['/candidate']],
-    [world.fresh.team[0], ['/company', '/company/templates', '/company/roles/new', '/company/team', `/demos/${world.demoId}`]],
-    [world.a.team[0], ['/company/templates', `/company/templates/${world.a.versionId}`, '/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]],
-    [world.admin, ['/admin', '/admin/customers/new', `/admin/customers/${world.a.id}`, '/admin/tests', '/admin/tests/new',
-      ...[world.draftId, world.a.versionId].flatMap((id) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/admin/tests/${id}${part}`)),
-      `/admin/tests/${world.draftId}/guide/${world.draftTrapId}`, `/admin/tests/${world.draftId}/guide/new`, `/admin/tests/${world.a.versionId}/guide/${world.a.trapId}`]],
-  ];
-  for (const [person, addresses] of visits) {
-    if (person) await page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL! }]);
-    for (const address of addresses) {
-      await page.goto(address);
-      await expect(heading(page)).toBeVisible();
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        .flatMap((v) => v.nodes.map((n) => `${address}: ${v.id}: ${n.html}`))).toEqual([]);
-    }
+// One test for each person, so that they can run side by side.
+type World = Awaited<ReturnType<typeof newWorld>>;
+const parts = (id: string) => ['', '/wording', '/guide', '/preview', '/preview/twist'].map((part) => `/admin/tests/${id}${part}`);
+const visits: Record<string, (w: World) => [Parameters<typeof sessionFor>[0] | null, string[]]> = {
+  'someone signed out': () => [null, ['/sign-in', '/sign-in/link', '/outbox', '/nowhere']],
+  'a candidate': (w) => [w.a.candidates.done, ['/candidate']],
+  'a company waiting for approval': (w) => [w.fresh.team[0],
+    ['/company', '/company/templates', '/company/roles/new', '/company/team', `/demos/${w.demoId}`]],
+  'an approved company': (w) => [w.a.team[0], ['/company', '/company/templates', `/company/templates/${w.a.versionId}`,
+    '/company/team', '/company/roles/new', `/company/roles/${w.a.roleId}`]],
+  'the admin': (w) => [w.admin, ['/admin', '/admin/customers/new', `/admin/customers/${w.a.id}`, '/admin/tests', '/admin/tests/new']],
+  'the admin, on a draft': (w) => [w.admin,
+    [...parts(w.draftId), `/admin/tests/${w.draftId}/guide/${w.draftTrapId}`, `/admin/tests/${w.draftId}/guide/new`]],
+  'the admin, on a live test': (w) => [w.admin, [...parts(w.a.versionId), `/admin/tests/${w.a.versionId}/guide/${w.a.trapId}`]],
+};
+for (const [who, visit] of Object.entries(visits)) test(`no page has a serious accessibility fault for ${who}`, async ({ page, baseURL }) => {
+  const [person, addresses] = visit(await newWorld());
+  if (person) await page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL! }]);
+  for (const address of addresses) {
+    await page.goto(address);
+    await expect(heading(page)).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .flatMap((v) => v.nodes.map((n) => `${address}: ${v.id}: ${n.html}`))).toEqual([]);
   }
 });

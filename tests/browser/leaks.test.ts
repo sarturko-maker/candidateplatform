@@ -104,7 +104,7 @@ test('a demo or a template sends nothing about marking, and no name from its lis
     await page.goto(address);
     for (const [tab, words] of [['Email', 'email'], ['Files', 'file-1'], ['The twist', 'twist'], ['Contract', 'clause-1']]) {
       await page.getByRole('tab', { name: tab }).click();
-      await expect(page.getByRole('tabpanel')).toContainText(`${word}-${words}`);
+      await expect(page.getByRole('tabpanel', { name: tab })).toContainText(`${word}-${words}`); // By name, because the last one takes a moment to go.
     }
     const sent = await heard();
     expect(sent).not.toMatch(/hidden-|Name\d+x|\{other side\}|\b(trap|decoy)/i);
