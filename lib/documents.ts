@@ -63,7 +63,9 @@ function unpackedSize(bytes: Uint8Array): number {
   if (end >= 20 && zip.toString('latin1', end - 20, end - 16) === 'PK\x06\x07') throw new Error('Not from Word');
   let [size, at] = [0, zip.readUInt32LE(end + 16)];
   for (let left = zip.readUInt16LE(end + 8); left; left--) {
-    size += zip.readUInt32LE(at + 24);
+    // The larger of its size as it is here and unpacked. A file that isn't packed
+    // takes the first, whatever it says about the second.
+    size += Math.max(zip.readUInt32LE(at + 20), zip.readUInt32LE(at + 24));
     at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
   return size;

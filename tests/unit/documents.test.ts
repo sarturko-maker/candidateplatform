@@ -57,17 +57,20 @@ test('nothing from a document is written to a log, even when the document is dam
 });
 
 test('a small Word file that unpacks into a huge one is turned away before it is read', async () => {
-  // A zip with one file in it. `says` is the size it claims to have when unpacked.
-  const zip = (contents: Buffer, says: number) => {
-    const [name, packed] = [Buffer.from('word/document.xml'), deflateRawSync(contents)];
+  // A zip with one file in it. `says` is the size it claims to have when unpacked,
+  // and `copies` is how many times its list names that file. More than one isn't packed.
+  const zip = (contents: Buffer, says: number, copies = 1) => {
+    const [name, packed] = [Buffer.from('word/document.xml'), copies > 1 ? contents : deflateRawSync(contents)];
+    const how = copies > 1 ? '0000' : '0800';
     const sizes = Buffer.alloc(12);
     [crc32(contents), packed.length, says].forEach((n, i) => sizes.writeUInt32LE(n >>> 0, i * 4));
     const names = Buffer.from([name.length, 0]);
-    const local = Buffer.concat([Buffer.from('504b030414000000080000000000', 'hex'), sizes, names, Buffer.alloc(2), name, packed]);
-    const central = Buffer.concat([Buffer.from('504b0102140014000000080000000000', 'hex'), sizes, names, Buffer.alloc(16), name]);
+    const local = Buffer.concat([Buffer.from(`504b030414000000${how}00000000`, 'hex'), sizes, names, Buffer.alloc(2), name, packed]);
+    const entry = Buffer.concat([Buffer.from(`504b0102140014000000${how}00000000`, 'hex'), sizes, names, Buffer.alloc(16), name]);
+    const central = Buffer.concat(Array.from({ length: copies }, () => entry));
     const end = Buffer.alloc(22);
     end.writeUInt32LE(0x06054b50, 0);
-    [1, 1].forEach((n, i) => end.writeUInt16LE(n, 8 + i * 2));
+    [copies, copies].forEach((n, i) => end.writeUInt16LE(n, 8 + i * 2));
     end.writeUInt32LE(central.length, 12);
     end.writeUInt32LE(local.length, 16);
     return new Uint8Array(Buffer.concat([local, central, end]));
@@ -76,6 +79,8 @@ test('a small Word file that unpacks into a huge one is turned away before it is
   const bomb = zip(huge, huge.length);
   expect(bomb.length).toBeLessThan(1024 * 1024);
   expect(await why(file('Bomb.docx', bomb))).toMatch(/“Bomb\.docx” is too big once it is unpacked/);
+  // Nor can it list the same two megabytes many times over and say that each takes no room.
+  expect(await why(file('Copies.docx', zip(Buffer.alloc(2 * 1024 * 1024, 'words '), 0, 40)))).toMatch(/“Copies\.docx” is too big once it is unpacked/);
   // Nor can it point to a second list, which the check wouldn't have added up.
   const good = Buffer.from(await word(['A good file with plenty of words.']));
   const second = Buffer.concat([Buffer.from('PK\x06\x07', 'latin1'), Buffer.alloc(16)]);
