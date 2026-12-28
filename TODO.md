@@ -6,7 +6,7 @@ What the owner has asked for that isn't built yet, in order. Tick a line when it
 
 Settled by the owner on 28 December 2026.
 
-- [ ] **Agree the new wording** of `SPEC.md` and `BUILD-NOTES.md` with the owner before changing either.
+- [ ] **Agree the new wording** of `SPEC.md` and `BUILD-NOTES.md` with the owner before changing either. It was proposed to him on 28 December 2026 and he hasn't answered yet. `HANDOVER.md` section 6 lists the questions.
 - [ ] **Companies write their own tests.** They sign in and do it themselves. The admin can also write one for a company.
 - [ ] **AI is the main way in.** Someone describes the test, drops in documents, or both. The AI shows a short plan, then drafts the whole test.
 - [x] **The form is easier.** A draft always saves. A clause needs no heading. Help appears beside the box it is about, with an example.

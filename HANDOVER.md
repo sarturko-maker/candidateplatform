@@ -4,10 +4,12 @@
 
 Chunk 4, "Writing a test", is being refined after the owner tried it on 28 December 2026. The work comes in two halves:
 
-- **An easier form: done.** It is on the branch `chunk-4a-easier-writing`.
-- **Companies write their own tests, led by AI: not started.** It waits for the owner to agree the new wording of `SPEC.md` and `BUILD-NOTES.md`. Section 6 has the details.
+- **An easier form: built.** It is on the branch `chunk-4a-easier-writing`, in pull request 6. The owner hasn't tried it yet.
+- **Companies write their own tests, led by AI: not started.** It waits for the owner to agree new wording for `SPEC.md` and `BUILD-NOTES.md`.
 
-Pull request 5, the first version of chunk 4, was accepted but may not be merged yet. Section 4 says why.
+Nothing is merged yet. Pull request 5, the first version of chunk 4, is accepted but blocked by the email setting in section 4. Pull request 6 is built on top of it, so it shows the commits of both until 5 is merged. Both had passed GitHub's checks at the end of 28 December 2026.
+
+The owner stopped for the day before answering the questions in section 6.
 
 What the owner asked for:
 
@@ -134,11 +136,17 @@ What the owner asked for:
 
 Don't start chunk 5. First finish the refinement of chunk 4:
 
-1. **Merge** pull request 5 and then the easier form, once the email setting in section 4 is on.
-2. **Agree the wording** of `SPEC.md` and `BUILD-NOTES.md` with the owner, and change them only once he agrees. `TODO.md` has his answers so far. The spec still gives the test editor to the admin alone. Settle with him what a company is told about its documents, and whether it can use its own test before AI has been tried on it.
+1. **Merge pull request 5, then 6.** The owner accepted 5. His next "go" accepts 6 as well, unless he says otherwise. First ask whether he has turned on the email setting in section 4. If GitHub still refuses the private address, tell him and leave both open. The rest of the work can carry on from the branch `chunk-4a-easier-writing`.
+2. **Agree the wording.** The spec still gives the test editor to the admin alone. The full proposal is in `.data/proposed-wording.md`, on the owner's laptop only, because Git ignores that folder. "Go" alone doesn't agree to it. These questions were put to him on 28 December 2026 and are still open:
+   - May `SPEC.md` and `BUILD-NOTES.md` be changed as proposed?
+   - Can a company use its own test before AI has been tried on it? Suggested: yes, and the result says that it hasn't been tried.
+   - What is a company told about its documents, which would go to the AI's provider? Suggested: say so in a line beside the upload box.
+   - May `unpdf` 3.1.0 be added, to read PDFs? `TODO.md` says what it did when it was tried.
 3. **Let companies write tests.** A "Tests" page in the company's own sign-in, with the same pages that the admin has now. Each test belongs to one company or to everyone, and only that company and the admin can open it. Start with the tests: one company against another's test, in every table, page and form. The tools in `lib/versions.ts` go through `asAdmin` today. A company's must go through `asPerson`, with rules in the database.
 4. **Build the AI way in,** with the form as the other choice on "Write a test". The pieces: a box to describe the test, a place for documents, the AI's plan to agree or change, then a draft that opens in the same pages as now. `lib/ai.ts` was due in chunk 6 and is needed here first. Start with a prepared answer, as the build notes say, because the checks never call a real model.
 
 Watch three things. Words inside a dropped document may try to give the AI orders. Candidates read a test's policy and playbook, so a company's real ones must never be passed on as they are. And the site has to load the skill when it runs, but Git doesn't carry it, so find a private place for it before the site goes to Vercel.
+
+Do steps 3 and 4 as two chunks, each with its own branch and pull request, once the wording is agreed.
 
 Chunk 5 comes after this. Before it, check whether the editor's save fault is fixed in a release, as `BUILD-NOTES.md` asks. Then write the clock tests first: one second either side of each deadline, Begin pressed twice, a dropped connection and a closed page. The chat with the AI beside the contract is chunk 6.
