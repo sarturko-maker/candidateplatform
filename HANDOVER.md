@@ -58,6 +58,7 @@ Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-w
 - `app/company/templates/[id]/change/` and `components/change-template.tsx`: changing a template. `components/guide-view.tsx` shows a template's guide to a company that uses it.
 - `lib/ai.ts`: `plan`, `draft`, `revise`, `listChanges` and `copy`, prepared or live. It never logs what was sent or what came back, and never passes on an error that it didn't write. `AiProblem` holds words for the person. `limits` is there for the tests. `lib/prepared-answers.ts` has the made-up answers.
 - `lib/draft-shape.ts`: the shape of a plan and a draft, sent to the AI and used to check its answer. `tidy` puts a draft into the form that the pages save.
+- `lib/copied.ts`: finds words that an AI's answer took from a document or from its own instructions. `ask` in `lib/ai.ts` checks every answer for the second.
 - `lib/documents.ts`: reads PDF and Word files in memory. `Unreadable` holds words for the person.
 - `lib/drafting.ts`: `readAsked` reads the form, `newDraft` and `changedDraft` get a checked draft, and `copied` finds words taken from a document. It doesn't know who is asking.
 - `components/draft-with-ai.tsx`: the three steps. The page gives it two actions, `makePlan` and `write`, which are in `app/tests/new/page.tsx`, and the box in the preview is `ask-for-change.tsx`.
@@ -140,7 +141,7 @@ Chunk 4d, "Companies write tests", is built, on the branch `chunk-4d-companies-w
 - Nothing deletes old rows from `app.ai_request`. There is one for each company and day.
 - `CONTACT_EMAIL` is a made-up address until the owner creates a real one. The site won't start on Vercel without it.
 - A new company isn't asked to accept any terms yet. That is in chunk 12.
-- Look at the limits on new accounts again in chunk 9a.
+- Look at the limits on new accounts again in chunk 9a, and at AI requests for the whole site as well as for each company.
 - Nothing counts visitors. `TODO.md` has a suggestion for the owner to decide on.
 - The admin can't undo an approval or delete a company.
 - Saving is by button only, and `readRevisions()` isn't stored yet. Both belong with the attempt, in chunk 5.

@@ -2,7 +2,8 @@
 // them. It costs a little money, so nothing runs it by itself. What the AI wrote
 // goes into .data/files/live-check, which Git leaves out.
 import { aiIsPrepared, plan } from '../lib/ai.ts';
-import { changedDraft, copied, newDraft } from '../lib/drafting.ts';
+import { copied } from '../lib/copied.ts';
+import { changedDraft, newDraft } from '../lib/drafting.ts';
 import { put } from '../lib/files.ts';
 import { clauseLine, changedParts, missing } from '../lib/version-rules.ts';
 import { readSkill } from './load-skill.ts';

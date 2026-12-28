@@ -111,3 +111,4 @@ Choices that the spec and build notes left open.
 8. **The limit is for the whole company,** not for each person on its team. The admin has none.
 9. **A test for one company.** The admin picks the company under "Who can open it", while the test is a draft. It then stays with that company, so that its words can't reach another one.
 10. **Choosing a test for a role.** The list has the company's own tests first, then the templates.
+11. **The AI's private instructions.** An answer that repeats 12 words in a row from them is thrown away, whoever asked.
