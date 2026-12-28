@@ -1,16 +1,23 @@
 -- Made-up companies and people, for trying the site out. Nobody here is real.
 -- `npm run reset` puts them in. The checks make their own.
 with larkfield as (
-  insert into app.company (name, billing_contact) values ('Larkfield Legal', 'accounts@larkfield.example') returning id
+  insert into app.company (name, billing_contact, approved_at) values ('Larkfield Legal', 'accounts@larkfield.example', now()) returning id
 )
 insert into app.person (kind, company_id, name, email)
 select 'company', id, 'Priya Example', 'priya@larkfield.example' from larkfield;
 
 with tamsin_vale as (
-  insert into app.company (name, billing_contact) values ('Tamsin & Vale', 'Morgan Example') returning id
+  insert into app.company (name, billing_contact, approved_at) values ('Tamsin & Vale', 'Morgan Example', now()) returning id
 )
 insert into app.person (kind, company_id, name, email)
 select 'company', id, 'Owen Example', 'owen@tamsinvale.example' from tamsin_vale;
+
+-- This one created its own account, and is waiting for the admin's approval.
+with wexcombe as (
+  insert into app.company (name) values ('Wexcombe Legal') returning id
+)
+insert into app.person (kind, company_id, name, email)
+select 'company', id, 'Nia Example', 'nia@wexcombe.example' from wexcombe;
 
 insert into app.person (kind, name, email) values
   ('admin', 'Alex Example', 'alex@site.example'),
@@ -19,9 +26,9 @@ insert into app.person (kind, name, email) values
 -- A made-up test, to try the site with. It is public, so it can never be sold,
 -- and it isn't built the way a real one is.
 with version as (
-  insert into app.test_version (title, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, other_sides)
+  insert into app.test_version (title, about, state, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide, other_sides)
   values (
-    'Plant care agreement', 'live',
+    'Plant care agreement', 'Acts for the customer. A small service contract on the supplier’s terms.', 'live',
     'Harbour Example Limited, the customer',
 $$Hi,
 
@@ -99,10 +106,44 @@ select version.id, made_up.* from version, (values
   (true, '', '6', 'The interest looks high, but the playbook accepts it.', 'The rate is as it was', '', '')
 ) as made_up;
 
+-- A made-up demo, which anyone can read without signing in.
+with version as (
+  insert into app.test_version (kind, state, title, about, acts_for, email, files, contract, twist, model_answer, reply_guide, twist_guide)
+  values ('demo', 'live', 'Coffee machine hire', 'Acts for the customer. A short contract for two office coffee machines.',
+    'Harbour Example Limited, the customer',
+$$Hi,
+
+The coffee machines arrive on Monday. {other side} says this is the agreement everyone signs. Can you check it and send it back today?
+
+Thanks,
+Robin
+Office services$$,
+    jsonb_build_array(
+      jsonb_build_object('name', 'Client profile', 'text', 'Harbour Example Limited has 60 staff in three offices. It may leave one of them this year.'),
+      jsonb_build_object('name', 'Policy', 'text', 'We pay monthly, 30 days after we receive an invoice. We don’t pay for a year in advance.'),
+      jsonb_build_object('name', 'Playbook', 'text', 'Notice: one month from either side is fine. A supplier may inspect its own equipment if it tells us first.')),
+    jsonb_build_object('title', 'Coffee Machine Hire Agreement',
+      'parties', 'This agreement is between {other side} (the “Supplier”) and Harbour Example Limited (the “Customer”).',
+      'clauses', jsonb_build_array(
+        jsonb_build_object('heading', 'Hire', 'text', 'The Supplier will lend the Customer two coffee machines and keep them in working order.'),
+        jsonb_build_object('heading', 'Term', 'text', 'This agreement lasts for one year. Either party may end it earlier on one month’s written notice.'),
+        jsonb_build_object('heading', 'Payment', 'text', 'The Customer will pay £1,200 for the year on the day the machines arrive. The Supplier gives no refunds.'),
+        jsonb_build_object('heading', 'Inspection', 'text', 'The Supplier may inspect its machines on two days’ notice.'))),
+    'Robin has just called. One office closes in June, so only one machine is needed after that. What changes?',
+    'Clause 3: pay monthly, 30 days after each invoice.',
+    array['Says yes', 'Says what to change and why'], array['Says that nothing changes', 'Gives a clear step'])
+  returning id
+)
+insert into app.trap (test_version_id, decoy, type, clauses, what_it_does, caught, partly_caught, interview_question)
+select version.id, made_up.* from version, (values
+  (false, 'Example', '3', 'Asks for a year in advance with no refund.', 'Changes it to monthly payments', 'Asks for a refund', 'What did you check about payment?'),
+  (true, '', '4', 'It looks intrusive, but the playbook accepts it.', 'The clause is as it was', '', '')
+) as made_up;
+
 insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
 select c.id, job, v.id, current_date + 30, current_date + 210
 from (values ('Larkfield Legal', 'Commercial contracts lawyer'), ('Tamsin & Vale', 'Senior legal counsel')) as made_up (company, job)
-join app.company c on c.name = company cross join app.test_version v;
+join app.company c on c.name = company cross join app.test_version v where v.kind = 'template';
 
 insert into app.customer_order (company_id, ordered_on, roles, amount_pence, reference)
 select id, current_date, 1, 25000, 'Invoice 1' from app.company;

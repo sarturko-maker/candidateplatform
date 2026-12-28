@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { versions } from '@/lib/versions';
-import { stateNames } from './state-names';
+import { kindNames, stateNames } from './state-names';
 
 export const metadata: Metadata = { title: `Tests – ${siteName}` };
 
@@ -19,7 +19,7 @@ export default async function Tests() {
         <Table className="mt-6">
           <TableHeader>
             <TableRow>
-              <TableHead>Test</TableHead><TableHead>State</TableHead>
+              <TableHead>Test</TableHead><TableHead>Kind</TableHead><TableHead>State</TableHead>
               <TableHead className="text-right">Candidates</TableHead>
               <TableHead className="text-right">Names left</TableHead>
             </TableRow>
@@ -30,6 +30,7 @@ export default async function Tests() {
                 <TableCell className="whitespace-normal">
                   <Link href={`/admin/tests/${v.id}`} className="text-primary underline underline-offset-4">{v.title}</Link>
                 </TableCell>
+                <TableCell>{kindNames[v.kind]}</TableCell>
                 <TableCell>{stateNames[v.state]}</TableCell>
                 <TableCell className="text-right">{v.candidates}</TableCell>
                 <TableCell className="text-right">{v.namesLeft}</TableCell>

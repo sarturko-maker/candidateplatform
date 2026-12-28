@@ -34,7 +34,7 @@ Choices that the spec and build notes left open.
 3. **One address, one account.** Nobody can be on two companies' teams, or on a team and a candidate, with the same email address. A company that tries to add an address already in use is told only that we can't add it.
 4. **Teams.** Everyone on a team can do the same things. They can add and remove colleagues but not remove themselves. The admin can add or remove anyone on a team.
 5. **No email to new team members.** The page asks the company to tell them. Signing in needs nothing more.
-6. **Who adds companies.** Only the admin, with a billing contact and the first person on the team.
+6. **Who adds companies.** Until chunk 4c only the admin could, with a billing contact and the first person on the team.
 7. **Orders** are typed in by the admin: date, number of roles, amount, reference, and whether it is paid. They don't stop a company from adding more roles than it ordered, but the admin sees both numbers.
 8. **Roles.** A role needs a job title, a test and a closing date of today or later. Results are deleted 12 months after closing unless the company picks an earlier date.
 9. **Choosing a test.** A company sees a test's title and nothing else about it.
@@ -85,3 +85,16 @@ Choices that the spec and build notes left open.
 11. **Prepared answers.** With `AI=prepared` the page says that the AI is switched off and gives the same made-up test every time.
 12. **`npm run skill`** loads the AI's private instructions into the database. `npm run reset` does it too.
 13. **`npm run check:live`** tries the real AI once and says what is wrong with its answers. It costs a little, so nothing runs it by itself.
+
+## Chunk 4c: a company's first steps
+
+1. **One box to start.** The home page asks for a work email. Someone who has an account already gets a link to sign in, and the page says the same either way.
+2. **Any address will do.** The site doesn't turn away personal ones, because the admin sees each address before approving.
+3. **Nothing is kept early.** The account is made only once the link is used and a name and company are given. An unused address is deleted after a day.
+4. **Approval** opens the templates and lets a company add colleagues. The owner agreed to both on 28 December 2026. Everything else in the trial works straight away.
+5. **The trial** is five people, and the admin can change the number for any company. It counts everyone ever invited.
+6. **Looking through a test.** Templates and demos open in four tabs of plain text, not in the editor, so they are quick and work on a phone. They show a made-up name for the other side.
+7. **A demo** needs no names, because nobody sits it.
+8. **Only a draft** can change between a template and a demo.
+9. **"Contact us"** opens an email. The address is also written out, for anyone without an email program.
+10. **Colours.** Black, white and grey. Buttons and boxes are a little taller than before.

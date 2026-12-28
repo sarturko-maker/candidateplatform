@@ -1,14 +1,15 @@
 // The frame around every page for signed-in people.
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Brand } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import { homes } from '@/lib/people';
 import { signOut, type Person } from '@/lib/sign-in';
-import { siteName } from '@/lib/site';
+import { cn } from '@/lib/utils';
 
 const links: Record<Person['kind'], [string, string][]> = {
   candidate: [],
-  company: [['/company', 'Roles'], ['/company/team', 'Team']],
+  company: [['/company', 'Home'], ['/company/templates', 'Templates'], ['/company/team', 'Team']],
   admin: [['/admin', 'Customers'], ['/admin/tests', 'Tests']],
 };
 
@@ -18,16 +19,17 @@ async function leave() {
   redirect('/');
 }
 
-export function SignedInPage({ me, title, children }: { me: Person; title: string; children: React.ReactNode }) {
+// `big` is for a home page, where the title is a greeting.
+export function SignedInPage({ me, title, big, children }: { me: Person; title: string; big?: boolean; children: React.ReactNode }) {
   return (
     <>
       <header className="border-b">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-          <Link href={homes[me.kind]} className="font-medium">{siteName}</Link>
+          <Link href={homes[me.kind]}><Brand /></Link>
           {links[me.kind].length > 0 && (
             <nav aria-label="Main" className="flex gap-5 text-sm">
               {links[me.kind].map(([href, name]) => (
-                <Link key={href} href={href} className="text-primary underline-offset-4 hover:underline">{name}</Link>
+                <Link key={href} href={href} className="underline-offset-4 hover:underline">{name}</Link>
               ))}
             </nav>
           )}
@@ -38,7 +40,7 @@ export function SignedInPage({ me, title, children }: { me: Person; title: strin
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-10">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className={cn('font-semibold tracking-tight', big ? 'mt-8 text-center text-4xl sm:text-5xl' : 'text-3xl')}>{title}</h1>
         {children}
       </main>
     </>

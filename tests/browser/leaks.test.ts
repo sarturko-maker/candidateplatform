@@ -44,7 +44,7 @@ function listen(page: Page) {
 const signInAs = async (page: Page, person: Someone, baseURL: string) =>
   page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL }]);
 
-const markers = (text: string) => [...new Set(text.match(/(hidden|secret)-[a-z0-9-]+/gi))].sort();
+const markers = (text: string) => [...new Set(text.match(/(hidden|secret|shown)-[a-z0-9-]+/gi))].sort();
 const names = (text: string) => [...new Set(text.match(/Name\d+x/g))];
 
 // One test for each stage, so that they can run side by side.
@@ -92,6 +92,22 @@ test('the preview sends what a candidate may have, a stage at a time, and nothin
     const second = await heardNext();
     expect(markers(second)).toEqual(['secret-twist']);
     expect(names(second)).toEqual(names(first));
+    page.removeAllListeners('response');
+  }
+});
+
+test('a demo or a template sends nothing about marking, and no name from its list', async ({ page, baseURL }) => {
+  const world = await newWorld();
+  for (const [address, word] of [[`/demos/${world.demoId}`, 'open'], [`/company/templates/${world.a.versionId}`, 'secret']]) {
+    if (word === 'secret') await signInAs(page, world.a.team[0], baseURL!);
+    const heard = listen(page);
+    await page.goto(address);
+    for (const [tab, words] of [['Email', 'email'], ['Files', 'file-1'], ['The twist', 'twist'], ['Contract', 'clause-1']]) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.getByRole('tabpanel', { name: tab })).toContainText(`${word}-${words}`); // By name, because the last one takes a moment to go.
+    }
+    const sent = await heard();
+    expect(sent).not.toMatch(/hidden-|Name\d+x|\{other side\}|\b(trap|decoy)/i);
     page.removeAllListeners('response');
   }
 });

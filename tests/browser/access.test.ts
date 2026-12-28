@@ -16,7 +16,8 @@ test('pages.ts covers every address on the site', () => {
 async function newSetting() {
   const world = await newWorld();
   const people: Partial<Record<Viewer, Someone>> = {
-    candidate: world.a.candidates.done, 'company a': world.a.team[1], 'company b': world.b.team[1], admin: world.admin,
+    candidate: world.a.candidates.done, 'company a': world.a.team[1], 'company b': world.b.team[1],
+    'new company': world.fresh.team[0], admin: world.admin,
   };
   const cookies = { 'forged cookie': 'session=made-up' } as Record<Viewer, string>;
   for (const [viewer, person] of Object.entries(people)) {
@@ -30,7 +31,7 @@ const open = (request: APIRequestContext, address: string, headers: Record<strin
 
 test('each person can open their own pages and nobody else’s', async ({ request }) => {
   const { world, as } = await newSetting();
-  const homes: Record<string, string> = { candidate: '/candidate', 'company a': '/company', 'company b': '/company', admin: '/admin' };
+  const homes: Record<string, string> = { candidate: '/candidate', 'company a': '/company', 'company b': '/company', 'new company': '/company', admin: '/admin' };
   for (const [pattern, allowed] of Object.entries(pages)) {
     const address = addressOf(pattern, world);
     for (const viewer of viewers) {
@@ -51,7 +52,7 @@ test('each person can open their own pages and nobody else’s', async ({ reques
 
 test('a page never sends the contents of a test, or another company’s names', async ({ request }) => {
   const { world, as } = await newSetting();
-  for (const address of ['/company', '/company/team', '/company/roles/new', `/company/roles/${world.a.roleId}`]) {
+  for (const address of ['/company', '/company/team', '/company/roles/new', '/company/templates', `/company/roles/${world.a.roleId}`]) {
     const body = await (await open(request, address, as('company a'))).text();
     expect(body).not.toMatch(/(secret|hidden)-/);
     for (const theirs of [world.b.jobTitle, world.b.team[0].email, world.b.candidates.done.email]) expect(body).not.toContain(theirs);
@@ -99,11 +100,20 @@ const signInAs = async (page: Page, person: Someone, baseURL: string) =>
 type Form = {
   name: string; by: 'admin' | 'company a'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>;
   button: string; sent: string; about?: (w: World) => string;
+  press?: (w: World) => string; // The button's whole name, where a page has several alike.
 };
 const aTest = (w: World) => w.draftId;
 const email = (mark: string) => `${mark}@people.example`;
 const person = (count: string) => `select from app.person where company_id = $2 and email = $1 || '@people.example' ${count}`;
 const forms: Form[] = [
+  { name: 'approve a company', by: 'admin', at: () => '/admin', button: 'Approve', about: (w) => w.fresh.id, fill: async () => {},
+    press: (w) => `Approve ${w.fresh.name}`, sent: 'select from app.company where $1::text is not null and approved_at is not null and id = $2' },
+  { name: 'change how many candidates a company can invite', by: 'admin', at: (w) => `/admin/customers/${w.a.id}`, button: 'Save number',
+    fill: async (p) => { await p.getByLabel(/^How many people they can invite/).fill('7'); },
+    sent: 'select from app.company where $1::text is not null and candidates_allowed = 7 and id = $2' },
+  { name: 'say who can open a test', by: 'admin', at: (w) => `/admin/tests/${w.draftId}`, button: 'Save who can open it', about: aTest,
+    fill: async (p, mark) => { await p.getByLabel('Template or demo').selectOption('Demo'); await p.getByLabel(/^One line/).fill(mark); },
+    sent: `select from app.test_version where about = $1 and kind = 'demo' and id = $2` },
   { name: 'add a customer', by: 'admin', at: () => '/admin/customers/new', button: 'Add customer',
     fill: async (p, mark) => {
       for (const label of ['Billing contact', 'First person on their team']) await p.getByLabel(label).fill('Someone');
@@ -127,7 +137,7 @@ const forms: Form[] = [
   { name: 'remove from a team', by: 'company a', at: () => '/company/team', button: 'Remove', fill: async () => {},
     sent: 'select where $1::text is not null and (select count(*) from app.person where company_id = $2) = 1' },
   { name: 'add a role', by: 'company a', at: () => '/company/roles/new', button: 'Add role',
-    fill: async (p, mark) => { await p.getByLabel('Job title').fill(mark); await p.getByLabel('Closing date').fill('2099-01-01'); },
+    fill: async (p, mark) => { await p.getByLabel('Job title').fill(mark); await p.getByLabel('They can take the test until').fill('2099-01-01'); },
     sent: 'select from app.role where job_title = $1 and company_id = $2' },
   { name: 'start writing a test', by: 'admin', at: () => '/admin/tests/new', button: 'Start writing',
     fill: async (p, mark) => { await p.getByText('Write it by hand instead').click(); await p.getByLabel('Title').fill(mark); },
@@ -168,12 +178,12 @@ for (const form of forms) test(`only the right person can ${form.name}`, async (
   await page.goto(form.at(world));
   await form.fill(page, mark);
   const { url, headers, data } = await capture(page, () =>
-    page.getByRole('main').getByRole('button', { name: new RegExp(`^${form.button}`) }).first().click());
+    page.getByRole('main').getByRole('button', { name: form.press?.(world) ?? new RegExp(`^${form.button}`) }).first().click());
   const done = async () => (await asSystem((db) => db.query(form.sent, [mark, form.about?.(world) ?? world.a.id]))).rowCount;
   // Company b's own copy of a form may do something to company b, but never to company a.
   for (const viewer of viewers.filter((v) => v !== form.by && !(form.by === 'admin' && v === 'admin'))) {
-    // Adding the same address to company b would block the real one, so b is tried after.
-    if (viewer === 'company b' && form.name === 'add to a team') continue;
+    // Adding the same address to another company would block the real one.
+    if ((viewer === 'company b' || viewer === 'new company') && form.name === 'add to a team') continue;
     await request.post(url, { headers: { ...headers, ...as(viewer) }, data, maxRedirects: 0 });
     expect(await done(), viewer).toBe(0);
   }

@@ -18,16 +18,18 @@ async function add(_: Outcome, form: FormData): Promise<Outcome> {
   const [jobTitle, testId, closesOn, deleteOn] = ['jobTitle', 'test', 'closesOn', 'deleteOn'].map((n) => field(form, n));
   if (!isName(jobTitle)) return { problem: 'Give the job a title of up to 200 characters.' };
   if (!isId(testId)) return { problem: 'Choose a test.' };
-  if (!isDay(closesOn)) return { problem: 'Give a closing date.' };
+  if (!isDay(closesOn)) return { problem: 'Give the last day to take the test.' };
   if (deleteOn && !isDay(deleteOn)) return { problem: 'That deletion date isn’t a real date.' };
   const added = await addRole(me, { jobTitle, testId, closesOn, deleteOn });
   if ('problem' in added) return added;
   redirect(`/company/roles/${added.id}`);
 }
 
-export default async function NewRole() {
+export default async function NewRole({ searchParams }: PageProps<'/company/roles/new'>) {
   const me = await signedIn('company');
   const tests = await testsToChoose(me);
+  const { test } = await searchParams;
+  const chosen = tests.find(({ id }) => id === test)?.id;
   return (
     <SignedInPage me={me} title="Add a role">
       {tests.length ? (
@@ -35,15 +37,16 @@ export default async function NewRole() {
           <FormField name="jobTitle" label="Job title" maxLength={200} required />
           <div className="grid gap-2">
             <Label htmlFor="test">Test</Label>
-            <NativeSelect id="test" name="test" className="w-full" required>
+            <NativeSelect id="test" name="test" className="w-full" defaultValue={chosen} required>
               {tests.map(({ id, title }) => <NativeSelectOption key={id} value={id}>{title}</NativeSelectOption>)}
             </NativeSelect>
           </div>
-          <FormField name="closesOn" label="Closing date" type="date" required />
+          <FormField name="closesOn" label="They can take the test until" type="date" required
+            hint="This is for the test only. The job can close on another day." />
           <FormField name="deleteOn" label="Delete results on (optional)" type="date"
-            hint="If you leave this empty, we delete them 12 months after the closing date. You can choose an earlier date, but not a later one." />
+            hint="If you leave this empty, we delete them 12 months after the last day to take the test. You can choose an earlier date, but not a later one." />
         </ActionForm>
-      ) : <p className="mt-4">There is no test to choose yet.</p>}
+      ) : <p className="mt-4">You need a test first. You can choose one here once we’ve approved your company and opened the templates.</p>}
     </SignedInPage>
   );
 }

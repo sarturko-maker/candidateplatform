@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test('the home page says what the site is for, and its button works', async ({ page }) => {
+test('the home page says what the site is for, and how it works', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/contracts lawyer/);
   // The steps must not be on show already, or the button seems to do nothing.
@@ -15,17 +15,16 @@ test('the home page says what the site is for, and its button works', async ({ p
 
 test('the button can be reached by keyboard and shows an outline', async ({ page }) => {
   await page.goto('/');
-  const button = page.getByRole('link', { name: 'How it works' });
+  const button = page.getByRole('button', { name: 'Continue' });
   const shadow = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
   const before = await shadow();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused();
+  await page.getByLabel('Work email').focus();
   await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
   await expect.poll(shadow).not.toBe(before);
 });
 
-for (const path of ['/', '/how-it-works']) test(`${path} has no serious accessibility fault`, async ({ page }) => {
+for (const path of ['/', '/how-it-works', '/demos', '/start/link']) test(`${path} has no serious accessibility fault`, async ({ page }) => {
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();

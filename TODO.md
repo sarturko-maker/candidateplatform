@@ -24,21 +24,25 @@ To check with the owner on the way:
 
 ## A company's first steps
 
-What the owner asked for on 28 December 2026. A mock-up comes first, and nothing here is built until he agrees it. `SPEC.md` has to change too.
+What the owner asked for on 28 December 2026. Agreed, and mostly built in chunk 4c. `SPEC.md` and `BUILD-NOTES.md` have the details.
 
-- [ ] **A company creates its own account.** Today only the admin can add one.
+- [x] **A company creates its own account.** Today only the admin can add one.
 - [ ] **A simple home page** after signing in, with two choices: create a test, or use a template. shadcn/ui throughout.
 - [ ] **Templates,** which the owner designs himself. A company says what should be different and AI changes its own copy.
-- [ ] **Demo templates** for everyone else. They are different tests from the ones that companies use.
-- [ ] **No payment at first.** Nothing waits for one.
+- [x] **Demo templates** for everyone else. They are different tests from the ones that companies use.
+- [x] **No payment at first.** Nothing waits for one.
 - [ ] **As few forms as possible.** AI makes the changes. Editing by hand stays, behind a quiet link.
-- [ ] **Black, white and grey only.** This replaces the dark blue in the build notes.
+- [x] **Black, white and grey only.** This replaces the dark blue in the build notes.
 - [ ] **The logo:** the caret, the mark people make by hand to add words. The owner chose it on 28 December 2026. Check first that nobody else uses something too close.
-- [ ] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Only companies can open templates. Settle what makes a new account a company, because a candidate could sign up as one.
-- [ ] **Say "They can take the test until…", not "closing date".** The test's last day and the day the job closes can differ.
+- [x] **Show a template before anyone can use it.** `SPEC.md` lets only the admin and the company that wrote a test see it, so that has to change. Only companies can open templates. The admin approves each company first.
+- [x] **Say "They can take the test until…", not "closing date".** The test's last day and the day the job closes can differ.
 - [ ] **Several people on one company's account.** The Team page already adds and removes colleagues. The owner is happy for the rest of this to come later.
+
+- [ ] **A trial of five candidates.** Counted and shown. Chunk 8 has to refuse the sixth.
+- [ ] **"Contact us"** is there, and waits for the owner to create its email address.
 
 ## Later
 
+- [ ] **Count visitors once the site is live.** The owner asked on 28 December 2026 how he would see who visits without signing up. Nothing does it today. Suggested: Vercel's own counter, and daily totals of our own on the admin's page, from the home page to the first invitation. Never on the pages where candidates take a test. For him to decide.
 - [ ] Chunk 5, sitting a test by hand, then chunk 6, the AI chat beside the contract.
 - [ ] Let a company choose to have its documents saved, if companies ask for it.

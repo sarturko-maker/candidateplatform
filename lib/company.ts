@@ -6,6 +6,14 @@ import type { Person } from './sign-in.ts';
 export type Teammate = { id: string; name: string; email: string };
 export type Role = { id: string; jobTitle: string; test: string; closesOn: string; deleteOn: string };
 
+// `left` is how many more candidates the company may invite in its trial.
+export type Standing = { approved: boolean; allowed: number; left: number };
+export const standing = (me: Person): Promise<Standing> => asPerson(me.signInId, async (db) =>
+  (await db.query(
+    `select approved_at is not null as approved, candidates_allowed as allowed,
+            greatest(candidates_allowed - candidates_invited, 0) as left
+     from app.company where id = $1`, [me.companyId])).rows[0]);
+
 export const team = (me: Person): Promise<Teammate[]> => asPerson(me.signInId, async (db) =>
   (await db.query(
     'select id, name, email from app.person where company_id = $1 order by name, email', [me.companyId])).rows);
@@ -37,23 +45,25 @@ export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, asyn
 export const role = (me: Person, id: string): Promise<Role | undefined> => asPerson(me.signInId, async (db) =>
   (await db.query(`select ${roleColumns} where r.id = $1`, [id])).rows[0]);
 
-export const testsToChoose = (me: Person): Promise<{ id: string; title: string }[]> =>
+// None until the admin has approved the company.
+export const testsToChoose = (me: Person): Promise<{ id: string; title: string; about: string }[]> =>
   asPerson(me.signInId, async (db) =>
-    (await db.query(`select id, title from app.test_version where state = 'live' order by title`)).rows);
+    (await db.query(`select id, title, about from app.test_version where state = 'live' and kind = 'template' order by title`)).rows);
 
 type NewRole = { jobTitle: string; testId: string; closesOn: string; deleteOn: string };
 
-// With no deletion date, results are kept for 12 months after the role closes.
+// `closesOn` is the last day to take the test. With no deletion date, results are
+// kept for 12 months after it.
 export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: NewRole) =>
   asPerson(me.signInId, async (db): Promise<{ id: string } | { problem: string }> => {
     const { rows: [day] } = await db.query(
       `select $1::date >= (now() at time zone 'Europe/London')::date as "closesLater",
               ($1::date + interval '12 months')::date::text as latest`, [closesOn]);
-    if (!day.closesLater) return { problem: 'The closing date has already passed.' };
+    if (!day.closesLater) return { problem: 'The last day to take the test has already passed.' };
     const last = deleteOn || day.latest;
-    if (last <= closesOn) return { problem: 'Results have to be deleted after the closing date, not before.' };
-    if (last > day.latest) return { problem: 'Results can be kept for up to 12 months after the closing date.' };
-    const live = await db.query(`select from app.test_version where id = $1 and state = 'live'`, [testId]);
+    if (last <= closesOn) return { problem: 'Results have to be deleted after the last day to take the test, not before.' };
+    if (last > day.latest) return { problem: 'Results can be kept for up to 12 months after the last day to take the test.' };
+    const live = await db.query(`select from app.test_version where id = $1 and state = 'live' and kind = 'template'`, [testId]);
     if (!live.rowCount) return { problem: 'That test is no longer available. Choose another.' };
     const { rows: [added] } = await db.query(
       `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)

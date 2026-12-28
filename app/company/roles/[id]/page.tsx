@@ -17,7 +17,7 @@ export default async function RolePage({ params }: PageProps<'/company/roles/[id
     <SignedInPage me={me} title={found.jobTitle}>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-3">
         <dt className="text-muted-foreground">Test</dt><dd>{found.test}</dd>
-        <dt className="text-muted-foreground">Closing date</dt><dd>{showDay(found.closesOn)}</dd>
+        <dt className="text-muted-foreground">They can take the test until</dt><dd>{showDay(found.closesOn)}</dd>
         <dt className="text-muted-foreground">Results deleted on</dt><dd>{showDay(found.deleteOn)}</dd>
       </dl>
     </SignedInPage>

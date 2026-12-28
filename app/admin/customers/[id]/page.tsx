@@ -6,7 +6,7 @@ import { FormField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { addOrder, addToTeam, customer, markPaid, removeFromTeam } from '@/lib/customers';
+import { addOrder, addToTeam, allowCandidates, customer, markPaid, removeFromTeam } from '@/lib/customers';
 import { field, isDay, isEmail, isId, isName, pence, showDay, showMoney } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
@@ -26,6 +26,17 @@ async function add(companyId: string, _: Outcome, form: FormData): Promise<Outco
   await addOrder(me, companyId, { orderedOn, roles: Number(count), pence: amount, reference });
   revalidatePath(`/admin/customers/${companyId}`);
   return { done: 'The order has been added.' };
+}
+
+async function allow(companyId: string, _: Outcome, form: FormData): Promise<Outcome> {
+  'use server';
+  const me = await signedIn('admin');
+  if (!isId(companyId)) notFound();
+  const count = field(form, 'allowed');
+  if (!/^\d{1,4}$/.test(count)) return { problem: 'Give a number from 0 to 9999.' };
+  await allowCandidates(me, companyId, Number(count));
+  revalidatePath(`/admin/customers/${companyId}`);
+  return { done: `They can now invite ${Number(count)} in all.` };
 }
 
 async function addPerson(companyId: string, _: Outcome, form: FormData): Promise<Outcome> {
@@ -62,6 +73,13 @@ export default async function CustomerPage({ params }: PageProps<'/admin/custome
   return (
     <SignedInPage me={me} title={found.name}>
       <p className="mt-4">Billing contact: {found.billingContact || 'none'}</p>
+      <p className="mt-1">{found.approved ? 'Approved. They can open your templates.' : 'Not approved yet, so they can’t open your templates. You can approve them on the Customers page.'}</p>
+
+      <h2 className="mt-10 text-xl font-semibold">Trial</h2>
+      <p className="mt-3">Invited so far: {found.candidatesInvited}</p>
+      <ActionForm action={allow.bind(null, id)} button="Save number" minor keep>
+        <FormField name="allowed" label="How many people they can invite in all" inputMode="numeric" defaultValue={found.candidatesAllowed} required />
+      </ActionForm>
 
       <h2 className="mt-10 text-xl font-semibold">Team</h2>
       <ul className="mt-3 space-y-2">
@@ -82,7 +100,7 @@ export default async function CustomerPage({ params }: PageProps<'/admin/custome
       <h2 className="mt-10 text-xl font-semibold">Roles</h2>
       {found.roles.length ? (
         <ul className="mt-3 space-y-1">
-          {found.roles.map((r) => <li key={r.id}>{r.jobTitle}, closes {showDay(r.closesOn)}</li>)}
+          {found.roles.map((r) => <li key={r.id}>{r.jobTitle}, test open until {showDay(r.closesOn)}</li>)}
         </ul>
       ) : <p className="mt-3">None yet.</p>}
 
