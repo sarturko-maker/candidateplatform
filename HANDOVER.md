@@ -206,7 +206,7 @@ From earlier chunks:
 
 The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and the private instructions for writing tests into line with redlines only. That is done, so follow them as they stand.
 
-On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage. `CLAUDE.md` still has two lines about marking, which need the owner's agreement to change.
+On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage.
 
 **Next is chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
 
