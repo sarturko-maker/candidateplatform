@@ -113,7 +113,7 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
         'You have one go. You can’t change your work after you hand it in.',
       ]}</List>
       <List title="What we record, and who sees it">{[
-        'We keep your changes to the contract, your comments, your reply and your answer about the new fact.',
+        'We keep your changes to the contract, your reply and your answer about the new fact.',
         'We also record how you work: the way of working you choose, when you make each change, to the minute, the order in which you change the clauses, and when you hand in. If you use our AI or your own, we record what you ask it and what you do with its suggestions.',
         'We don’t record each key you press, your mouse, or anything else on your screen.',
         `${company} sees all of this. Whoever marks your work sees a number instead of your name until they have finished.`,
@@ -163,7 +163,7 @@ const Brief = ({ id, copy, route, mainMinutes, twistMinutes }: Attempt) => (
     <p className="mt-6 text-lg">You act for: {copy.actsFor}</p>
     <List title="What to do">{[
       'Read the email from the sales manager, and the files.',
-      'Change what needs changing in the contract. Every change is tracked, and you can add comments.',
+      'Change what needs changing in the contract. Every change is tracked.',
       `Reply to the sales manager in up to ${replyWords} words: what has to change, what can stay and what you still need to know.`,
       `Hand in. You then hear something new, and say what it changes in up to ${twistWords} words.`,
     ]}</List>

@@ -1,11 +1,4 @@
-/* A candidate may throw a change out, but not accept one: accepting makes it
-   look like part of the original contract. */
-.contract-editor .docx-review-accept,
-.contract-editor .docx-review-accept-all {
-  display: none;
-}
-/* These buttons stay on screen when the contract is locked. */
-.contract-editor[data-locked] .docx-review-reject,
-.contract-editor[data-locked] .docx-review-reject-all {
-  display: none;
+/* Candidates change the wording and don't add comments. The editor has no setting for this. */
+.contract-editor button[aria-label='Add comment'] {
+  display: none !important;
 }

@@ -20,7 +20,7 @@ export default async function PracticePage({ params }: PageProps<'/candidate/[id
         <h1 className="text-lg font-semibold">Practice</h1>
         <p className="text-sm">The clock hasn’t started. Nobody sees what you do here, and it isn’t saved.</p>
         <a href={`/candidate/${id}`} className="ml-auto text-sm text-primary underline underline-offset-4">Back to your test</a>
-        <p className="w-full text-sm text-muted-foreground">Try typing over some words, taking some out, and throwing a change away with the X on its card. To comment, select some words and press the button that appears beside the page.</p>
+        <p className="w-full text-sm text-muted-foreground">Try typing over some words and taking some out. To put the original words back, click a change and press “Undo this change”. The magnifying glass above the contract makes it larger, and so does the +.</p>
       </header>
       <main className="min-h-0 flex-1"><Practice address={`/candidate/${id}/practice/contract`} author={madeUpNumber} /></main>
     </div>

@@ -134,7 +134,10 @@ Choices that the spec and build notes left open.
 16. **A request for another format** is answered with the same button as extra time. The company agrees the rest with the candidate by email.
 17. **Practice** is on one made-up contract, the same for everyone, and only before the clock starts.
 18. **Five browser tests at a time** on the laptop, not three. All the checks take about two minutes.
-19. **Times of changes and comments** are kept to the minute. The editor dates every letter typed, and we tell candidates that we don't record each key they press.
+19. **Times of changes** are kept to the minute. The editor dates every letter typed, and we tell candidates that we don't record each key they press.
 20. **A request nobody answered** by the last day can't be answered after it, because the test wouldn't open.
 21. **At zero** the page asks the database whether the time is really up, so a computer with a wrong clock doesn't end a test early.
 22. **A contract too big to save** doesn't hold up the reply, and the page asks for the last thing pasted in to be undone before handing in.
+23. **Redlines only.** Candidates change the wording and can't add comments. Changes show in the contract itself, with no cards beside it. The owner decided this on 29 December 2026, to keep the test simple. A fuller test may bring comments back.
+24. **Size of the contract.** It starts as large as fits, up to 125%. The + and − go from 50% to 200%, and the magnifying glass switches between the last size picked and the one that fits.
+25. **"Undo this change"** puts back the original words where the cursor is. Ctrl+Z takes back the latest change.

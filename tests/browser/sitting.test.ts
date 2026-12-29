@@ -43,13 +43,14 @@ async function opened(page: Page) {
   await expect(contract(page)).toContainText('Plant Care Agreement', { timeout: 30_000 });
 }
 
-// Where some words are on the page (not on a card beside it), so that the mouse can go there.
+// Where some words are on the page, so that the mouse can go there.
 async function spot(page: Page, words: string, end: 'start' | 'end') {
   const find = () => page.evaluate(([words, end]) => {
     const walk = document.createTreeWalker(document.querySelector('.canvas-page-mirror') ?? document.createElement('p'), NodeFilter.SHOW_TEXT);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
       const at = node.textContent!.indexOf(words);
       if (at < 0) continue;
+      node.parentElement!.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // As anyone would, before clicking.
       const range = document.createRange();
       range.setStart(node, at);
       range.setEnd(node, at + words.length);
@@ -62,11 +63,18 @@ async function spot(page: Page, words: string, end: 'start' | 'end') {
   return (await find())!;
 }
 async function select(page: Page, from: string, to = from) {
+  await spot(page, to, 'end'); // Scrolls to it first, so that neither end moves afterwards.
   const [a, b] = [await spot(page, from, 'start'), await spot(page, to, 'end')];
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(b.x, b.y, { steps: 5 });
   await page.mouse.up();
+}
+// Clicks the middle of a word. The text that `spot` measures is a few pixels off from what is drawn,
+// so this is surer than aiming at its first and last letters.
+async function clickWord(page: Page, word: string, clicks = 1) {
+  const [a, b] = [await spot(page, word, 'start'), await spot(page, word, 'end')];
+  await page.mouse.click((a.x + b.x) / 2, a.y, { clickCount: clicks });
 }
 const noFaults = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -114,10 +122,11 @@ test('a candidate takes a whole test by hand', async ({ page, baseURL }) => {
   await opened(page);
   await select(page, 'within 14 days');
   await page.keyboard.type('within 30 days');
+  // Only the redline shows: no card beside the page, and nowhere to comment.
   await select(page, 'one year');
-  await press(page, 'Add comment');
-  await page.getByPlaceholder('Add a comment').fill('Is a year enough?'); // It takes a moment to appear.
-  await press(page, 'Comment');
+  await page.waitForTimeout(1000); // The editor's own button and cards take a moment to appear.
+  await expect(button(page, 'Add comment')).toHaveCount(0);
+  await expect(page.locator('.docx-review-card')).toHaveCount(0);
   await expect(saving(page)).toHaveText('Saved', slow);
   await expect(button(page, 'Hand in')).toHaveCSS('opacity', '1');
   await noFaults(page);
@@ -132,28 +141,28 @@ test('a candidate takes a whole test by hand', async ({ page, baseURL }) => {
   await expect(page.getByRole('timer')).toHaveText(/^[45]:\d\d$/);
   const answer = await kept(who.attemptId);
   expect(answer).toMatchObject({ state: 'twist', reply: 'Two things have to change today.', words_added: 3, words_deleted: 3 });
-  expect(answer.comments).toMatchObject([{ text: 'Is a year enough?' }]);
+  expect(answer.comments).toEqual([]);
   expect(answer.log.filter(([event]: string[]) => event !== 'route')).toEqual([['first change', null], ['clause', '5'], ['hand-in', null]]);
   const file = await fileOf(who.attemptId);
   expect(await originalParagraphs(file)).toEqual(original);
   expect((await currentParagraphs(file)).join()).toContain('within 30 days of its date');
 
-  // Everyone who signed a change or a comment is the candidate's number.
+  // Everyone who signed a change is the candidate's number.
   const { rows: [{ number }] } = await asSystem((db) => db.query('select number from app.attempt where id = $1', [who.attemptId]));
-  expect([...new Set([...answer.revisions, ...answer.comments].map((r: { author: string }) => r.author))]).toEqual([String(number)]);
+  expect([...new Set(answer.revisions.map((r: { author: string }) => r.author))]).toEqual([String(number)]);
 
   // When each letter was typed isn't kept, in the file or beside it.
   const { element } = await DocumentObject.load(Buffer.from(file));
   const times = [...element.getElementsByTagName('*')].map((node) => node.getAttribute('w:date')).filter(Boolean);
   expect(times.length).toBeGreaterThan(5);
-  for (const time of [...times, ...[...answer.revisions, ...answer.comments].map((r: { date: string }) => r.date)]) expect(time).toMatch(/:00\.001Z$/);
+  for (const time of [...times, ...answer.revisions.map((r: { date: string }) => r.date)]) expect(time).toMatch(/:00\.001Z$/);
 
   // Locked: typing changes nothing, no change can be thrown out, and the server refuses a save.
   await expect(contract(page)).toContainText('within 30 days', { timeout: 30_000 });
   await select(page, 'fixed for the first year');
   await page.keyboard.type('zebra');
   await expect(contract(page)).not.toContainText('zebra');
-  await expect(button(page, 'Reject change')).toHaveCount(0);
+  await expect(button(page, 'Undo this change')).toHaveCount(0);
   const late = await page.request.post(`${address}/save`, { multipart: { part: 'main', page: crypto.randomUUID(), base: '99', turn: '1', words: 'Too late' } });
   expect(await late.json()).toMatchObject({ result: 'late' });
   await page.getByRole('button', { name: 'Your reply' }).click();
@@ -222,19 +231,68 @@ test('the original can be rebuilt after all kinds of editing, and undo brings cl
   await page.keyboard.press('Enter');
   await select(page, 'public liability');
   await page.keyboard.press('Control+B');
-  await select(page, 'one year');
-  await page.keyboard.type('three years');
+  await clickWord(page, 'year', 2);
+  await page.keyboard.type('decade');
   await saved(page);
-  expect(await now()).toContain('three years');
+  expect(await now()).toContain('one decade.');
   expect(await originalParagraphs(await fileOf(who.attemptId))).toEqual(original);
 
-  // A change can be thrown out, and not accepted. What was saved opens again after a reload.
-  await expect(button(page, 'Accept change')).toHaveCount(0);
-  await expect(button(page, 'Accept all changes')).toHaveCount(0);
-  await expect(button(page, 'Reject change')).not.toHaveCount(0);
+  // One change can be undone by itself, whatever came after it.
+  await select(page, 'within 14 days');
+  await page.keyboard.type('within 30 days');
+  await saved(page);
+  await clickWord(page, 'year');
+  await press(page, 'Undo this change');
+  await expect(contract(page)).not.toContainText('decade');
+  await saved(page);
+  expect(await now()).toContain('one year.');
+  expect(await now()).toContain('within 30 days');
+  expect(await originalParagraphs(await fileOf(who.attemptId))).toEqual(original);
+
+  // Nobody can accept a change. What was saved opens again after a reload.
+  await expect(page.getByRole('button', { name: /accept/i })).toHaveCount(0);
   await page.reload();
   await opened(page);
-  await expect(contract(page)).toContainText('three years');
+  await expect(contract(page)).toContainText('within 30 days');
+});
+
+test('the contract can be made larger and smaller, and keeps its size', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const { who, address } = await sit(page, baseURL, 'running');
+  await page.goto(address);
+  await opened(page);
+  const size = page.getByRole('button', { name: /^Zoom/ });
+  const wide = async () => Math.round((await contract(page).boundingBox())!.width);
+  await expect(size).toHaveText('Zoom 125%');
+  await expect.poll(wide).toBeGreaterThan(940);
+  // At first it fits its room, and the page isn't cut off.
+  const room = page.locator('.docx-editor__scroll-container');
+  expect(await room.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+  const before = await wide();
+  await press(page, 'Larger');
+  await press(page, 'Larger');
+  await expect(size).toHaveText('Zoom 175%');
+  await expect.poll(wide).toBeGreaterThan(before * 1.35);
+  // Typing still goes where the mouse was, and a new window size changes nothing.
+  await clickWord(page, 'year', 2);
+  await page.keyboard.type('month');
+  await page.setViewportSize({ width: 1100, height: 768 });
+  await expect(size).toHaveText('Zoom 175%');
+  await saved(page);
+  expect((await currentParagraphs(await fileOf(who.attemptId))).join()).toContain('lasts for one month.');
+  await noFaults(page);
+  for (let i = 0; i < 5; i++) await press(page, 'Smaller');
+  await expect(size).toHaveText('Zoom 50%');
+  await expect(button(page, 'Smaller')).toBeDisabled();
+  await expect.poll(wide).toBeLessThan(before / 2);
+
+  // The size in the middle switches between fitting the window and the last size picked.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await size.click();
+  await expect(size).toHaveText('Zoom 125%');
+  await expect.poll(wide).toBe(before);
+  await size.click();
+  await expect(size).toHaveText('Zoom 50%');
 });
 
 test('a dropped connection or a closed page loses nothing, and doesn’t stop the clock', async ({ page, context, baseURL }) => {

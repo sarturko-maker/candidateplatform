@@ -19,8 +19,7 @@ type Props = {
   writing?: { name: string; box: React.ReactNode }; // Below it, such as the reply.
 };
 
-// With less room than this, the contract needs all of it, so that no card beside it is
-// cut off. The files then fold down to a strip of icons, and open over the contract.
+// With less room than this, the contract needs all of it. The files then fold down to a strip of icons, and open over the contract.
 const roomy = '(min-width: 1270px)';
 const watch = (changed: () => void) => {
   const query = matchMedia(roomy);

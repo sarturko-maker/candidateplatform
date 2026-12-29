@@ -154,6 +154,7 @@ const visits: Record<string, (w: World) => [Parameters<typeof sessionFor>[0] | n
   'the admin, on a live test': (w) => [w.admin, [...parts(w.a.versionId), `/tests/${w.a.versionId}/guide/${w.a.trapId}`]],
 };
 for (const [who, visit] of Object.entries(visits)) test(`no page has a serious accessibility fault for ${who}`, async ({ page, baseURL }) => {
+  test.setTimeout(90_000); // The admin's pages list every company that the other tests have made.
   const [person, addresses] = visit(await newWorld());
   if (person) await page.context().addCookies([{ ...(await sessionFor(person)), url: baseURL! }]);
   for (const address of addresses) {

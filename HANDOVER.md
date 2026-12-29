@@ -6,7 +6,7 @@
 
 Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
 
-**The owner's local database is older than the code.** It hasn't been reset since before chunk 4d, and this branch adds `db/006-sitting-a-test.sql` and new sample data. Until it is reset, a template's page, every page that lists a company's roles and the candidate's pages stop with an error. `npm run reset` puts it right, but it wipes the tests he has written. He was asked twice on 28 December 2026 whether he wants to keep any, and hasn't answered. **Don't run it without his answer.** The tests use a database of their own, so they don't need it.
+**The owner tried chunk 5 on 29 December 2026** and asked for two changes, which are made: a way to enlarge the contract, and redlines only, with no comments and no cards beside the contract. He could sit a test, so his local database matches the code. Ask before `npm run reset`, because it wipes the tests he has written.
 
 **One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
 
@@ -24,7 +24,7 @@ New in chunk 5, once the database matches the code (section 1): sign in as kit@c
 - After 30 AI requests in a day a company is told to go on by hand or wait until tomorrow.
 - The admin can give a draft to one company, under "Who can open it" on the test's page.
 - "Demos" at the top of every public page needs no sign-in. A test's own page, for the admin, says whether it is a template or a demo.
-- `npm run reset` wipes the local database and builds it again. It is needed after any chunk that changes `db/`, and section 1 says why it is needed now, and what to ask first. It puts in made-up people:
+- `npm run reset` wipes the local database and builds it again. It is needed after any chunk that changes `db/`, and it wipes the owner's own tests, so ask him first. It puts in made-up people:
   - alex@site.example is the admin
   - priya@larkfield.example is at Larkfield Legal
   - owen@tamsinvale.example is at Tamsin & Vale
@@ -52,7 +52,7 @@ New in chunk 5:
 - `lib/company.ts`: `requests`, `answerRequest`, `extraTimes`, and `waiting` on each role. The role's page and the company's home page use them.
 - `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels the files fold down to icons. The contract stays in place behind the other tabs, or the editor would lose its place. The preview and both parts of a test use it.
 - `components/lazy-contract-editor.tsx`: the editor, loaded only in a browser, and `openContract(address)`, which also reads the time left from the header `x-time-left`.
-- `components/contract-editor.tsx` now takes `onChange` and `locked`, and keeps its size fitting when the window changes. Its API has `readReview()`, which gives tracked changes and comments in one read.
+- `components/contract-editor.tsx` now takes `onChange` and `locked`, and keeps its size fitting when the window changes. Its API has `readReview()`, which gives tracked changes and comments in one read. The bar above the contract is in the same file: "Undo this change", which runs the editor's own command `reviewReject` where the cursor is, and the size. `commentsSidebarOpen={false}` keeps the cards away, and `contract-editor.css` hides "Add comment". Saving still takes a list of comments, which is always empty now.
 - `components/ui/alert-dialog.tsx`: from shadcn/ui, for the "Hand in" question.
 - `tests/database/clock.test.ts`: 29 tests that hold the database's clock still inside one transaction and move the deadline round it.
 - In `tests/world.ts`, attempts now have times that fit their stage.
@@ -60,7 +60,7 @@ New in chunk 5:
 - `app/candidate/[id]/page.tsx` shows the screen for the stage the test is at. `begin.tsx` loads the editor out of sight and only then shows Begin. `sitting.tsx` is the main part and `twist.tsx` the second.
 - `app/candidate/[id]/use-test-clock.ts`: the deadline and the saves of one open page, for both parts. `test-frame.tsx` is the bar with the clock and "Hand in". `contract-panel.tsx` opens the last save in the editor and reads it for the next one. If the editor loses its place, it offers to open the last save again.
 - `app/candidate/[id]/save/route.ts` takes a save, and `contract/route.ts` gives the last one. `practice/` works only before the clock starts.
-- `hideTyping` in `lib/redline.ts` runs on every save, because the editor dates each letter and each comment to the millisecond.
+- `hideTyping` in `lib/redline.ts` runs on every save, because the editor dates each letter to the millisecond.
 - Links into and inside a test are plain `<a>`, not `<Link>`, so that the browser asks before the Back button leaves unsaved work.
 
 From earlier chunks:
@@ -154,13 +154,12 @@ From earlier chunks:
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
-- One AI edit can show as two cards, because Adeu marks only the words that differ.
-- In the browser tests, the same words can be on the page and on a card. Look for them inside `.canvas-page-mirror`, and aim near the top of a word. Cards appear a moment after the page says it is ready.
+- In chunk 6, leave comments out of the AI's edits, because nobody would see them. A candidate throws out an AI edit with "Undo this change". Check that it takes the whole edit, because Adeu marks only the words that differ.
+- In the browser tests, look for words inside `.canvas-page-mirror`. That text is a few pixels to the left of what is drawn, more so at larger sizes, so aim at the middle of a word (`clickWord`) and near its top. People see no such gap: the cursor was measured against the drawn letters from 100% to 200%.
 - Playwright's recordings copy the 25 MB engine at each load and slow the tests several times over. They are off. A failed test leaves a picture.
 - A view skips the access rules of the table under it. `app.own_test` is safe only because of the line in it that asks for the company, so a change there needs the tests in `tests/database/company-tests.test.ts`.
 - The filter in `tests/browser/access.test.ts` tries every form for writing a test as a company too. A new form there is picked up by its address, and the count of forms has to go up.
 
-- In a browser test, the editor's comment box takes a moment to appear after "Add comment". Wait for it, or the words go into the contract.
 - The browser tests have five workers on the laptop and two on GitHub. A click on something that isn't there fails after 20 seconds.
 
 ## 5. Not done
@@ -209,7 +208,10 @@ Besides the rest of chunk 5, which is in section 6:
 
 ## 6. Start here
 
-**Before chunk 6,** the owner has to say two things: whether `npm run reset` may wipe the tests on his laptop (section 1), and whether he is happy with the wording of the rules page, which tells candidates what is recorded and who sees it.
+**Before chunk 6,** ask the owner two things if he hasn't said:
+
+1. One rule in `SPEC.md`, under "Marking and the result", depends on candidates' comments. What replaces it? The details stay out of this file, because it is public.
+2. May `SPEC.md` and `BUILD-NOTES.md` be brought into line with redlines only? They still mention comments, the "Add comment" button, the cards and the X on a card.
 
 **Then chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
 
