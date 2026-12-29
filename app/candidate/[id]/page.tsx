@@ -118,7 +118,7 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
         'We don’t record each key you press, your mouse, or anything else on your screen.',
         `${company} sees all of this. Whoever marks your work sees a number instead of your name until they have finished.`,
         `The people who run this site look at your work only if ${company} needs help, or to check the marking.`,
-        'A person marks your work. No AI does.',
+        `AI may explain to ${company} how you approached the work. It gives no score and decides nothing. A person there sees your whole answer and decides.`,
       ]}</List>
       <Practise id={id} />
       <ActionForm action={accept.bind(null, id)} button="Accept and carry on">

@@ -207,6 +207,8 @@ From earlier chunks:
 
 The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and the private instructions for writing tests into line with redlines only. That is done, so follow them as they stand.
 
+On the same day he decided that AI will explain to a company how a candidate approached the work, while a person sees the whole answer and decides. The rules page says so already. Chunk 7 builds it. "The AI's account" in `SPEC.md` ends with four questions to settle with him first.
+
 **Next is chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
 
 1. `applyAiEdits` and `measure` in `lib/redline.ts`, and an AI edit to try in `lib/sample-contract.ts`.

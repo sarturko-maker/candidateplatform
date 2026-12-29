@@ -60,7 +60,10 @@ async function spot(page: Page, words: string, end: 'start' | 'end') {
     return null;
   }, [words, end]);
   await expect.poll(find, `“${words}” is on the page`).not.toBeNull();
-  return (await find())!;
+  const at = (await find())!;
+  // In Firefox and WebKit that text can wrap differently from what is drawn, and end up below the window.
+  expect(at.y, `“${words}” is inside the window`).toBeLessThan(page.viewportSize()!.height);
+  return at;
 }
 async function select(page: Page, from: string, to = from) {
   await spot(page, to, 'end'); // Scrolls to it first, so that neither end moves afterwards.
@@ -190,11 +193,12 @@ test('typing is counted in whole words, and one word for another is one change e
   await saved(page);
   expect(await kept(who.attemptId)).toMatchObject({ words_added: 1, words_deleted: 1 });
   // Seven letters, taken out one at a time.
-  await select(page, 'exclusive');
+  await clickWord(page, 'invoice', 2);
   await page.keyboard.press('ArrowRight');
-  for (let i = 0; i < 9; i++) await page.keyboard.press('Backspace');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Backspace');
   await saved(page);
   expect(await kept(who.attemptId)).toMatchObject({ words_added: 1, words_deleted: 2 });
+  expect((await currentParagraphs(await fileOf(who.attemptId))).join()).toContain('will send an  at the end');
   expect(await originalParagraphs(await fileOf(who.attemptId))).toEqual(original);
 });
 
