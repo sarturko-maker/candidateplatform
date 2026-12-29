@@ -4,7 +4,11 @@ import { asPerson } from './db.ts';
 import type { Person } from './sign-in.ts';
 
 export type Teammate = { id: string; name: string; email: string };
-export type Role = { id: string; jobTitle: string; test: string; testId: string; ownTest: boolean; closesOn: string; deleteOn: string };
+export type Role = {
+  id: string; jobTitle: string; test: string; testId: string; ownTest: boolean; closesOn: string; deleteOn: string;
+  closed: boolean; // The last day has passed.
+  waiting: number; // Candidates who asked for something and have no answer yet.
+};
 
 // `left` is how many more candidates the company may invite in its trial.
 export type Standing = { approved: boolean; allowed: number; left: number };
@@ -35,8 +39,10 @@ export async function addTeammate(me: Person, { name, email }: { name: string; e
 export const removeTeammate = (me: Person, id: string) => asPerson(me.signInId, async (db) =>
   (await db.query('delete from app.person where id = $1', [id])).rowCount === 1);
 
+const open = `r.closes_on >= (now() at time zone 'Europe/London')::date`; // Until midnight on the last day.
 const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test, v.id as "testId", v.kind = 'company' as "ownTest",
-  r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn"
+  r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn",
+  (select count(*)::int from app.attempt where role_id = r.id and state = 'invited' and needs <> '' and ${open}) as waiting, not ${open} as closed
   from app.role r join app.test_version v on v.id = r.test_version_id`;
 
 export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, async (db) =>
@@ -70,3 +76,15 @@ export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: Ne
        values ($1, $2, $3, $4, $5) returning id`, [me.companyId, jobTitle, testId, closesOn, last]);
     return added;
   });
+
+// Candidates who asked for extra time or another format when they accepted the rules.
+export type Request = { id: string; name: string; email: string; needs: string; answered: boolean; extraTime: number };
+export const requests = (me: Person, roleId: string): Promise<Request[]> => asPerson(me.signInId, async (db) =>
+  (await db.query(
+    `select a.id, p.name, p.email, a.needs, a.state <> 'invited' as answered, a.extra_time_percent as "extraTime"
+     from app.attempt a join app.person p on p.id = a.person_id where a.role_id = $1 and a.needs <> '' order by answered, p.name`, [roleId])).rows);
+
+export const extraTimes = [0, 25, 50, 100]; // Per cent.
+// Opens the test to the candidate. False if it has been answered already, or isn't this company's.
+export const answerRequest = (me: Person, attemptId: string, extraTime: number): Promise<boolean> => asPerson(me.signInId, async (db) =>
+  (await db.query('select app.answer_request($1, $2) as yes', [attemptId, extraTime])).rows[0].yes);

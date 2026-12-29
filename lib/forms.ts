@@ -30,3 +30,8 @@ export const showDay = (day: string) => new Date(`${day}T00:00:00Z`)
   .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const showMoney = (amount: number) => (amount / 100)
   .toLocaleString('en-GB', { style: 'currency', currency: 'GBP', trailingZeroDisplay: 'stripIfInteger' });
+// 25 as "25 minutes", and 31.25 as "31 minutes 15 seconds".
+export function showMinutes(minutes: number) {
+  const seconds = Math.round(minutes * 60) % 60;
+  return `${Math.floor(minutes)} minutes${seconds ? ` ${seconds} seconds` : ''}`;
+}

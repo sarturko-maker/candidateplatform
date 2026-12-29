@@ -15,8 +15,8 @@ export const pages: Record<string, Viewer[]> = {
   '/': anyone, '/how-it-works': anyone, '/sign-in': ['signed out', 'forged cookie'], '/sign-in/link': anyone,
   '/start/link': anyone, '/demos': anyone, '/demos/[id]': anyone,
   '/outbox': anyone, // The laptop only. Tests in tests/database cover Vercel.
-  '/editor': anyone,
-  '/candidate': ['candidate'],
+  // The candidate here has done their test. sitting.test.ts covers the other stages.
+  '/candidate': ['candidate'], '/candidate/[id]': ['candidate'],
   '/company': companies, '/company/team': companies, '/company/roles/new': companies,
   '/company/roles/[id]': ['company a'],
   '/company/templates': companies, '/company/templates/[id]': ['company a', 'company b'], '/company/templates/[id]/change': ['company a', 'company b'],
@@ -27,11 +27,11 @@ export const pages: Record<string, Viewer[]> = {
   '/tests/[id]/guide/[item]': ofA, // "new" adds one.
   '/tests/[id]/preview': ofA, '/tests/[id]/preview/twist': ofA, '/tests/[id]/preview/contract': ofA,
 };
-// Covered by a test of their own, in access.test.ts or editor.test.ts.
-export const others = ['/files', '/editor/[id]', '/editor/[id]/ai-edit', '/editor/[id]/contract', '/editor/[id]/download'];
+// Covered by tests of their own, in access.test.ts. What the candidate's three give depends on the stage.
+export const others = ['/files', '/candidate/[id]/practice', '/candidate/[id]/practice/contract', '/candidate/[id]/contract', '/candidate/[id]/save'];
 
 export const addressOf = (pattern: string, world: World) => pattern
   .replace('[item]', world.a.own.draftTrapId)
-  .replace('[id]', pattern.startsWith('/demos') ? world.demoId
+  .replace('[id]', pattern.startsWith('/demos') ? world.demoId : pattern.startsWith('/candidate') ? world.a.candidates.done.attemptId
     : pattern.startsWith('/tests') ? world.a.own.draftId : pattern.startsWith('/company/templates') ? world.a.versionId
     : pattern.startsWith('/admin') ? world.a.id : world.a.roleId);

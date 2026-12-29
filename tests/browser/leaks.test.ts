@@ -3,7 +3,7 @@
 // These tests search everything that is sent to the browser for those words.
 import { inflateRawSync } from 'node:zlib';
 import { expect, test, type Page, type Response } from '@playwright/test';
-import { newWorld, sessionFor, states, type Someone } from '../world.ts';
+import { newWorld, sessionFor, states, type Someone, type State } from '../world.ts';
 import { addressOf, pages } from './pages.ts';
 
 // What is inside a Word file, which is a zip.
@@ -47,8 +47,29 @@ const signInAs = async (page: Page, person: Someone, baseURL: string) =>
 const markers = (text: string) => [...new Set(text.match(/(hidden|secret|shown)-[a-z0-9-]+/gi))].sort();
 const names = (text: string) => [...new Set(text.match(/Name\d+x/g))];
 
+// What a candidate is given of their own test at each stage, and nothing more.
+const main = ['secret-clause-1', 'secret-clause-2', 'secret-client', 'secret-contract', 'secret-email', 'secret-file-1', 'secret-file-2', 'secret-file-3', 'secret-reply'];
+const given: Partial<Record<State, string[]>> = { ready: ['secret-client'], running: main, twist: [...main, 'secret-twist'] };
+
+for (const state of states) test(`a candidate at "${state}" is sent only that stage of their own test`, async ({ page, baseURL }) => {
+  const { a } = await newWorld();
+  const person = a.candidates[state];
+  await signInAs(page, person, baseURL!);
+  const heard = listen(page);
+  await page.goto(`/candidate/${person.attemptId}`);
+  if (state === 'running' || state === 'twist') {
+    await page.getByRole('tab', { name: 'Contract' }).click();
+    await expect(page.locator('.canvas-page-mirror')).toContainText('secret-clause-1', { timeout: 30_000 });
+  } else if (state === 'ready') await expect(page.getByRole('button', { name: 'Begin' })).toBeVisible({ timeout: 30_000 });
+  expect(await page.locator('body').innerText()).not.toMatch(/\b(trap|decoy)/i);
+  const sent = await heard();
+  expect(markers(sent)).toEqual(given[state] ?? []);
+  expect(names(sent).length).toBe(given[state]?.includes('secret-email') ? 1 : 0); // Their own name for the other side, and not the list.
+  expect(sent).not.toMatch(/\{other side\}|\b(trap|decoy)/i);
+});
+
 // One test for each stage, so that they can run side by side.
-for (const state of states) test(`a candidate at "${state}" is sent nothing about a test, at any address`, async ({ page, request, baseURL }) => {
+for (const state of states) test(`a candidate at "${state}" is sent nothing about a test, at any other address`, async ({ page, request, baseURL }) => {
   const world = await newWorld();
   const person = world.a.candidates[state];
   const cookie = `session=${(await sessionFor(person)).value}`;

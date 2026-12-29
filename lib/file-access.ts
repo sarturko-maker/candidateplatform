@@ -7,8 +7,6 @@ import type { Person } from './sign-in.ts';
 export async function mayOpen(me: Person | null, name: string): Promise<boolean> {
   const [folder, id] = name.split('/');
   if (!isId(id ?? '')) return false;
-  // The page for trying the editor has no sign-in. Chunk 5 replaces it.
-  if (folder === 'trial') return true;
   // A candidate's files go with their answer, so the answer's own rule decides.
   if (folder === 'attempt' && me) {
     const { rowCount } = await asPerson(me.signInId, (db) =>

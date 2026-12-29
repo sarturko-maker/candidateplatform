@@ -1,9 +1,12 @@
 // Every kind of person, and someone signed out, against every page and file.
 import { readdirSync } from 'node:fs';
+import { DocumentObject } from '@adeu/core';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { writeContract } from '../../lib/contract.ts';
 import { asSystem } from '../../lib/db.ts';
 import { link, put } from '../../lib/files.ts';
-import { newWorld, sessionFor, type Someone } from '../world.ts';
+import { sampleContract } from '../../lib/sample-contract.ts';
+import { newWorld, sessionFor, states, type Someone } from '../world.ts';
 import { addressOf, others, pages, viewers, type Viewer, type World } from './pages.ts';
 
 test('pages.ts covers every address on the site', () => {
@@ -92,6 +95,67 @@ test('a file opens only for the company it belongs to, even with the exact link'
   expect((await open(request, forged, as('company a'))).status()).toBe(404);
 });
 
+test('a candidate’s test opens only for them, and each part of it only at its stage', async ({ request }) => {
+  const { world, as } = await newSetting();
+  const save = { part: 'main', page: crypto.randomUUID(), base: '0', turn: '1', words: 'Not mine', last: 'pressed' };
+  for (const state of states) {
+    const who = world.a.candidates[state];
+    const own = { cookie: `session=${(await sessionFor(who)).value}` };
+    const page = `/candidate/${who.attemptId}`;
+    const before = state === 'invited' || state === 'ready';
+    const open_ = { '': state !== 'deleted', '/practice': before, '/practice/contract': before, '/contract': state === 'running' || state === 'twist' };
+    for (const [part, allowed] of Object.entries(open_)) {
+      expect((await open(request, page + part, own)).status(), `${state} ${part}`).toBe(allowed ? 200 : 404);
+      for (const viewer of viewers) {
+        if (viewer === 'candidate' && state === 'done') continue; // That is this person.
+        const response = await open(request, page + part, as(viewer));
+        expect(response.status(), `${viewer} at ${state} ${part}`).toBe(viewer === 'signed out' || viewer === 'forged cookie' ? 307 : 404);
+        expect(await response.text()).not.toMatch(/(secret|hidden)-/);
+      }
+    }
+    for (const viewer of viewers) {
+      const response = await request.post(`${page}/save`, { headers: as(viewer), multipart: save, maxRedirects: 0 });
+      if (viewer === 'candidate') expect(await response.json()).toMatchObject({ result: 'late' });
+      else expect(response.ok(), `${viewer} saving at ${state}`).toBe(false);
+    }
+  }
+  const { rows } = await asSystem((db) => db.query(`select from app.answer where reply = 'Not mine'`));
+  expect(rows).toEqual([]);
+
+  // The closing day shuts it, for practice too.
+  await asSystem((db) => db.query('update app.role set closes_on = current_date - 2 where id = $1', [world.a.roleId]));
+  const late = world.a.candidates.ready;
+  const own = { cookie: `session=${(await sessionFor(late)).value}` };
+  expect(await (await open(request, `/candidate/${late.attemptId}`, own)).text()).toContain('This test has closed');
+  expect((await open(request, `/candidate/${late.attemptId}/practice`, own)).status()).toBe(404);
+});
+
+test('a save that isn’t made properly is refused, and changes nothing', async ({ request, baseURL }) => {
+  const { world } = await newSetting();
+  const who = world.a.candidates.running;
+  const headers = { cookie: `session=${(await sessionFor(who)).value}` };
+  const good = { part: 'main', page: crypto.randomUUID(), base: '0', turn: '1', words: 'mine' };
+  const file = (buffer: Buffer) => ({ name: 'blob', mimeType: 'application/octet-stream', buffer });
+  const post = (multipart: Record<string, string | ReturnType<typeof file>>) => request.post(`/candidate/${who.attemptId}/save`, { headers, multipart });
+  for (const wrong of [{ page: 'x' }, { base: '-1' }, { turn: '' }, { words: 'x'.repeat(20_001) }, { revisions: '{' }, { comments: '{}' },
+    { contract: file(Buffer.from('hello')) }, { contract: file(Buffer.concat([Buffer.from('PK'), Buffer.alloc(1024 * 1024)])) }, { words: 'x'.repeat(5 * 1024 * 1024) }]) {
+    expect((await post({ ...good, ...wrong } as typeof good)).status(), Object.keys(wrong)[0]).toBe(400);
+  }
+  // A Word file that the editor can't have made.
+  const doc = await DocumentObject.load(Buffer.from(await writeContract(sampleContract)));
+  let p = doc.element.getElementsByTagName('w:p')[0];
+  for (let i = 0; i < 5; i++) p = p.appendChild(p.ownerDocument!.createElement('w:p'));
+  expect((await post({ ...good, contract: file(Buffer.from(await doc.save())) })).status()).toBe(400);
+  // One that doesn't say how long it is, and never seems to end.
+  let sent = 0;
+  const body = new ReadableStream({ pull(to) { if (sent++ > 200) to.close(); else to.enqueue(new Uint8Array(64 * 1024)); } });
+  const endless = await fetch(`${baseURL}/candidate/${who.attemptId}/save`, { method: 'POST', body, duplex: 'half',
+    headers: { ...headers, 'content-type': 'multipart/form-data; boundary=x' } } as RequestInit).then((r) => r.status, () => 400);
+  expect(endless).toBe(400);
+  expect((await request.post('/candidate/made-up/save', { headers, multipart: good })).status()).toBe(404);
+  expect(await (await post(good)).json()).toMatchObject({ result: 'saved' });
+});
+
 // Stops a form on its way to the server, so that it can be sent again as someone else.
 async function capture(page: Page, press: () => Promise<void>) {
   const caught = new Promise<{ url: string; headers: Record<string, string>; data: Buffer }>((resolve) => {
@@ -112,8 +176,9 @@ const signInAs = async (page: Page, person: Someone, baseURL: string) =>
 // Each form, filled in by the person it belongs to. `sent` counts what it did.
 // Its $1 is a word that was typed in, and its $2 is company a, unless `about` names something else.
 type Form = {
-  name: string; by: 'admin' | 'company a'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>;
+  name: string; by: 'admin' | 'company a' | 'candidate'; at: (w: World) => string; fill: (p: Page, mark: string) => Promise<unknown>;
   button: string; sent: string; about?: (w: World) => string;
+  who?: (w: World) => Someone; // The one candidate it belongs to. The viewer called "candidate" is another.
   admin?: boolean; // The admin may send it too.
   press?: (w: World) => string; // The button's whole name, where a page has several alike.
 };
@@ -207,26 +272,47 @@ forms.push(...companyForms, {
     await expect(p.getByRole('heading', { name: 'What the AI will change' })).toBeFocused();
   }, sent: `select from app.test_version where $1::text is not null and title like '%, changed' and copied_from is not null and company_id = $2`,
 });
+const attemptIs = (rule: string) => `select from app.attempt where $1::text is not null and id = $2 and ${rule}`;
+const candidateForm = (stage: 'invited' | 'ready'): Pick<Form, 'by' | 'who' | 'about'> => ({ by: 'candidate', who: (w) => w.a.candidates[stage], about: (w) => w.a.candidates[stage].attemptId });
+forms.push(
+  { ...candidateForm('invited'), name: 'accept the rules', at: (w) => `/candidate/${w.a.candidates.invited.attemptId}`, button: 'Accept and carry on',
+    fill: async (p, mark) => { await p.getByLabel(/^Do you need extra time/).fill(mark); }, sent: 'select from app.attempt where needs = $1 and id = $2' },
+  { ...candidateForm('ready'), name: 'choose how to work', at: (w) => `/candidate/${w.a.candidates.ready.attemptId}?choose=yes`, button: 'Continue',
+    fill: async (p) => {
+      await p.getByRole('radio', { name: /By hand/ }).check();
+      await asSystem((db) => db.query('delete from app.work_log where attempt_id = $1', [new URL(p.url()).pathname.split('/')[2]]));
+    }, sent: `select from app.work_log where $1::text is not null and attempt_id = $2 and event = 'route'` },
+  { ...candidateForm('ready'), name: 'begin the test', at: (w) => `/candidate/${w.a.candidates.ready.attemptId}`, button: 'Begin',
+    fill: async (p) => { await expect(p.getByRole('button', { name: 'Begin' })).toBeVisible({ timeout: 30_000 }); }, sent: attemptIs(`state = 'running'`) },
+  { name: 'answer a candidate’s request', by: 'company a', at: (w) => `/company/roles/${w.a.roleId}`, button: 'Let Person', about: (w) => w.a.candidates.invited.attemptId,
+    fill: async (p) => {
+      const id = new URL(p.url()).pathname.split('/')[3];
+      await asSystem((db) => db.query(`update app.attempt set needs = 'More time' where role_id = $1 and state = 'invited'`, [id]));
+      await p.reload();
+      await p.getByLabel('Extra time').selectOption('50% extra time');
+    }, sent: attemptIs(`state = 'ready' and extra_time_percent = 50`) },
+);
 test('every form for writing a test is tried as a company too', () => expect(companyForms).toHaveLength(12));
 
 for (const form of forms) test(`only the right person can ${form.name}`, async ({ page, request, baseURL }) => {
   const { world, as } = await newSetting();
   const mark = `mark-${crypto.randomUUID()}`;
-  await signInAs(page, form.by === 'admin' ? world.admin : world.a.team[1], baseURL!);
+  const who = form.who?.(world) ?? (form.by === 'admin' ? world.admin : world.a.team[1]);
+  await signInAs(page, who, baseURL!);
   await page.goto(form.at(world));
   await form.fill(page, mark);
   const { url, headers, data } = await capture(page, () =>
     page.getByRole('main').getByRole('button', { name: form.press?.(world) ?? new RegExp(`^${form.button}`) }).first().click());
   const done = async () => (await asSystem((db) => db.query(form.sent, [mark, form.about?.(world) ?? world.a.id]))).rowCount;
   // Company b's own copy of a form may do something to company b, but never to company a.
-  for (const viewer of viewers.filter((v) => v !== form.by && !(form.by === 'admin' && v === 'admin'))) {
+  for (const viewer of viewers.filter((v) => (form.who || v !== form.by) && !(form.by === 'admin' && v === 'admin'))) {
     // Adding the same address to another company would block the real one.
     if (viewer === 'admin' && form.admin) continue;
     if ((viewer === 'company b' || viewer === 'new company') && form.name === 'add to a team') continue;
     await request.post(url, { headers: { ...headers, ...as(viewer) }, data, maxRedirects: 0 });
     expect(await done(), viewer).toBe(0);
   }
-  await request.post(url, { headers: { ...headers, ...as(form.by) }, data, maxRedirects: 0 });
+  await request.post(url, { headers: { ...headers, cookie: `session=${(await sessionFor(who)).value}` }, data, maxRedirects: 0 });
   expect(await done(), 'the right person').toBe(1); // Proves that the copy works.
 });
 

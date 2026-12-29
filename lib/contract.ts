@@ -2,6 +2,9 @@
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import { clauseLine, clauseStart } from './version-rules.ts';
 
+export const wordType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const madeUpNumber = '1042'; // Signs changes on the practice page and in a preview.
+
 export type Contract = {
   title: string;
   parties: string;

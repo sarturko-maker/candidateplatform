@@ -44,5 +44,6 @@ What the owner asked for on 28 December 2026. Agreed, and built in chunks 4c and
 ## Later
 
 - [ ] **Count visitors once the site is live.** The owner asked on 28 December 2026 how he would see who visits without signing up. Nothing does it today. Suggested: Vercel's own counter, and daily totals of our own on the admin's page, from the home page to the first invitation. Never on the pages where candidates take a test. For him to decide.
-- [ ] Chunk 5, sitting a test by hand, then chunk 6, the AI chat beside the contract.
+- [x] Chunk 5, sitting a test by hand. Built on 28 December 2026, and waiting for the owner to try it.
+- [ ] Chunk 6, the AI chat beside the contract.
 - [ ] Let a company choose to have its documents saved, if companies ask for it.

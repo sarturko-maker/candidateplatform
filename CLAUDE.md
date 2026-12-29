@@ -2,7 +2,7 @@
 
 # Contract test site
 
-Employers use this site to see how contracts lawyers work. A candidate redlines a one-page contract against a clock, and a person marks the answer.
+Employers use this site to see how contracts lawyers work. A candidate redlines a one-page contract against a clock. AI then explains how they approached the work, and the employer reads the whole answer and decides. Nobody marks on the site.
 
 - `SPEC.md` says what to build and why.
 - `BUILD-NOTES.md` says how: the chunks of work in order, the connector files, tested code, GitHub and the tests.
@@ -50,7 +50,7 @@ Chunk 1 creates the `npm run` commands, except `npm run jobs`, which comes in ch
 - Only the connector files listed in `BUILD-NOTES.md` may import an outside service's package or write to disk.
 - Take every deadline from the database's clock. Keep nothing in server memory between requests and start no background timers. Code that breaks this rule works on the laptop and fails on Vercel.
 - A candidate's own API key stays in one variable in their browser. It never goes to our server, storage, a web address, a log or an error report.
-- Sign the AI's edits with the candidate's number. Until marking is finished, nothing the marker sees may show how the candidate worked or which edits were the AI's.
+- Sign the AI's edits with the candidate's number, or the editor brings back words that the candidate crossed out. What the AI tells an employer about a candidate has no score, no count of problems found and no yes or no.
 - `db/local-only.sql` is for the laptop only. Once a numbered SQL file has run on Supabase, don't edit it. Add a new one.
 
 ## Packages

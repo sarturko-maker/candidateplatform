@@ -55,7 +55,7 @@ async function readPdf(bytes: Uint8Array, name: string) {
 
 // How big a zip says it is once unpacked, from the list at its end. Adeu's own
 // unzipper goes by the same list, and gives each file no more room than it says.
-function unpackedSize(bytes: Uint8Array): number {
+export function unpackedSize(bytes: Uint8Array): number {
   const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
   const end = zip.lastIndexOf('PK\x05\x06', zip.length - 22, 'latin1');
   if (end < 0) throw new Error('Not a zip');

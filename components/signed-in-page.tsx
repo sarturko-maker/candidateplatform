@@ -19,8 +19,8 @@ async function leave() {
   redirect('/');
 }
 
-// `big` is for a home page, where the title is a greeting.
-export function SignedInPage({ me, title, big, children }: { me: Person; title: string; big?: boolean; children: React.ReactNode }) {
+// `big` is for a home page, where the title is a greeting. `note` goes above the title.
+export function SignedInPage({ me, title, big, note, children }: { me: Person; title: string; big?: boolean; note?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
       <header className="border-b">
@@ -40,6 +40,7 @@ export function SignedInPage({ me, title, big, children }: { me: Person; title: 
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-10">
+        {note}
         <h1 className={cn('font-semibold tracking-tight', big ? 'mt-8 text-center text-4xl sm:text-5xl' : 'text-3xl')}>{title}</h1>
         {children}
       </main>

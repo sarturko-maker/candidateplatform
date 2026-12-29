@@ -21,7 +21,8 @@ select 'company', id, 'Nia Example', 'nia@wexcombe.example' from wexcombe;
 
 insert into app.person (kind, name, email) values
   ('admin', 'Alex Example', 'alex@site.example'),
-  ('candidate', 'Kit Example', 'kit@candidate.example');
+  ('candidate', 'Kit Example', 'kit@candidate.example'),
+  ('candidate', 'Rowan Example', 'rowan@candidate.example');
 
 -- A made-up test, to try the site with. It is public, so it can never be sold,
 -- and it isn't built the way a real one is.
@@ -144,6 +145,16 @@ insert into app.role (company_id, job_title, test_version_id, closes_on, delete_
 select c.id, job, v.id, current_date + 30, current_date + 210
 from (values ('Larkfield Legal', 'Commercial contracts lawyer'), ('Tamsin & Vale', 'Senior legal counsel')) as made_up (company, job)
 join app.company c on c.name = company cross join app.test_version v where v.kind = 'template';
+
+-- Kit can sit the test twice, once for each company. Rowan has asked Larkfield for more time.
+insert into app.attempt (role_id, person_id, test_version_id, number)
+select r.id, p.id, r.test_version_id, 1000 + floor(random() * 9000)::int
+from app.role r cross join app.person p where p.email = 'kit@candidate.example';
+
+insert into app.attempt (role_id, person_id, test_version_id, number, needs, rules_accepted_at)
+select r.id, p.id, r.test_version_id, 537, 'A quarter more time would help me, please.', now()
+from app.role r join app.company c on c.id = r.company_id cross join app.person p
+where c.name = 'Larkfield Legal' and p.email = 'rowan@candidate.example';
 
 insert into app.customer_order (company_id, ordered_on, roles, amount_pence, reference)
 select id, current_date, 1, 25000, 'Invoice 1' from app.company;
