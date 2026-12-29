@@ -2,7 +2,7 @@
 
 ## 1. Where we are
 
-**Chunk 5, "Sitting a test by hand", is finished,** on the branch `chunk-5-sitting-a-test`, and waits for the owner to try it. When he says "go", merge its pull request and start chunk 6, "Working with AI".
+**Chunk 5, "Sitting a test by hand", is finished,** on the branch `chunk-5-sitting-a-test`, in pull request 10. The owner has tried it. When he says "go", make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6, "Working with AI".
 
 Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
 
@@ -164,8 +164,6 @@ From earlier chunks:
 
 ## 5. Not done
 
-Besides the rest of chunk 5, which is in section 6:
-
 - An answer whose page was closed is settled only when someone opens the attempt. Chunk 7 and the timed job in chunk 8 must call `app.settle`.
 - No emails about extra time (chunk 8).
 - The admin can't reopen an attempt.
@@ -186,7 +184,6 @@ Besides the rest of chunk 5, which is in section 6:
 - `npm run reset` leaves `.data/files` alone.
 - Both kinds of test wipe the same test database when they start, so don't run them at the same moment.
 - The contents of `app.test_version` are closed to everyone signed in. `app.open_attempt` gives them to candidates a stage at a time. Never open the columns to everyone.
-- The preview has a simple layout of its own. `components/workspace.tsx` is ready for it (section 6).
 - Nobody has checked whether another company uses a logo too close to the caret.
 - When Claude stood in for the AI, three things in the instructions were unclear: what to do when the agreed plan has a wrong clause number, how closely a test may follow the figures in a company's document, and what the model answer should contain. The first is our wording in `lib/ai.ts`. The other two belong in the private skill, so ask the owner.
 - The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
