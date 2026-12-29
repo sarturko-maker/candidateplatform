@@ -208,12 +208,9 @@ Besides the rest of chunk 5, which is in section 6:
 
 ## 6. Start here
 
-**Before chunk 6,** ask the owner two things if he hasn't said:
+The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and the private instructions for writing tests into line with redlines only. That is done, so follow them as they stand.
 
-1. One rule in `SPEC.md`, under "Marking and the result", depends on candidates' comments. What replaces it? The details stay out of this file, because it is public.
-2. May `SPEC.md` and `BUILD-NOTES.md` be brought into line with redlines only? They still mention comments, the "Add comment" button, the cards and the X on a card.
-
-**Then chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
+**Next is chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
 
 1. `applyAiEdits` and `measure` in `lib/redline.ts`, and an AI edit to try in `lib/sample-contract.ts`.
 2. `ways` in `app/candidate/[id]/page.tsx` has the two AI ways, switched off. `choose_route` in the database takes them already, and records a switch during the test.
