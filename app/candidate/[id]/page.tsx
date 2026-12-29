@@ -116,9 +116,9 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
         'We keep your changes to the contract, your reply and your answer about the new fact.',
         'We also record how you work: the way of working you choose, when you make each change, to the minute, the order in which you change the clauses, and when you hand in. If you use our AI or your own, we record what you ask it and what you do with its suggestions.',
         'We don’t record each key you press, your mouse, or anything else on your screen.',
-        `${company} sees all of this. Whoever marks your work sees a number instead of your name until they have finished.`,
-        `The people who run this site look at your work only if ${company} needs help, or to check the marking.`,
-        `AI may explain to ${company} how you approached the work. It gives no score and decides nothing. A person there sees your whole answer and decides.`,
+        `${company} sees all of this, with your name.`,
+        `The people who run this site look at your work only if ${company} needs help.`,
+        `AI may explain to ${company} how you approached the work. It gives no score. ${company} gets your whole answer too, and any decision is theirs.`,
       ]}</List>
       <Practise id={id} />
       <ActionForm action={accept.bind(null, id)} button="Accept and carry on">

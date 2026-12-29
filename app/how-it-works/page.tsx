@@ -9,8 +9,8 @@ const steps = [
   'You create an account with your work email, and choose or write a test.',
   'You invite a candidate by email.',
   'They redline a one-page contract and reply to a sales manager, in 30 minutes.',
-  'Someone on your team marks the answer, using our guide.',
-  'You get a one-page result to use at the interview.',
+  'You see the whole answer, and AI explains how they approached the work.',
+  'We give no score. You decide, and you have questions to ask at the interview.',
 ];
 
 export default function HowItWorks() {

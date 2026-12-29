@@ -141,4 +141,5 @@ Choices that the spec and build notes left open.
 23. **Redlines only.** Candidates change the wording and can't add comments. Changes show in the contract itself, with no cards beside it. The owner decided this on 29 December 2026, to keep the test simple. A fuller test may bring comments back.
 24. **Size of the contract.** It starts as large as fits, up to 125%. The + and − go from 50% to 200%, and the magnifying glass switches between the last size picked and the one that fits.
 25. **"Undo this change"** puts back the original words where the cursor is. Ctrl+Z takes back the latest change.
-26. **AI explains, and a person decides.** AI will explain to a company how a candidate approached the work, and compare that with what the company is looking for. It gives no score and no yes or no. A person there sees the whole answer and decides. The owner decided this on 29 December 2026, and the rules page says so. Chunk 7 builds it.
+26. **No marking on the site.** AI will explain to a company, in words, how a candidate approached the work. It gives no score. The company gets the whole answer too, with the candidate's name, and decides elsewhere. The owner decided this on 29 December 2026, and the pages say so. Chunk 7 builds it.
+27. **Job descriptions.** A company will add one with each role, to help us learn what jobs people hire for. Chunk 8 builds it.

@@ -29,7 +29,7 @@ export function StartForm({ action }: { action: (before: Asked, form: FormData) 
     <>
       <div className="text-center">
         <h1 className={big}>See how a contracts lawyer really works</h1>
-        <p className="mt-5 text-lg text-muted-foreground">They redline a one-page contract against the clock. You mark the answer. Try it free with five candidates.</p>
+        <p className="mt-5 text-lg text-muted-foreground">They redline a one-page contract against the clock. You see how they work. Try it free with five candidates.</p>
       </div>
       <form className="mx-auto mt-10 grid max-w-sm gap-4" onSubmit={(e) => {
         e.preventDefault();

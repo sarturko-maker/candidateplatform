@@ -44,7 +44,7 @@ New in chunk 5, once the database matches the code (section 1): sign in as kit@c
 New in chunk 5:
 
 - `db/006-sitting-a-test.sql`: everything a candidate may do to an attempt, as functions that work out the stage from the database's clock first. `open_attempt` gives only what the stage allows. `accept_rules`, `choose_route`, `begin_test`, `save_work` and `save_twist` change it. `answer_request` is the company's answer about extra time. `settle` moves an attempt on once a part is over: when it is handed in, or 5 seconds after its deadline.
-- In the same file, the columns that a company can read directly in `app.attempt` and `app.answer` are cut down, so that the marker can't see how someone worked. Later chunks open more by functions of their own, never by opening the columns.
+- In the same file, the columns that a company can read directly in `app.attempt` and `app.answer` are cut down, because marking was going to hide how someone worked. Chunk 7 opens what the result needs. Later chunks open more by functions of their own, never by opening the columns.
 - The chosen way of working is only in `app.work_log`, never on the attempt.
 - Each open page has an id of its own (`page`), numbers its saves (`turn`) and says how many saves there had been when it opened (`base`). A save is answered `saved`, `old` (a newer one got there first), `elsewhere` (another window has saved since) or `late`.
 - `lib/attempt.ts`: the same for the pages. `myTests`, `attempt`, `contractOf`, `acceptRules`, `chooseRoute`, `begin`, `saveWork` and `saveTwist`. `saveWork` keeps the Word file at `attempt/<id>/contract.docx`, inside the same transaction. Until something changes there is no file, and `contractOf` writes the contract afresh.
@@ -198,7 +198,6 @@ From earlier chunks:
 - Tables for marks and AI scores exist but nothing fills them yet. Their columns are a first go, for chunks 7 and 8 to change.
 - `app.attempt.number` must be picked at random when chunk 8 invites people, so that it says nothing about who was invited first.
 - A role can't be changed or deleted yet (chunk 8). An order or a customer can't be changed either.
-- If someone is removed from a team while they are marking, their unfinished marks are left with no owner. Settle this at the start of chunk 7.
 - `/outbox` keeps names and email addresses. Deletion in chunk 8 has to clear them too.
 - `npm run jobs` comes in chunk 8.
 - `.claude/settings.json` stops Claude Code reading `.env.local`. Its owner may keep a real key there, so never open it another way, such as from a script.
@@ -207,7 +206,7 @@ From earlier chunks:
 
 The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and the private instructions for writing tests into line with redlines only. That is done, so follow them as they stand.
 
-On the same day he decided that AI will explain to a company how a candidate approached the work, while a person sees the whole answer and decides. The rules page says so already. Chunk 7 builds it. "The AI's account" in `SPEC.md` ends with four questions to settle with him first.
+On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage. `CLAUDE.md` still has two lines about marking, which need the owner's agreement to change.
 
 **Next is chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
 
