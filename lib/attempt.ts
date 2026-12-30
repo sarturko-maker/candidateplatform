@@ -139,7 +139,8 @@ export async function saveWork(me: Person, id: string, from: From, { reply, cont
   // Edits that the last save put in, but its answer was lost, so the page never had them. Once a
   // save has come with them, what became of them can't be taken off the record.
   asks = asks.map((one) => (without.includes(one.id) && one.edits.every(({ fresh }) => fresh) ? { ...one, edits: one.edits.map(({ target_text, new_text }) => ({ target_text, new_text })) } : one));
-  const putting = contract && asks.some((one) => one.id === ask);
+  // The same goes for putting them in again. Only a save whose answer was lost needs that.
+  const putting = contract && asks.some((one) => one.id === ask && one.edits.every(({ fresh, outcome }) => fresh || !outcome));
   // The page has thrown out an edit that had taken out earlier additions. They go back in.
   const back = asks.flatMap(({ edits }) => edits).find(({ stamp, taken }) => undone && stamp === undone && taken?.length)?.taken;
   let lost: string[] | undefined;

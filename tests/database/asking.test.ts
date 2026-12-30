@@ -66,16 +66,17 @@ test('the edits go into the contract that the page sends, once or again, and nev
   // Thrown out: the page sends the contract without it.
   expect(await save(me, id, 3, null, page)).not.toHaveProperty('ask');
   expect((await log(id))[0].edits).toMatchObject([{ outcome: 'thrown out' }]);
-  // Put in again, but the page never heard, so its next save is without them. They were never thrown out.
-  expect(await save(me, id, 4, ask, page)).toMatchObject({ ask: { putIn: true } });
+  // That stays on the record, whatever the page then says about them.
+  expect(await save(me, id, 4, ask, page)).not.toHaveProperty('ask');
   await save(me, id, 5, null, page, [ask!]);
-  expect((await log(id))[0].edits).toEqual([edit]);
-  expect((await asksOf(me, id)).asks).toMatchObject([{ putIn: false }]);
-  // Once a save has come with them, saying the same doesn't take what became of them off the record.
-  await save(me, id, 6, ask, page);
-  await save(me, id, 7, null, page);
-  await save(me, id, 8, null, page, [ask!]);
   expect((await log(id))[0].edits).toMatchObject([{ outcome: 'thrown out' }]);
+  // Others go in, but the page never hears, so its next save is without them. They were never thrown out.
+  const second = (await askHouse(me, id, asking))!.ask!;
+  expect(await save(me, id, 6, second, page)).toMatchObject({ ask: { putIn: true } });
+  await save(me, id, 7, null, page, [second]);
+  expect((await log(id))[1].edits).toEqual([edit]);
+  expect((await asksOf(me, id)).asks).toMatchObject([{ putIn: true }, { putIn: false }]);
+  expect(await save(me, id, 8, second, page)).toMatchObject({ ask: { putIn: true } });
   // An answer to somebody else does nothing.
   const other = await sitting();
   expect(await save(other.me, other.id, 1, ask, page)).not.toHaveProperty('ask');
