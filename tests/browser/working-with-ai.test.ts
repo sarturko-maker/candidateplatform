@@ -397,16 +397,19 @@ test('the chat can be made wider, and the contract shrinks to fit beside it', as
   const chatWide = async () => Math.round((await page.locator('#chat').boundingBox())!.width);
   const cutOff = () => page.locator('.docx-editor__scroll-container').evaluate((e) => e.scrollWidth - e.clientWidth);
   const drag = async (by: number) => {
-    const { x, y, height } = (await line.boundingBox())!;
-    // Like a person, presses only once the line has noticed the mouse. On GitHub a drag was missed just after the page opened.
+    let [x, y] = [0, 0];
+    // Like a person, presses only once the line has noticed the mouse. Looks for the line again on each try:
+    // for an instant after the files fold away, it is 55 pixels from where it settles, and nobody sees that.
     await expect(async () => {
-      await page.mouse.move(x + 30, y + height / 4);
-      await page.mouse.move(x, y + height / 4);
+      const box = (await line.boundingBox())!;
+      [x, y] = [box.x, box.y + box.height / 4];
+      await page.mouse.move(x + 30, y);
+      await page.mouse.move(x, y);
       await expect(line).toHaveAttribute('data-separator', 'hover', { timeout: 500 });
     }).toPass({ timeout: 15_000 });
     await page.mouse.down();
     await expect(line).toHaveAttribute('data-separator', 'active');
-    await page.mouse.move(x + by, y + height / 4, { steps: 10 });
+    await page.mouse.move(x + by, y, { steps: 10 });
     await page.mouse.up();
   };
   await expect(line).toBeHidden(); // By hand, there is no chat to begin with.
