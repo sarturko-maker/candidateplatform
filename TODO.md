@@ -1,6 +1,27 @@
 # To do
 
-What the owner has asked for that isn't built yet, in order. Tick a line when it is done. `HANDOVER.md` says where to start.
+What the owner has asked for that isn't built yet, in order. Tick a line when it is done. `HANDOVER.md` says where to start, and its section 5 has the smaller technical points.
+
+## Open now
+
+As of 30 December 2026.
+
+For the owner:
+
+- [ ] **DeepSeek and Mistral side by side,** on one contract with the same instructions. `BUILD-NOTES.md` asks for it before chunk 6 is accepted. It needs a Mistral key and costs money, or the owner can decide to skip it.
+- [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
+- [ ] **Supply the privacy policy,** before a real company or candidate uses the site.
+- [ ] **Create the email address** for "Contact us".
+- [ ] **Decide whether to count visitors.** See "Later".
+- [ ] **Check two settings at Fireworks:** the one that blocks storage and the one that keeps work in the US.
+- [ ] **Check that malware alerts are on** in GitHub, under Settings, then Advanced Security. Dependabot's alerts are on. Its automatic upgrades are off, because the owner wants to be asked first.
+
+For Claude:
+
+- [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
+- [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
+- [ ] **Refuse the sixth candidate** in a company's trial (chunk 8).
+- [ ] **Check the logo** against other companies' before launch.
 
 ## Next: writing a test, led by AI
 
@@ -45,5 +66,5 @@ What the owner asked for on 28 December 2026. Agreed, and built in chunks 4c and
 
 - [ ] **Count visitors once the site is live.** The owner asked on 28 December 2026 how he would see who visits without signing up. Nothing does it today. Suggested: Vercel's own counter, and daily totals of our own on the admin's page, from the home page to the first invitation. Never on the pages where candidates take a test. For him to decide.
 - [x] Chunk 5, sitting a test by hand. Built on 28 December 2026, and waiting for the owner to try it.
-- [ ] Chunk 6, the AI chat beside the contract.
+- [x] Chunk 6, the AI chat beside the contract. Built on 30 December 2026, with a chat that can be made wider and a contract that is locked while the AI thinks. Waiting for the owner to accept it.
 - [ ] Let a company choose to have its documents saved, if companies ask for it.

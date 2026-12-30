@@ -197,7 +197,7 @@ From earlier chunks:
 - No emails about extra time (chunk 8).
 - The admin can't reopen an attempt.
 - Chunk 8 has to delete the files under `attempt/<id>/` along with the rest.
-- The real AI hasn't been tried in the chat, and `npm run check:live` doesn't cover it.
+- `npm run check:live` doesn't cover the chat. The owner has tried the real AI there by hand. One of its answers used 4,393 tokens for two small edits, and an answer is cut short at 8,000, so watch for that.
 - The admin can't change the model that a test was first sat with. If Fireworks withdraws it, that needs a tool or a line of SQL.
 - The rule in `next.config.ts` lets every page connect to Anthropic, not only the test. Chunk 9a should look at a stricter rule for scripts too, because it now allows the small ones inside pages.
 - The privacy policy has to be linked on the rules page before the first real candidate.
@@ -217,7 +217,7 @@ From earlier chunks:
 - The contents of `app.test_version` are closed to everyone signed in. `app.open_attempt` gives them to candidates a stage at a time. Never open the columns to everyone.
 - Nobody has checked whether another company uses a logo too close to the caret.
 - When Claude stood in for the AI, three things in the instructions were unclear: what to do when the agreed plan has a wrong clause number, how closely a test may follow the figures in a company's document, and what the model answer should contain. The first is our wording in `lib/ai.ts`. The other two belong in the private skill, so ask the owner.
-- The real AI hasn't been tried. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
+- The real AI hasn't been tried for writing tests. Asking for a fixed shape switches the model's reasoning off, which may make the traps weaker. `BUILD-NOTES.md` says what to try then.
 - Nothing limits how often someone can ask the AI. For the admin, that is. A company has 30 requests a day.
 - A Word file that would unpack to more than 25 MB is refused before it is read. A PDF made to be slow or huge when opened isn't guarded against, beyond its size and number of pages. That is for chunk 9a.
 - A change by the AI can't be undone, except by asking again or editing by hand.
@@ -239,7 +239,7 @@ The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and th
 
 On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage.
 
-**Bring the owner's database up to date** without wiping it, with the site stopped:
+**The owner's database is up to date.** On any other laptop that has data to keep, stop the site and add this chunk's file:
 
 `psql postgres://site:site@localhost:5432/site -1 -f db/007-working-with-ai.sql`
 
@@ -247,11 +247,11 @@ It ends with `GRANT`. Run a second time, it stops with an error and changes noth
 
 **Next is chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
 
-**Trying the real AI in the chat.** Once the owner has set `AI=live`, choose "With our AI" on a test and ask for a change. Before he accepts chunk 6 for good, put one contract through DeepSeek and Mistral Large 4 with the same instructions and show him both redlines. The second needs a Mistral key.
+**The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little. Before he accepts chunk 6 for good, put one contract through DeepSeek and Mistral Large 4 with the same instructions and show him both redlines. The second needs a Mistral key.
 
 **Finishing chunk 4b.**
 
-1. **The owner sets `AI=live`** in `.env.local`, with `AI_URL` and `AI_MODEL` from `BUILD-NOTES.md`. Never open that file. The site says which setting is missing.
+1. **`AI=live` is set** in the owner's `.env.local`, since 30 December 2026. Never open that file. The site says which setting is missing.
 2. **Run `npm run check:live`.** It asks for a plan, a test and a change, from a document that tries to give the AI orders, and prints what is wrong and how much was used. What the AI wrote is in `.data/files/live-check/latest.json`. Never quote it in a public file. Keep these runs few, and tell the owner what they cost.
 3. **Judge the draft** against the skill. If it is weak, try it with reasoning on.
 4. **Let the owner try it** with a document of his own choosing, and hear what he wants changed.
