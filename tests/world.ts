@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { asSystem } from '../lib/db.ts';
 
-export const states = ['invited', 'ready', 'running', 'twist', 'done', 'marked', 'deleted'] as const;
+export const states = ['invited', 'ready', 'running', 'twist', 'done', 'deleted'] as const;
 export type State = (typeof states)[number];
 export type Someone = { id: string; signInId: string; email: string };
 type Db = Parameters<Parameters<typeof asSystem>[0]>[0];
@@ -77,7 +77,7 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
   const own = await newOwnTests(db, id, versionId);
 
   const candidates = {} as Record<State, Someone & { attemptId: string }>;
-  const [workLog, marks] = [{}, {}] as Record<State, string>[];
+  const workLog = {} as Record<State, string>;
   for (const [i, state] of states.entries()) {
     const person = await newPerson(db, 'candidate');
     // Everyone past "ready" began five minutes ago, and everyone past "running" has just handed in.
@@ -90,12 +90,12 @@ async function newCompany(db: Db, versionState: 'live' | 'retired') {
     await db.query(`insert into app.answer (attempt_id, reply) values ($1, 'secret-reply')`, [attemptId]);
     workLog[state] = await one(db, `insert into app.work_log (attempt_id, event, detail)
       values ($1, 'route', '{"route": "by hand"}') returning id`, [attemptId]);
-    // The first person on the team did the marking.
-    marks[state] = await one(db, `insert into app.mark (attempt_id, trap_id, result, marked_by)
-      values ($1, $2, 'caught', $3) returning id`, [attemptId, trapId, team[0].id]);
+    // What the AI wrote, which is for the company alone.
+    await db.query(`insert into app.account (attempt_id, words) values ($1, $2)`, [attemptId, JSON.stringify({
+      howTheyWorked: 'hidden-account-worked', whatTheyLookedAt: 'hidden-account-looked', judgementCalls: [{ point: 'hidden-account-call', quote: '' }] })]);
     candidates[state] = { ...person, attemptId };
   }
-  return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, own, candidates, workLog, marks };
+  return { id, team, versionId, trapId, roleId, jobTitle, orderId, scoreId, own, candidates, workLog };
 }
 
 // Two tests that no company has chosen.

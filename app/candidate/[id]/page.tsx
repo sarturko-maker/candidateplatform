@@ -75,7 +75,7 @@ export default async function Test({ params, searchParams }: PageProps<'/candida
       : <Twist {...same} papers={[...papers, { name: 'Your reply', text: test.reply }]} twist={copy.twist} answer={test.twistAnswer} />;
   }
 
-  const over = state === 'done' || state === 'marked';
+  const over = state === 'done';
   const choosing = !test.route || !!(await searchParams).choose;
   const screen = over ? <Finished {...test} />
     : test.closed ? <p className="mt-6">The last day to take this test was {showDay(test.closesOn)}. If you think that is a mistake, ask {test.company}.</p>
@@ -125,7 +125,7 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
       ]}</List>
       <List title="What we record, and who sees it">{[
         'We keep your changes to the contract, your reply and your answer about the new fact.',
-        'We also record how you work: the way of working you choose, when you make each change, to the minute, the order in which you change the clauses, and when you hand in. If you use our AI or your own, we record what you ask it and what you do with its suggestions.',
+        'We also record how you work: the way of working you choose, when you first open each file, when you make each change, to the minute, the order in which you change the clauses, and when you hand in. If you use our AI or your own, we record what you ask it and what you do with its suggestions.',
         'If you want to use your own AI key, make a new one with a small spending limit and delete it afterwards. It stays in the page you have open and goes straight to the AI company. We never see it.',
         'We don’t record each key you press, your mouse, or anything else on your screen.',
         `${company} sees all of this, with your name.`,

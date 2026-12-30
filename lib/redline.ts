@@ -47,6 +47,21 @@ async function inPieces(file: Uint8Array): Promise<Piece[][]> {
 // Added and then taken out again. The editor drops these words when it opens the file.
 const dropped = ({ added, gone }: Piece) => added !== undefined && gone !== undefined;
 
+// The contract with its changes, a list of pieces for each paragraph, for a page to show or an AI to read.
+export type Shown = { words: string; change?: 'added' | 'gone' };
+export async function withChanges(file: Uint8Array): Promise<Shown[][]> {
+  return (await inPieces(file)).map((paragraph) => paragraph.reduce<Shown[]>((all, piece) => {
+    const change = piece.added !== undefined ? 'added' : piece.gone !== undefined ? 'gone' : undefined;
+    // The end of a paragraph shows only if it was added or taken out itself.
+    if (dropped(piece) || (piece.words === '\n' && !change)) return all;
+    const words = piece.words === '\n' ? '¶' : piece.words;
+    const last = all.at(-1);
+    if (last && last.change === change) last.words += words;
+    else all.push({ words, ...(change && { change }) });
+    return all;
+  }, []));
+}
+
 // What each edit has left in the contract, found by its time: the words that it added and took
 // out, with a bar wherever anything else comes between them. Nothing for one that is gone.
 // Goes through the contract once, however many edits there are.

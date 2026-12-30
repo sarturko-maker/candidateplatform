@@ -11,7 +11,7 @@ import { ownModel } from './own-ai.ts';
 import { currentParagraphs, followUp, giveBack, hideTyping, measure, minuteOf, putIn, type Logged, type LoggedEdit } from './redline.ts';
 import type { Person } from './sign-in.ts';
 
-export type Stage = 'invited' | 'ready' | 'running' | 'twist' | 'done' | 'marked';
+export type Stage = 'invited' | 'ready' | 'running' | 'twist' | 'done';
 export type Route = 'by hand' | 'house AI' | 'own key';
 export type Tile = { id: string; jobTitle: string; company: string; closesOn: string; closed: boolean; waiting: boolean; state: Stage; minutes: number };
 export type Attempt = Omit<Tile, 'minutes'> & {
@@ -55,6 +55,8 @@ const yes = (me: Person, sql: string, values: unknown[]): Promise<boolean> =>
   asPerson(me.signInId, async (db) => (await db.query(`select ${sql} as yes`, values)).rows[0].yes);
 export const acceptRules = (me: Person, id: string, needs: string) => yes(me, 'app.accept_rules($1, $2)', [id, needs]);
 export const chooseRoute = (me: Person, id: string, route: Route) => yes(me, 'app.choose_route($1, $2)', [id, route]);
+// The first time that they open each file, while the clock is running. The database keeps only that.
+export const openFile = (me: Person, id: string, file: string) => yes(me, 'app.open_file($1, $2)', [id, file]);
 export const begin = (me: Person, id: string) => yes(me, 'app.begin_test($1)', [id]);
 
 // Which page is saving, its count of saves so far, and how many there had been when it opened.

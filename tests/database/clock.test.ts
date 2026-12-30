@@ -76,7 +76,7 @@ test('Begin pressed twice, or in two windows at once, starts the clock once', as
 });
 
 test('nobody can begin before the rules are accepted, extra time is answered and a way of working is chosen', () => asSystem(async (db) => {
-  for (const state of ['invited', 'done', 'marked']) expect(await begin(db, await invite(db, { state })), state).toBe(false);
+  for (const state of ['invited', 'done']) expect(await begin(db, await invite(db, { state })), state).toBe(false);
   expect(await begin(db, await invite(db, { state: 'invited', needs: 'More time' }))).toBe(false);
   const who = await invite(db);
   await db.query('delete from app.work_log where attempt_id = $1', [who.attemptId]);
@@ -223,7 +223,7 @@ test('nobody can reach another candidate’s test, even with its exact id', () =
 }));
 
 test.each([['invited', []], ['ready', ['client']], ['running', ['client', 'clause', 'contract', 'email', 'file', 'reply']],
-  ['twist', ['client', 'clause', 'contract', 'email', 'file', 'reply', 'twist']], ['done', []], ['marked', []], ['deleted', []]] as const)(
+  ['twist', ['client', 'clause', 'contract', 'email', 'file', 'reply', 'twist']], ['done', []], ['deleted', []]] as const)(
   'a candidate at "%s" is given only what that stage allows', (state, parts) => asSystem(async (db) => {
     const given = JSON.stringify(await open(db, world.a.candidates[state]) ?? {});
     expect([...new Set([...given.matchAll(/(?:hidden|secret|shown)-([a-z]+)/g)].map(([, part]) => part))].sort()).toEqual([...parts].sort());

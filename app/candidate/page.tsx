@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: `Your tests – ${siteName}` };
 
 function stands({ state, closed, waiting, company }: Tile) {
   if (state === 'running' || state === 'twist') return 'Started, and the clock is running';
-  if (state === 'done' || state === 'marked') return 'Done';
+  if (state === 'done') return 'Done';
   if (closed) return 'Closed';
   return waiting ? `Waiting for ${company} to answer you` : 'Not started';
 }

@@ -2,6 +2,7 @@
 SPEC.md
 BUILD-NOTES.md
 .claude/skills/write-a-test/
+.claude/skills/explain-an-answer/
 .fuse_hidden*
 *.zip
 

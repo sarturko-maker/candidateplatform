@@ -6,8 +6,9 @@ import { ActionForm, type Outcome } from '@/components/action-form';
 import { SignedInPage } from '@/components/signed-in-page';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { answerRequest, extraTimes, requests, role } from '@/lib/company';
+import { answerRequest, answers, extraTimes, requests, role } from '@/lib/company';
 import { field, isId, showDay } from '@/lib/forms';
+import { matterNames } from '@/lib/how-they-worked';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 
@@ -30,7 +31,7 @@ export default async function RolePage({ params }: PageProps<'/company/roles/[id
   const { id } = await params;
   const found = isId(id) ? await role(me, id) : undefined;
   if (!found) notFound();
-  const asked = await requests(me, id);
+  const [asked, handedIn] = [await requests(me, id), await answers(me, id)];
   return (
     <SignedInPage me={me} title={found.jobTitle}>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-3">
@@ -40,7 +41,22 @@ export default async function RolePage({ params }: PageProps<'/company/roles/[id
         </dd>
         <dt className="text-muted-foreground">They can take the test until</dt><dd>{showDay(found.closesOn)}</dd>
         <dt className="text-muted-foreground">Results deleted on</dt><dd>{showDay(found.deleteOn)}</dd>
+        {found.matters.length > 0 && <><dt className="text-muted-foreground">Shown first on each result</dt><dd>{matterNames(found.matters)}</dd></>}
       </dl>
+      <section aria-labelledby="answers" className="mt-12">
+        <h2 id="answers" className="text-xl font-semibold">Answers</h2>
+        {handedIn.length ? (
+          <ul className="mt-4 border-t">
+            {handedIn.map(({ id: attemptId, name, email }) => (
+              <li key={attemptId} className="border-b">
+                <Link href={`/company/results/${attemptId}`} className="flex flex-wrap gap-x-6 gap-y-1 px-1 py-4 hover:bg-muted">
+                  <span className="font-medium underline underline-offset-4">{name}</span><span className="text-foreground/75">{email}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-muted-foreground">Nobody has handed in yet. Each answer appears here as soon as it is in.</p>}
+      </section>
       {asked.length > 0 && (
         <section aria-labelledby="requests" className="mt-12">
           <h2 id="requests" className="text-xl font-semibold">What candidates asked for</h2>

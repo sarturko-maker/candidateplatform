@@ -11,12 +11,14 @@ import { longest } from '@/lib/forms';
 import { countWords, twistWords } from '@/lib/words';
 import { ContractPanel } from './contract-panel';
 import { TestFrame, WordCount } from './test-frame';
+import { useOpened } from './use-opened';
 import { useTestClock } from './use-test-clock';
 
 type Props = { id: string; title: string; author: string; saves: number; msLeft: number; papers: Paper[]; twist: string; answer: string };
 
 export function Twist({ id, title, author, saves, msLeft, papers, twist, answer }: Props) {
   const [words, setWords] = useState(answer);
+  const onOpen = useOpened(id);
   const started = useStarted();
   const clock = useTestClock({ id, part: 'twist', saves, msLeft, gather: async () => {
     const form = new FormData();
@@ -42,7 +44,7 @@ export function Twist({ id, title, author, saves, msLeft, papers, twist, answer 
           <WordCount id="answer-count" words={words} most={twistWords} />
         </div>
       </div>
-      <Workspace papers={papers} contract={contract} />
+      <Workspace papers={papers} onOpen={onOpen} contract={contract} />
     </TestFrame>
   );
 }

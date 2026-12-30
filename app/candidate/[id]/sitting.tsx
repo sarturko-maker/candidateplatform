@@ -15,6 +15,7 @@ import { Chat, type ChatStart } from './chat';
 import { ContractPanel, type Editor } from './contract-panel';
 import { forgetKey } from './own-key';
 import { TestFrame, WordCount } from './test-frame';
+import { useOpened } from './use-opened';
 import { useTestClock } from './use-test-clock';
 
 type Props = {
@@ -38,6 +39,7 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
   const [thinking, setThinking] = useState(false); // The contract can only be read while an AI works on it.
   const contractChanged = useRef(false);
   const swapping = useRef(false); // While the editor opens the last save, it has no contract to give.
+  const onOpen = useOpened(id);
   const started = useStarted();
 
   const clock = useTestClock({ id, part: 'main', saves, msLeft, gather: async (wordsOnly) => {
@@ -133,7 +135,7 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
   ].filter(Boolean).join(' ');
   return (
     <TestFrame title={title} clock={clock} msLeft={msLeft} warnings={[5, 1]} button="Hand in" ask="Hand in the contract and your reply?" about={about}>
-      <Workspace papers={papers} start={emailName} contract={<div inert={held} className={cn('h-full', held && 'opacity-60')}>{contract}</div>} top={<p className="mb-5 text-sm">You act for: {actsFor}</p>}
+      <Workspace papers={papers} onOpen={onOpen} start={emailName} contract={<div inert={held} className={cn('h-full', held && 'opacity-60')}>{contract}</div>} top={<p className="mb-5 text-sm">You act for: {actsFor}</p>}
         chat={{ open: route !== 'by hand', box: (
           <Chat id={id} {...chat} way={route === 'by hand' ? null : route} email={papers[0].text} files={papers.slice(1)}
             save={async () => (await save())?.result === 'saved'} read={asWords} putIn={putIn} lock={setThinking} />

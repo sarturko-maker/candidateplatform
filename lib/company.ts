@@ -1,6 +1,7 @@
 // What a company's people do: their team and their roles. Everything here runs
 // with the database's access rules, so one company can't reach another's.
 import { asPerson } from './db.ts';
+import type { LineKey } from './how-they-worked.ts';
 import type { Person } from './sign-in.ts';
 
 export type Teammate = { id: string; name: string; email: string };
@@ -8,6 +9,8 @@ export type Role = {
   id: string; jobTitle: string; test: string; testId: string; ownTest: boolean; closesOn: string; deleteOn: string;
   closed: boolean; // The last day has passed.
   waiting: number; // Candidates who asked for something and have no answer yet.
+  answers: number; // Candidates who have handed in.
+  matters: LineKey[]; // The lines about how someone worked that come first on each result.
 };
 
 // `left` is how many more candidates the company may invite in its trial.
@@ -42,25 +45,31 @@ export const removeTeammate = (me: Person, id: string) => asPerson(me.signInId, 
 const open = `r.closes_on >= (now() at time zone 'Europe/London')::date`; // Until midnight on the last day.
 const roleColumns = `r.id, r.job_title as "jobTitle", v.title as test, v.id as "testId", v.kind = 'company' as "ownTest",
   r.closes_on::text as "closesOn", r.delete_on::text as "deleteOn",
-  (select count(*)::int from app.attempt where role_id = r.id and state = 'invited' and needs <> '' and ${open}) as waiting, not ${open} as closed
+  (select count(*)::int from app.attempt where role_id = r.id and state = 'invited' and needs <> '' and ${open}) as waiting,
+  (select count(*)::int from app.attempt where role_id = r.id and state = 'done') as answers, r.matters, not ${open} as closed
   from app.role r join app.test_version v on v.id = r.test_version_id`;
 
-export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, async (db) =>
-  (await db.query(`select ${roleColumns} order by r.closes_on desc, r.created_at desc`)).rows);
+// An answer whose page was closed is in once its time is up, so each of these looks first.
+export const roles = (me: Person): Promise<Role[]> => asPerson(me.signInId, async (db) => {
+  await db.query('select app.settle_answers()');
+  return (await db.query(`select ${roleColumns} order by r.closes_on desc, r.created_at desc`)).rows;
+});
 
-export const role = (me: Person, id: string): Promise<Role | undefined> => asPerson(me.signInId, async (db) =>
-  (await db.query(`select ${roleColumns} where r.id = $1`, [id])).rows[0]);
+export const role = (me: Person, id: string): Promise<Role | undefined> => asPerson(me.signInId, async (db) => {
+  await db.query('select app.settle_answers()');
+  return (await db.query(`select ${roleColumns} where r.id = $1`, [id])).rows[0];
+});
 
 // The company's own tests, and the templates once the admin has approved the company.
 export const testsToChoose = (me: Person): Promise<{ id: string; title: string; about: string; kind: 'company' | 'template' }[]> =>
   asPerson(me.signInId, async (db) =>
     (await db.query(`select id, title, about, kind from app.test_version where state = 'live' and kind <> 'demo' order by kind, title`)).rows);
 
-type NewRole = { jobTitle: string; testId: string; closesOn: string; deleteOn: string };
+type NewRole = { jobTitle: string; testId: string; closesOn: string; deleteOn: string; matters?: LineKey[] };
 
 // `closesOn` is the last day to take the test. With no deletion date, results are
 // kept for 12 months after it.
-export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: NewRole) =>
+export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn, matters = [] }: NewRole) =>
   asPerson(me.signInId, async (db): Promise<{ id: string } | { problem: string }> => {
     const { rows: [day] } = await db.query(
       `select $1::date >= (now() at time zone 'Europe/London')::date as "closesLater",
@@ -72,8 +81,8 @@ export const addRole = (me: Person, { jobTitle, testId, closesOn, deleteOn }: Ne
     const live = await db.query(`select from app.test_version where id = $1 and state = 'live' and kind <> 'demo'`, [testId]);
     if (!live.rowCount) return { problem: 'That test is no longer available. Choose another.' };
     const { rows: [added] } = await db.query(
-      `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on)
-       values ($1, $2, $3, $4, $5) returning id`, [me.companyId, jobTitle, testId, closesOn, last]);
+      `insert into app.role (company_id, job_title, test_version_id, closes_on, delete_on, matters)
+       values ($1, $2, $3, $4, $5, $6) returning id`, [me.companyId, jobTitle, testId, closesOn, last, matters]);
     return added;
   });
 
@@ -83,6 +92,12 @@ export const requests = (me: Person, roleId: string): Promise<Request[]> => asPe
   (await db.query(
     `select a.id, p.name, p.email, a.needs, a.state <> 'invited' as answered, a.extra_time_percent as "extraTime"
      from app.attempt a join app.person p on p.id = a.person_id where a.role_id = $1 and a.needs <> '' order by answered, p.name`, [roleId])).rows);
+
+// The candidates who have handed in, by name.
+export const answers = (me: Person, roleId: string): Promise<{ id: string; name: string; email: string }[]> => asPerson(me.signInId, async (db) =>
+  (await db.query(
+    `select a.id, p.name, p.email from app.attempt a join app.person p on p.id = a.person_id
+     where a.role_id = $1 and a.state = 'done' order by p.name, p.email`, [roleId])).rows);
 
 export const extraTimes = [0, 25, 50, 100]; // Per cent.
 // Opens the test to the candidate. False if it has been answered already, or isn't this company's.

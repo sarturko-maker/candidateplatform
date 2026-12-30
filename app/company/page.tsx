@@ -40,6 +40,7 @@ export default async function CompanyHome() {
                 <Link href={`/company/roles/${role.id}`} className="flex flex-wrap gap-x-6 gap-y-1 px-1 py-4 hover:bg-muted">
                   <span className="mr-auto font-medium">{role.jobTitle}</span>
                   {role.waiting > 0 && <span className="font-medium">{role.waiting === 1 ? 'One candidate is' : `${role.waiting} candidates are`} waiting for your answer</span>}
+                  {role.answers > 0 && <span className="font-medium">{role.answers === 1 ? 'One answer is' : `${role.answers} answers are`} in</span>}
                   <span className="text-foreground/75">Test open until {showDay(role.closesOn)}</span>
                 </Link>
               </li>

@@ -1,6 +1,7 @@
 // Stands in for the AI's answers, so that the site can be tried and checked
 // without it. All made up. This file is public, so nothing here can be part of a
 // test that is sold, and it isn't built the way a real one is.
+import type { Account } from './account.ts';
 import type { Asked } from './ai.ts';
 import type { Edit } from './ai-chat.ts';
 import type { Draft, Plan } from './draft-shape.ts';
@@ -83,3 +84,10 @@ export function preparedEdits(contract: string[]): Edit[] {
     return end && whole.split(end).length === 2 ? [{ target_text: end, new_text: `${end.slice(0, -1)}, as the prepared answer says.` }] : [];
   }).slice(0, 3);
 }
+
+// The same for every candidate, so it says so first.
+export const preparedAccount: Account = {
+  howTheyWorked: 'This is a prepared example, not the AI’s own work. The real one says which clauses they took first, how they briefed an AI, and what they did with its edits.',
+  whatTheyLookedAt: 'The real one says which files they opened and when, and whether the answer uses what is in them.',
+  judgementCalls: [{ point: 'The real one describes a few of their choices: what they changed, what they left alone and what they raised in the reply. It quotes their own words.', quote: '' }],
+};

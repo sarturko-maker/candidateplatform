@@ -23,6 +23,7 @@ type Props = {
   top?: React.ReactNode; // Above the list of files.
   writing?: { name: string; box: React.ReactNode }; // Below it, such as the reply.
   chat?: { open: boolean; box: React.ReactNode }; // Between the files and the contract. `open` is how it starts.
+  onOpen?: (name: string) => void; // Each time someone opens the email or a file.
 };
 
 // With less room than this, the contract needs all of it. The files then fold down to a strip of icons, and open over the contract.
@@ -35,7 +36,7 @@ const watch = (chatting: boolean) => (changed: () => void) => {
   return () => query.removeEventListener('change', changed);
 };
 
-export function Workspace({ papers, start = 'Contract', contract, top, writing, chat }: Props) {
+export function Workspace({ papers, start = 'Contract', contract, top, writing, chat, onOpen }: Props) {
   const [chatting, setChatting] = useState(chat?.open ?? false);
   const panel = useRef<PanelImperativeHandle>(null);
   const width = useRef(chatWidth.start); // The chat's last width, to open it at again.
@@ -48,6 +49,7 @@ export function Workspace({ papers, start = 'Contract', contract, top, writing, 
   const show = (name: string) => {
     setOpen((now) => (name === 'Contract' || now.includes(name) ? now : [...now, name]));
     setTab(name);
+    onOpen?.(name);
     if (!wide) setFolded(true);
   };
   const Icon = closed ? PanelLeftOpen : PanelLeftClose;

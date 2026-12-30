@@ -23,7 +23,7 @@ async function leave() {
 export function SignedInPage({ me, title, big, note, children }: { me: Person; title: string; big?: boolean; note?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
-      <header className="border-b">
+      <header className="border-b print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
           <Link href={homes[me.kind]}><Brand /></Link>
           {links[me.kind].length > 0 && (
@@ -39,7 +39,7 @@ export function SignedInPage({ me, title, big, note, children }: { me: Person; t
           </form>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-6 py-10 print:max-w-none print:p-0">
         {note}
         <h1 className={cn('font-semibold tracking-tight', big ? 'mt-8 text-center text-4xl sm:text-5xl' : 'text-3xl')}>{title}</h1>
         {children}

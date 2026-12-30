@@ -2,13 +2,15 @@
 
 ## 1. Where we are
 
-**Chunk 6b, "Candidates' own keys", is built,** and the owner said "go" on 30 December 2026. No model had been tried with a real key through `scripts/try-models.ts` by then, so every one except Kimi K3.2 Flash on Fireworks is off the list, and Anthropic, OpenAI and OpenRouter with them. Kimi had edited a contract through the site's code that day. The code and the tests for all four companies are still there. **To bring a model back,** the owner tries it with a real key, and it moves from `untried` to `models` in `lib/own-ai.ts`.
+**Chunk 7, "The result", is half built.** It is on the branch `chunk-7-the-result`, with no pull request yet. Carry on with it there. Section 6 says what is there and what is left. The owner hasn't seen it, so there is nothing for him to accept: if he types "go" now, it means finish chunk 7, not start chunk 8.
 
-Next is chunk 7, "The result".
+Sections 2 to 5 describe the site as it was at the end of chunk 6b. Rewrite them when chunk 7 is done.
 
-Chunks 1 to 6 are merged into `main`, and the owner has accepted them.
+Chunks 1 to 6b are merged into `main`, and the owner has accepted them.
 
-**His local database is up to date,** with `db/007-working-with-ai.sql` in it. Ask before `npm run reset`, because it wipes the tests he has written.
+**Which models candidates can use.** When the owner said "go" to chunk 6b on 30 December 2026, no model had been tried with a real key through `scripts/try-models.ts`. So every one except Kimi K3.2 Flash on Fireworks is off the list, and Anthropic, OpenAI and OpenRouter with them. Kimi had edited a contract through the site's code that day. The code and the tests for all four companies are still there. **To bring a model back,** the owner tries it with a real key, and it moves from `untried` to `models` in `lib/own-ai.ts`.
+
+**His local database is up to date with `main`,** with `db/007-working-with-ai.sql` in it. It doesn't have `db/008-the-result.sql`, so the company's pages and the candidate's test won't work properly on his site from the chunk 7 branch. On `main` they do. Don't add 008 to his database until chunk 7 is done, because the file may still change and can't be run twice. Ask before `npm run reset`, because it wipes the tests he has written.
 
 **The owner set `AI=live` on 30 December 2026** and tried the real AI in the chat. Two instructions worked, in 3 and 23 seconds. Trying it for writing tests (chunk 4b) is still to do. Section 6 says how.
 
@@ -253,22 +255,51 @@ The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and th
 
 On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage.
 
-**The owner's database is up to date.** On any other laptop that has data to keep, stop the site and add this chunk's file:
+**First, finish chunk 7.** Read "The AI's account" in `BUILD-NOTES.md` and "The result" in `SPEC.md`, then compare the branch with `main`.
 
-`psql postgres://site:site@localhost:5432/site -1 -f db/007-working-with-ai.sql`
+What is there:
 
-It ends with `GRANT`. Run a second time, it stops with an error and changes nothing.
+- `db/008-the-result.sql` takes out the marks, opens an answer to the company as soon as it is in, and adds `app.account` and the functions for the result.
+- `lib/how-they-worked.ts` has the lines about how someone worked. `lib/account.ts` has the shape of the AI's account and the rules that each one is checked against. `lib/result.ts` puts a result together. `describe` in `lib/ai.ts` asks the AI.
+- `app/company/results/[id]/` is the page, the Word download and the request for the account. `app/candidate/[id]/opened/` records the first opening of each file.
+- A role now has up to three lines that come first on every result, picked when it is added.
+- The private instructions are in `.claude/skills/explain-an-answer/`, on the owner's laptop only. They are a first outline, so ask him to read them. Never commit or quote them.
 
-**First, finish chunk 6b with the owner.**
+What has been checked, on 30 December 2026: types, who may import what, and all 323 unit and database tests pass. **No browser test has been run on this branch, nobody has opened the result in a browser, nobody has checked that it prints on one page, and the real AI hasn't been asked for an account.**
+
+What is left:
+
+1. Database tests: the result and the account with `AI=prepared`; an answer that gives the AI orders; an account that breaks a rule, turned away and asked for again; the 30 requests a day; two people opening a result at once; a closed page settled; each file recorded once; the candidate's name and number not sent.
+2. Browser tests: the company sees the result as soon as the candidate hands in; the picked lines come first; accessibility; one page as a PDF with the longest account allowed. `unpdf` is installed and can count the pages.
+3. Add the account to `tests/unit/instructions.test.ts`, and check that the tests for leaks cover it.
+4. `prepared` in `AccountNow` (`lib/result.ts`) isn't shown anywhere. Use it or take it out.
+5. Line 12 of `.claude/claude-security-guidance.md` still speaks of marking.
+6. Look again at whether a release of the editor has the fix for its save fault (section 4).
+7. Then the steps for finishing a chunk in `CLAUDE.md`, with the subagent's comparison, `DECISIONS.md` and `TODO.md`.
+8. At the end the owner stops the site, adds 008 to his database and loads the instructions: `psql postgres://site:site@localhost:5432/site -1 -f db/008-the-result.sql`, then `npm run skill`.
+
+Choices made so far, which still have to go into `DECISIONS.md` and be told to the owner:
+
+- One state, `done`, serves for both `done` and `answered` in `BUILD-NOTES.md`, since both start at the same moment.
+- The result shows the contract as ordinary web text with additions and deletions, not in the editor, so that it works on a phone. The Word file can be downloaded.
+- The AI is asked for the account when a company first opens the result, once at a time. The account is kept. Each request counts towards the company's 30 a day, and an account that breaks a rule is asked for once more.
+- The AI also gets the email and the files, because it has to say whether the answer uses them. The candidate's name and address are taken out, and the number isn't sent.
+- "Then by hand" is worked out from typing dated after the last instruction.
+- Choosing an own key and not using it is never shown. Choosing the site's AI and never asking it reads "By hand, after choosing the site's AI".
+- The lines to show first are picked when the role is added.
+- Files opened during the twist are recorded too.
+- `app.ai_score` stays, because `SPEC.md` still has it.
+
+The owner has been told that an account should cost about half a US cent, or 1 to 2 cents if the AI thinks for long or is asked twice. That is an estimate, so measure it with the first real one.
+
+**When the owner has keys for the other companies,** he can bring their models back.
 
 1. He runs `node scripts/try-models.ts` once for each company that he has a key for. It prints "passed" or "FAILED" for each model, and the clauses as they would then read. He is a lawyer, so ask what he thinks of the wording too.
-2. Take the models that failed off `lib/own-ai.ts`. The tests read the list, so they need no change unless a company goes altogether.
+2. Move the models that passed from `untried` to `models` in `lib/own-ai.ts`. The tests read the list.
 3. He makes one edit in a real test with a key from each company. That is the only proof that a real browser can do it. On 30 December 2026 all four said that a web page may call them, but nobody has made a real call from the page yet.
 4. He agrees the list and the words on the rules page and the brief.
 
 On that day he had keys for OpenRouter and Fireworks, expected credit from Anthropic, and still had to sort out OpenAI. If one stays without a key, ask whether to leave that company out for now. Mistral Large 4 is on the list for OpenRouter, so he can compare it without a key from Mistral.
-
-**After that, chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
 
 **The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little.
 

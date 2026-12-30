@@ -95,6 +95,23 @@ test('a file opens only for the company it belongs to, even with the exact link'
   expect((await open(request, forged, as('company a'))).status()).toBe(404);
 });
 
+test('a result opens only for the company it belongs to, once the answer is in', async ({ request }) => {
+  const { world, as } = await newSetting();
+  for (const state of states) for (const viewer of viewers) {
+    const page = `/company/results/${world.a.candidates[state].attemptId}`;
+    const allowed = viewer === 'company a' && state === 'done';
+    const wrong = viewer === 'signed out' || viewer === 'forged cookie' ? 307 : 404;
+    for (const part of ['', '/contract']) {
+      const response = await open(request, page + part, as(viewer));
+      expect(response.status(), `${viewer} at ${state} ${part}`).toBe(allowed ? 200 : wrong);
+      if (!allowed) expect(await response.text()).not.toMatch(/(secret|hidden)-/);
+    }
+    const asked = await request.post(`${page}/account`, { headers: as(viewer), maxRedirects: 0 });
+    expect(asked.status(), `${viewer} asking for the account at ${state}`).toBe(allowed ? 200 : wrong);
+    if (!allowed) expect(await asked.text()).not.toMatch(/(secret|hidden)-/);
+  }
+});
+
 test('a candidate’s test opens only for them, and each part of it only at its stage', async ({ request }) => {
   const { world, as } = await newSetting();
   const save = { part: 'main', page: crypto.randomUUID(), base: '0', turn: '1', words: 'Not mine', last: 'pressed' };
@@ -120,11 +137,13 @@ test('a candidate’s test opens only for them, and each part of it only at its 
       const asked = await request.post(`${page}/ask`, { headers: as(viewer), data: { way: 'house AI', instruction: 'Not mine', files: [] }, maxRedirects: 0 });
       if (viewer === 'candidate') expect(await asked.json()).toEqual({ over: true });
       else expect(asked.ok(), `${viewer} asking the AI at ${state}`).toBe(false);
+      const told = await request.post(`${page}/opened`, { headers: as(viewer), data: { file: 'Policy' }, maxRedirects: 0 });
+      expect(told.status(), `${viewer} opening a file at ${state}`).not.toBe(204);
       const looked = await request.get(`${page}/ask`, { headers: as(viewer), maxRedirects: 0 });
       expect(looked.ok() ? await looked.json() : { asks: [] }, `${viewer} looking at the chat at ${state}`).toMatchObject({ asks: [] });
     }
   }
-  const { rows } = await asSystem((db) => db.query(`select from app.answer where reply = 'Not mine' union all select from app.work_log where detail->>'instruction' = 'Not mine'`));
+  const { rows } = await asSystem((db) => db.query(`select from app.answer where reply = 'Not mine' union all select from app.work_log where detail->>'instruction' = 'Not mine' or event = 'file'`));
   expect(rows).toEqual([]);
 
   // The closing day shuts it, for practice too.
