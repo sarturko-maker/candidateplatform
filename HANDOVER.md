@@ -275,8 +275,13 @@ What is left:
 4. `prepared` in `AccountNow` (`lib/result.ts`) isn't shown anywhere. Use it or take it out.
 5. Line 12 of `.claude/claude-security-guidance.md` still speaks of marking.
 6. Look again at whether a release of the editor has the fix for its save fault (section 4).
-7. Then the steps for finishing a chunk in `CLAUDE.md`, with the subagent's comparison, `DECISIONS.md` and `TODO.md`.
-8. At the end the owner stops the site, adds 008 to his database and loads the instructions: `psql postgres://site:site@localhost:5432/site -1 -f db/008-the-result.sql`, then `npm run skill`.
+7. Four faults that an automated security review found on 30 December 2026. Each was confirmed with a made-up contract or in the code. All need a request made by hand, not our page, but a candidate can make one. Fix each with a test:
+   - **The Word download passes on whatever is in the saved file.** A link to an outside template survives `readContract` and `hideTyping`, and Word may fetch it on the company's computer. Build the download from a new file by `writeContract`, and copy in only the words and the tracked changes.
+   - **Wording changed without tracking isn't shown.** With "30 days" changed to "90 days" in the file itself, the result shows no change at all, and the AI isn't told either. Compare `originalParagraphs` with the contract that was given out, and show the rest as changes too. The "Word route" in `BUILD-NOTES.md` has the method.
+   - **One bad entry in the list of changes breaks the result.** `[null]` passes the save route, and `howTheyWorked` then throws, so the company can't open the page. Refuse it on saving, and make the reader put up with it.
+   - **Nothing limits what `toDescribe` sends to the AI.** `askHouse` has `longestContract`, and the account needs the same, with a limit for the instructions and edits too. Check it before the request is counted.
+8. Then the steps for finishing a chunk in `CLAUDE.md`, with the subagent's comparison, `DECISIONS.md` and `TODO.md`.
+9. At the end the owner stops the site, adds 008 to his database and loads the instructions: `psql postgres://site:site@localhost:5432/site -1 -f db/008-the-result.sql`, then `npm run skill`.
 
 Choices made so far, which still have to go into `DECISIONS.md` and be told to the owner:
 
