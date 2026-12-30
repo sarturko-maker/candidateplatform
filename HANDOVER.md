@@ -2,7 +2,7 @@
 
 ## 1. Where we are
 
-**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. When the owner says "go", make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 7, "The result".
+**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. The next step is the comparison of two AIs in section 6. If the owner says "go" before it is done, ask whether he wants to skip it. Then make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 7, "The result".
 
 Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
@@ -247,7 +247,14 @@ It ends with `GRANT`. Run a second time, it stops with an error and changes noth
 
 **Next is chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
 
-**The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little. Before he accepts chunk 6 for good, put one contract through DeepSeek and Mistral Large 4 with the same instructions and show him both redlines. The second needs a Mistral key.
+**The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little.
+
+**First, DeepSeek and Kimi side by side.** The owner wants this before he accepts chunk 6. Put one made-up contract through both with the same instructions, and show him both redlines. On 30 December 2026 he chose Kimi K3.2 Flash in place of Mistral.
+
+- The same Fireworks key works for both. The model is `accounts/fireworks/models/kimi-k3p2-flash`.
+- It has no US-only version, so Fireworks' US address should refuse it with error 403. For this one comparison use `https://api.fireworks.ai/inference/v1/chat/completions`, with a made-up contract only. It can't become the house AI unless Fireworks offers it in the US or the owner changes that rule. Kimi K3.1 Pro does have a US version, `accounts/fireworks/routers/kimi-k3p1-pro-us`.
+- Prices for a million tokens in and out, on 30 December 2026: Kimi K3.2 Flash 0.30 and 1.20 US dollars, DeepSeek 1214 in the US 0.1875 and 0.75. One instruction should cost under a cent on either.
+- Load his settings the way `npm run check:live` does, and never print the key. Set the other model and address for that one run, and leave his file alone.
 
 **Finishing chunk 4b.**
 

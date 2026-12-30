@@ -8,16 +8,16 @@ As of 30 December 2026.
 
 For the owner:
 
-- [ ] **DeepSeek and Mistral side by side,** on one contract with the same instructions. `BUILD-NOTES.md` asks for it before chunk 6 is accepted. It needs a Mistral key and costs money, or the owner can decide to skip it.
 - [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
 - [ ] **Supply the privacy policy,** before a real company or candidate uses the site.
 - [ ] **Create the email address** for "Contact us".
 - [ ] **Decide whether to count visitors.** See "Later".
-- [ ] **Check two settings at Fireworks:** the one that blocks storage and the one that keeps work in the US.
+- [ ] **Check two settings at Fireworks:** the one that blocks storage and the one that keeps work in the US. Turn the second on only after the comparison with Kimi below, because it would refuse that model.
 - [ ] **Check that malware alerts are on** in GitHub, under Settings, then Advanced Security. Dependabot's alerts are on. Its automatic upgrades are off, because the owner wants to be asked first.
 
 For Claude:
 
+- [ ] **DeepSeek and Kimi K3.2 Flash side by side,** on one made-up contract with the same instructions. First thing in the next session, before chunk 6 is merged. The owner chose Kimi on 30 December 2026 in place of Mistral, because the same Fireworks key works for both. `HANDOVER.md` section 6 says how.
 - [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
 - [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
 - [ ] **Refuse the sixth candidate** in a company's trial (chunk 8).
