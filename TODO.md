@@ -8,6 +8,7 @@ As of 30 December 2026.
 
 For the owner:
 
+- [ ] **Get a Mistral key,** for the comparison below. Fireworks doesn't offer Mistral Large 4.
 - [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
 - [ ] **Supply the privacy policy,** before a real company or candidate uses the site.
 - [ ] **Create the email address** for "Contact us".
@@ -17,7 +18,8 @@ For the owner:
 
 For Claude:
 
-- [ ] **DeepSeek and Kimi K3.2 Flash side by side,** on one made-up contract with the same instructions. First thing in the next session, before chunk 6 is merged. The owner chose Kimi on 30 December 2026 in place of Mistral, because the same Fireworks key works for both. `HANDOVER.md` section 6 says how.
+- [ ] **DeepSeek, Kimi K3.2 Flash and Mistral Large 4 side by side,** on one made-up contract with the same instructions, to see whether the models can do the work. First thing in the next session, before chunk 6 is merged. `HANDOVER.md` section 6 says how.
+- [ ] **A chunk to harden candidates' own keys.** The owner asked for it on 30 December 2026. Today only Anthropic keys work, with any of its models that can answer in a fixed shape. Suggested: a list of named AI companies and of models that we have tried on a contract, and nothing else. Agree its place and its row in `BUILD-NOTES.md` with the owner first.
 - [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
 - [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
 - [ ] **Refuse the sixth candidate** in a company's trial (chunk 8).

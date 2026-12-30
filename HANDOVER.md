@@ -249,9 +249,9 @@ It ends with `GRANT`. Run a second time, it stops with an error and changes noth
 
 **The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little.
 
-**First, DeepSeek and Kimi side by side.** The owner wants this before he accepts chunk 6. Put one made-up contract through both with the same instructions, and show him both redlines. On 30 December 2026 he chose Kimi K3.2 Flash in place of Mistral.
+**First, DeepSeek, Kimi and Mistral side by side.** The owner wants this before he accepts chunk 6. Put one made-up contract through all three with the same instructions, and show him the redlines. He wants to see whether the models can do the work. Start with DeepSeek and Kimi if he has no Mistral key yet.
 
-- The same Fireworks key works for both. The model is `accounts/fireworks/models/kimi-k3p2-flash`.
+- The same Fireworks key works for DeepSeek and Kimi. Mistral Large 4 isn't on Fireworks, so it needs the owner's own Mistral key. Kimi's model is `accounts/fireworks/models/kimi-k3p2-flash`.
 - It has no US-only version, so Fireworks' US address should refuse it with error 403. For this one comparison use `https://api.fireworks.ai/inference/v1/chat/completions`, with a made-up contract only. It can't become the house AI unless Fireworks offers it in the US or the owner changes that rule. Kimi K3.1 Pro does have a US version, `accounts/fireworks/routers/kimi-k3p1-pro-us`.
 - Prices for a million tokens in and out, on 30 December 2026: Kimi K3.2 Flash 0.30 and 1.20 US dollars, DeepSeek 1214 in the US 0.1875 and 0.75. One instruction should cost under a cent on either.
 - Load his settings the way `npm run check:live` does, and never print the key. Set the other model and address for that one run, and leave his file alone.
