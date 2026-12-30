@@ -2,19 +2,21 @@
 
 ## 1. Where we are
 
-**Chunk 5, "Sitting a test by hand", is finished,** on the branch `chunk-5-sitting-a-test`, in pull request 10. The owner has tried it. When he says "go", make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6, "Working with AI".
+**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. When the owner says "go", make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 7, "The result".
 
-Chunks 1 to 4d are merged into `main`, and the owner has accepted them.
+Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
-**The owner tried chunk 5 on 29 December 2026** and asked for two changes, which are made: a way to enlarge the contract, and redlines only, with no comments and no cards beside the contract. He could sit a test, so his local database matches the code. Ask before `npm run reset`, because it wipes the tests he has written.
+**His local database needs one new file,** `db/007-working-with-ai.sql`. It only adds, so nothing he has written is lost. The command is in section 6. Ask before `npm run reset`, because it wipes the tests he has written.
 
-**One thing is left in chunk 4b: trying the real AI.** That waits for the owner to set `AI=live` in his `.env.local`. Section 6 says how.
+**Two things wait for the owner to set `AI=live`** in his `.env.local`: trying the real AI for writing tests (chunk 4b), and trying it in the chat, with the two redlines side by side that `BUILD-NOTES.md` asks for before he accepts chunk 6. Section 6 says how.
 
-`SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28 December 2026 about companies, the free trial, templates and demos. He wants to try the site once the candidate's side is built too, and then write a few tests.
+`SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28 and 29 December 2026.
 
 ## 2. What works
 
-New in chunk 5, once the database matches the code (section 1): sign in as kit@candidate.example, who has two tests to sit, or as priya@larkfield.example, whose role has a request for more time from Rowan. The rest works as before.
+New in chunk 6, once the database matches the code (section 1): choose "With our AI" or "With your own AI key" for a test. The chat is between the files and the contract. Ask for a change, and it goes into the contract as tracked changes. With `AI=prepared` the answers are always three edits to the ends of clauses, and the chat says so. Someone who works by hand can open the chat with the button at the foot of the left strip.
+
+To sit a test: sign in as kit@candidate.example, who has two tests to sit, or as priya@larkfield.example, whose role has a request for more time from Rowan. The rest works as before.
 
 - `npm run dev`, then http://localhost:3000 in Chrome. Type any made-up address, open http://localhost:3000/outbox and follow the link. Give a name and a company, and you are on that company's home page.
 - That home page has two choices. "Use a template" says that templates wait for approval, and shows the demos. "Create your own test" opens the AI way in. Below are the roles, what is left of the trial, and "Contact us".
@@ -36,12 +38,28 @@ New in chunk 5, once the database matches the code (section 1): sign in as kit@c
 - The sample data has one whole made-up test, "Plant care agreement". It is live and two roles use it, so it is locked. Open its preview to see what a candidate gets.
 - The admin can also add a company, which is approved from the start, with the first person on its team, adds or removes people on any team, records orders and marks them as paid.
 - A company adds a role with a test and the last day to take it, and adds or removes colleagues.
-- A candidate sees a tile for each invitation. A test goes through the rules, the choice of how to work, the brief, Begin, the workspace, the twist and a thank-you page. Only working by hand is open until chunk 6.
+- A candidate sees a tile for each invitation. A test goes through the rules, the choice of how to work, the brief, Begin, the workspace, the twist and a thank-you page. All three ways of working are open.
 - `npm run check` runs four checks: types, who may import what, unit and database tests, and browser and accessibility tests. The same command runs on GitHub, and `main` accepts nothing until it passes. GitHub also runs the browser tests in Firefox and in WebKit, the engine behind Safari.
 
 ## 3. How it fits together
 
-New in chunk 5:
+New in chunk 6:
+
+- `lib/ai-chat.ts`: what an AI is told in the chat, the shape of its answer and how it is read. Our server and the candidate's browser both use it, so everything in it is public.
+- `suggest` and `houseAi` in `lib/ai.ts`: our AI. `AiProblem` has the reason alone in `why`.
+- `db/007-working-with-ai.sql`: `start_ask` counts the ten instructions, fixes the model for the test and records a switch. `end_ask` stores the answer. Its `way` has to match, so that a browser can't report our AI as failed and get an instruction back. `my_asks` gives them back while the main part runs. `save_work` has a new argument, `asks`.
+- Each instruction is one `instruction` event in `app.work_log`. Its `detail` holds the way, the words, the files, the model, the state (`waiting`, `answered` or `failed`) and the edits. An edit that went in has a `stamp`, `was` (what it left in the contract) and an `outcome`: `kept`, `changed`, `thrown out`, `no change` or `refused`. One with no outcome never went in. **Chunk 7 counts from these.** Leave out `no change` and `refused`.
+- `putIn` and `followUp` in `lib/redline.ts` put edits in and work out the outcomes from the Word file, by each edit's time.
+- The editor drops words that were added and then taken out, as soon as it opens a file. So an edit's `taken` holds any that it took out, with their date and the words on either side. When the candidate undoes that edit, the page saves with `undone`, the edit's time. `giveBack` puts the words back in that save, and the page opens the result.
+- If the answer to a save that put edits in is lost, the page's later saves name that instruction in `without`. Its edits then count as never having gone in.
+- The order of events: the page saves, the AI answers, and the next save carries `ask`, the id of the answer. `saveWork` puts its edits into the contract in that save, and the page opens the result. If the answer to that save is lost, sending it again is safe, because the edits go into whatever contract the page sends.
+- `app/candidate/[id]/ask/route.ts`: asks our AI, or records an instruction to a candidate's own AI and then its answer. A `GET` lists them all, for a page that lost the connection while it waited.
+- `own-key.ts` holds a candidate's key in one variable and is the only file that talks to Anthropic. `key-box.tsx` is where it is typed, on the brief and in the chat. `chat.tsx` is the panel.
+- `save` in `use-test-clock.ts` makes one save now, in turn with the others.
+- `next.config.ts` sends the rule on where pages may connect. **A new outside service has to be added there** if the browser talks to it.
+- `tests/browser/sit.ts` has what the browser tests of sitting a test share.
+
+From chunk 5:
 
 - `db/006-sitting-a-test.sql`: everything a candidate may do to an attempt, as functions that work out the stage from the database's clock first. `open_attempt` gives only what the stage allows. `accept_rules`, `choose_route`, `begin_test`, `save_work` and `save_twist` change it. `answer_request` is the company's answer about extra time. `settle` moves an attempt on once a part is over: when it is handed in, or 5 seconds after its deadline.
 - In the same file, the columns that a company can read directly in `app.attempt` and `app.answer` are cut down, because marking was going to hide how someone worked. Chunk 7 opens what the result needs. Later chunks open more by functions of their own, never by opening the columns.
@@ -146,7 +164,7 @@ From earlier chunks:
 - The Geist font comes from the `geist` package, so neither the build nor a visitor's browser contacts Google. Its licence is at `/licences/geist/`.
 - `npx playwright test` uses Chromium. GitHub sets `BROWSER_ENGINE` to run the same tests in `firefox` and `webkit`, which aren't installed on the laptop.
 - WebKit is slow with this editor. After fast typing a save waits until the page has caught up, which took a few seconds on the laptop and over 15 on GitHub's slower computers. Nothing was lost. Try it in Safari on a real Mac before chunk 5 settles how often to save.
-- The editor stays on 0.7.1. On 28 December 2026 the fix for its save fault was still an open pull request, and the latest release, 0.8.0, doesn't have it. Look again before chunk 6.
+- The editor stays on 0.7.1. On 28 December 2026 the fix for its save fault was still an open pull request, and the latest release, 0.8.0, doesn't have it. It was the same on 29 December. Look again before chunk 7.
 - If the editor loses its place, `save()` or `readReview()` throws an error whose `code` is `editor-not-ready`. Reload the last save then.
 - In a Postgres function, an argument with the same name as a table hides the table. `has_closed` takes `which_role` for that reason.
 - A test version has a limited number of made-up names. A database test that adds many candidates has to give it a fresh one each time, as `invite` does in `clock.test.ts`.
@@ -154,7 +172,12 @@ From earlier chunks:
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
-- In chunk 6, leave comments out of the AI's edits, because nobody would see them. A candidate throws out an AI edit with "Undo this change". Check that it takes the whole edit, because Adeu marks only the words that differ.
+- The editor's `applyEdits` refuses to insert text beside a word that is struck out (`tracked-revision-conflict`). That is why our server puts words back.
+- Adeu marks only the words that differ, so one edit by the AI can be several changes. They share a time in whole seconds. What is typed has a time ending in `.001Z`. Never round one into the other.
+- Loading another file into the editor brings a new set of commands. Anything that listens to `editor.commands` has to start again, as `UndoChange` does.
+- At 75% and 110% some letters look smeared, on screens of ordinary sharpness. On sharper ones they don't. It is inside the editor, and was there before chunk 6. With the chat open, 110% is the size that fits a window 1,280 pixels wide.
+- The words that the browser tests look for can wrap differently from what is drawn, so a click can land a line too low. Pick a word early in its line.
+- The two kinds of test share one database, and the laptop's account can't make another, so they take turns. While working, run only the files that a change touches.
 - In the browser tests, look for words inside `.canvas-page-mirror`. That text is a few pixels to the left of what is drawn, more so at larger sizes, so aim at the middle of a word (`clickWord`) and near its top. People see no such gap: the cursor was measured against the drawn letters from 100% to 200%.
 - Playwright's recordings copy the 25 MB engine at each load and slow the tests several times over. They are off. A failed test leaves a picture.
 - A view skips the access rules of the table under it. `app.own_test` is safe only because of the line in it that asks for the company, so a change there needs the tests in `tests/database/company-tests.test.ts`.
@@ -164,11 +187,14 @@ From earlier chunks:
 
 ## 5. Not done
 
+- `SPEC.md` gives "House AI, then by hand" as an example of a route. Nothing records going back to working by hand. Chunk 7 has to work it out, for instance from changes made after the last instruction, or ask the owner.
 - An answer whose page was closed is settled only when someone opens the attempt. Chunk 7 and the timed job in chunk 8 must call `app.settle`.
 - No emails about extra time (chunk 8).
 - The admin can't reopen an attempt.
 - Chunk 8 has to delete the files under `attempt/<id>/` along with the rest.
-- The browser test of an AI edit arriving in the editor went with the trial page. Bring it back in chunk 6.
+- The real AI hasn't been tried in the chat, and `npm run check:live` doesn't cover it.
+- The admin can't change the model that a test was first sat with. If Fireworks withdraws it, that needs a tool or a line of SQL.
+- The rule in `next.config.ts` lets every page connect to Anthropic, not only the test. Chunk 9a should look at a stricter rule for scripts too, because it now allows the small ones inside pages.
 - The privacy policy has to be linked on the rules page before the first real candidate.
 - The trial's numbers are counted and shown, and nothing refuses an invitation yet. Chunk 8 must, in the database.
 - The result has to say when AI hasn't been tried on a company's own test (chunk 7). `kind` and `copied_from` tell which tests those are.
@@ -208,12 +234,15 @@ The owner agreed on 29 December 2026 to bring `SPEC.md`, `BUILD-NOTES.md` and th
 
 On the same day he decided that nobody marks on the site. AI explains how a candidate approached the work, the company gets the whole answer with the candidate's name, and decides elsewhere. The pages say so already. Chunk 7 builds it, and takes out the tables and the `marked` stage.
 
-**Next is chunk 6, "Working with AI".** Read "AI panel", "The house AI on Fireworks" and "Editor checks" in `BUILD-NOTES.md`, and "Four ways to work" in `SPEC.md`. Look first whether the fix for the editor's save fault is out. Write the tests about the candidate's own key first. What is there already:
+**Bring the owner's database up to date** without wiping it, with the site stopped:
 
-1. `applyAiEdits` and `measure` in `lib/redline.ts`, and an AI edit to try in `lib/sample-contract.ts`.
-2. `ways` in `app/candidate/[id]/page.tsx` has the two AI ways, switched off. `choose_route` in the database takes them already, and records a switch during the test.
-3. The chat goes between the files and the contract in `components/workspace.tsx`. On a narrow window it needs about 300 pixels, so the files fold down.
-4. An AI edit needs a save first and the contract loaded again afterwards. `use-test-clock.ts` sends one save at a time, so the edit has to take its turn there.
+`psql postgres://site:site@localhost:5432/site -1 -f db/007-working-with-ai.sql`
+
+It ends with `GRANT`. Run a second time, it stops with an error and changes nothing.
+
+**Next is chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
+
+**Trying the real AI in the chat.** Once the owner has set `AI=live`, choose "With our AI" on a test and ask for a change. Before he accepts chunk 6 for good, put one contract through DeepSeek and Mistral Large 4 with the same instructions and show him both redlines. The second needs a Mistral key.
 
 **Finishing chunk 4b.**
 

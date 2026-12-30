@@ -39,7 +39,7 @@ let turn = 0;
 const page = randomUUID();
 type Work = { reply?: string; parts?: string[]; handingIn?: boolean; page?: string; base?: number; turn?: number };
 const save = async (db: Db, who: Candidate, { reply = 'words', parts = [], handingIn = false, page: from = page, base = 0, turn: n = ++turn }: Work = {}) =>
-  (await call(db, who, 'save_work', from, base, n, reply, 'a.docx', '[]', '[]', 0, 0, parts, handingIn)).result;
+  (await call(db, who, 'save_work', from, base, n, reply, 'a.docx', '[]', '[]', 0, 0, parts, '[]', handingIn)).result;
 const saveTwist = async (db: Db, who: Candidate, words: string, sending = false) =>
   (await call(db, who, 'save_twist', page, 1, ++turn, words, sending)).result;
 const kept = async (db: Db, who: Candidate) => (await db.query(

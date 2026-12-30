@@ -2,6 +2,7 @@
 // without it. All made up. This file is public, so nothing here can be part of a
 // test that is sold, and it isn't built the way a real one is.
 import type { Asked } from './ai.ts';
+import type { Edit } from './ai-chat.ts';
 import type { Draft, Plan } from './draft-shape.ts';
 
 export const preparedPlan = ({ description }: Asked, change?: string): Plan => ({
@@ -72,3 +73,13 @@ export const preparedCopy = (template: Draft): Partial<Draft> => {
     otherSides: ['Willowmere', 'Oakhanger', 'Thornfield', 'Peartree'].map((place, i) => `${place} ${from + i} Example Limited`),
   };
 };
+
+// Three edits to whatever contract it is given, each to the end of a clause, so that a
+// candidate's side can be tried: keep one, change one and throw one out.
+export function preparedEdits(contract: string[]): Edit[] {
+  const whole = contract.join('\n');
+  return contract.slice(2).flatMap((clause) => {
+    const end = /(?:\S+\s+){4}\S+\.$/.exec(clause)?.[0];
+    return end && whole.split(end).length === 2 ? [{ target_text: end, new_text: `${end.slice(0, -1)}, as the prepared answer says.` }] : [];
+  }).slice(0, 3);
+}

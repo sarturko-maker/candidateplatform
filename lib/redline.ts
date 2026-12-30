@@ -1,9 +1,8 @@
 // Reads and changes the tracked changes in a contract. Server only.
 import { DocumentObject, RedlineEngine } from '@adeu/core';
+import type { Edit } from './ai-chat.ts';
 import { unpackedSize } from './documents.ts';
 import { countWords } from './words.ts';
-
-export type Edit = { target_text: string; new_text: string; comment?: string };
 
 // Applies one AI answer to the contract as last saved, one edit at a time, so
 // that a refused edit doesn't block the rest. `start` is a whole second, later
@@ -22,6 +21,174 @@ export async function applyAiEdits(file: Uint8Array, edits: Edit[], candidate: s
     }
   }
   return { file: new Uint8Array(await doc.save()), applied, refused };
+}
+
+// The contract in pieces, paragraph by paragraph, with the time at which each piece was added
+// or taken out. The last piece of a paragraph is its end, which can be either too.
+type Piece = { words: string; added?: string; gone?: string };
+async function inPieces(file: Uint8Array): Promise<Piece[][]> {
+  const doc = await load(file);
+  return [...doc.element.getElementsByTagName('w:p')].map((p) => {
+    const pieces: Piece[] = [];
+    for (const t of p.getElementsByTagName('*')) {
+      if (!t.textContent || (t.tagName !== 'w:t' && t.tagName !== 'w:delText')) continue;
+      const piece: Piece = { words: t.textContent };
+      for (let up = t.parentNode as Node | null; up && up !== p; up = up.parentNode as Node | null) {
+        if (up.tagName === 'w:ins') piece.added = up.getAttribute('w:date') ?? '';
+        if (up.tagName === 'w:del') piece.gone = up.getAttribute('w:date') ?? '';
+      }
+      pieces.push(piece);
+    }
+    const marks = child(p, 'w:pPr') && child(child(p, 'w:pPr')!, 'w:rPr');
+    const time = (name: string) => (marks && child(marks, name))?.getAttribute('w:date') ?? undefined;
+    return [...pieces, { words: '\n', added: time('w:ins'), gone: time('w:del') }];
+  });
+}
+// Added and then taken out again. The editor drops these words when it opens the file.
+const dropped = ({ added, gone }: Piece) => added !== undefined && gone !== undefined;
+
+// What one edit has left in the contract, found by its time: the words that it added and took
+// out, with a bar wherever anything else comes between them. Nothing if the edit is gone.
+function trace(contract: Piece[][], stamp: string) {
+  let [found, last, apart] = ['', '', false];
+  for (const piece of contract.flat()) {
+    if (dropped(piece)) continue;
+    const sign = piece.added === stamp ? '+' : piece.gone === stamp ? '-' : '';
+    if (sign && sign !== last) found += `${apart ? '|' : ''}[${sign}]`; // The editor can save one piece as several.
+    if (sign) found += piece.words;
+    apart = !sign && !!found;
+    last = sign;
+  }
+  return found;
+}
+
+// `date` is when they were added, and `before` and `after` are the words on either side.
+export type Taken = { words: string; date: string; before: string; after: string };
+// The words that an edit took out and that were themselves an addition, by the candidate or by
+// an earlier edit. The file can't hold them once the editor has opened it, so undoing the edit
+// puts them back from here, between the words that would then be on either side.
+function takenBy(contract: Piece[][], stamp: string): Taken[] {
+  return contract.flatMap((paragraph) => {
+    const undone: { words: string; date?: string }[] = []; // The paragraph without the edit.
+    for (const { words, added, gone } of paragraph.slice(0, -1)) {
+      const taken = gone === stamp && added !== undefined && added !== stamp;
+      if (added === stamp || (gone !== undefined && gone !== stamp)) continue;
+      const last = undone.at(-1);
+      if (last && last.date === (taken ? added : undefined)) last.words += words;
+      else undone.push({ words, ...(taken && { date: added }) });
+    }
+    const join = (list: typeof undone) => list.map(({ words }) => words).join('');
+    // They go back in order, so the earlier ones are there already and the later ones aren't.
+    return undone.flatMap(({ words, date }, i) => (date === undefined ? [] : [{ words, date,
+      before: join(undone.slice(0, i)).slice(-30), after: join(undone.slice(i + 1).filter((other) => other.date === undefined)).slice(0, 30) }]));
+  });
+}
+
+// Puts them back once the edit has been undone, as a change by the candidate with the date they
+// had, so that an earlier edit by the AI counts as it did before. `lost` is what has no place now.
+export async function giveBack(file: Uint8Array, taken: Taken[], candidate: string): Promise<{ file: Uint8Array<ArrayBuffer>; lost: string[] }> {
+  const doc = await load(file);
+  const lost = taken.filter((one) => {
+    const all = [...doc.element.getElementsByTagName('w:p')];
+    const seen = all.map((p) => [...p.getElementsByTagName('w:t')].filter((t) => !inside(t, p, 'w:del')));
+    const place = placeOf(one, seen.map((texts) => texts.map((t) => t.textContent ?? '').join('')));
+    if (!place) return true;
+    const p = all[place.paragraph];
+    const page = p.ownerDocument!;
+    const make = (name: string, inner: Node | Text, attributes: Record<string, string> = {}) => {
+      const node = page.createElement(name);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+      node.appendChild(inner as Node);
+      return node;
+    };
+    // Before the first letter that comes after it, and so after anything struck out here.
+    let left = place.at;
+    const next = seen[place.paragraph].find((t) => left < (t.textContent ?? '').length || ((left -= (t.textContent ?? '').length), false));
+    const beside = (next ?? seen[place.paragraph].at(-1))?.parentNode as Node | undefined;
+    const look = beside && child(beside, 'w:rPr');
+    const run = make('w:r', make('w:t', page.createTextNode(one.words), { 'xml:space': 'preserve' }));
+    if (look) run.insertBefore(look.cloneNode(true), run.firstChild);
+    const ids = [...doc.element.getElementsByTagName('*')].map((node) => Number(node.getAttribute('w:id')) || 0);
+    const added = make('w:ins', run, { 'w:id': String(Math.max(0, ...ids) + 1), 'w:author': candidate, 'w:date': one.date });
+    if (next) {
+      let at = left ? splitText(next, left) : next;
+      while (at.parentNode !== p) at = splitBefore(at);
+      p.insertBefore(added, at);
+    } else p.appendChild(added);
+    return false;
+  }).map(({ words }) => words);
+  return { file: new Uint8Array(await doc.save()), lost };
+}
+// Cuts one piece of text in two, and gives back the second.
+function splitText(t: Node, at: number) {
+  const words = t.textContent ?? '';
+  const rest = t.cloneNode(true) as Node;
+  for (const [node, text] of [[t, words.slice(0, at)], [rest, words.slice(at)]] as const) {
+    node.textContent = text;
+    node.setAttribute('xml:space', 'preserve');
+  }
+  t.parentNode!.insertBefore(rest, t.nextSibling);
+  return rest;
+}
+// Cuts whatever holds a node in two, just before it, and gives back the second half. If the
+// node comes first there, that is the whole of it.
+function splitBefore(node: Node) {
+  const holder = node.parentNode as Node;
+  const isLook = (other: unknown) => (other as Node).tagName === 'w:rPr';
+  if (!node.previousSibling || (isLook(node.previousSibling) && !node.previousSibling.previousSibling)) return holder;
+  const rest = holder.cloneNode(false) as Node;
+  const look = child(holder, 'w:rPr');
+  if (look) rest.appendChild(look.cloneNode(true));
+  for (let one: Node | null = node; one;) { const following = one.nextSibling as Node | null; rest.appendChild(one); one = following; }
+  holder.parentNode!.insertBefore(rest, holder.nextSibling);
+  return rest;
+}
+// Where words belong in the contract as it now reads. Whoever undid the edit may have changed
+// the words around it since, so less and less of them has to match. Null if no place does, or two do.
+export function placeOf({ before, after }: Pick<Taken, 'before' | 'after'>, paragraphs: string[]): { paragraph: number; at: number } | null {
+  if (!before && !after) return only(paragraphs.flatMap((words, paragraph) => (words ? [] : [{ paragraph, at: 0 }]))); // All of its paragraph.
+  for (const [left, right] of [[30, 30], [8, 8], [30, 0], [0, 30], [8, 0], [0, 8]]) {
+    const start = left ? before.slice(-left) : '';
+    const words = start + after.slice(0, right);
+    const places = words ? paragraphs.flatMap((text, paragraph) => text.split(words).slice(0, -1).map((_, i, parts) => (
+      { paragraph, at: parts.slice(0, i + 1).join(words).length + start.length }))) : [];
+    if (only(places)) return places[0];
+  }
+  return null;
+}
+const only = <T>(list: T[]) => (list.length === 1 ? list[0] : null);
+
+// What became of an AI's edit. `was` is what it left in the contract when it went in.
+export type Outcome = 'kept' | 'changed' | 'thrown out' | 'no change' | 'refused';
+export type LoggedEdit = Edit & { stamp?: string; was?: string; taken?: Taken[]; outcome?: Outcome }; // No outcome if it never went in.
+export type Logged = { id: number; edits: LoggedEdit[] };
+
+// The record of every edit, brought up to date with the contract.
+export async function followUp(file: Uint8Array, asks: Logged[]): Promise<Logged[]> {
+  if (!asks.some((ask) => ask.edits.some(({ stamp }) => stamp))) return asks;
+  const contract = await inPieces(file);
+  return asks.map((ask) => ({ ...ask, edits: ask.edits.map((edit) => {
+    if (!edit.stamp) return edit;
+    const is = trace(contract, edit.stamp);
+    const was = edit.was ?? is;
+    const taken = edit.taken ?? takenBy(contract, edit.stamp); // The first time, before the editor has opened it.
+    // One that only took out earlier additions leaves no mark, so there is nothing to throw out.
+    const outcome = !was ? (taken.length ? 'kept' : 'no change') : !is ? 'thrown out' : is === was ? 'kept' : 'changed';
+    return { ...edit, was, taken, outcome };
+  }) }));
+}
+
+// Puts one answer's edits into the contract, signed by the candidate. Each has a time of its
+// own, later than any earlier edit's, by which it is known afterwards.
+export async function putIn(file: Uint8Array, asks: Logged[], which: number, candidate: string) {
+  const ask = asks.find(({ id }) => id === which)!;
+  const others = asks.filter((other) => other !== ask).flatMap((other) => other.edits.flatMap((edit) => (edit.stamp ? Date.parse(edit.stamp) : [])));
+  const start = Math.max(Math.ceil(Date.now() / 1000) * 1000, ...others.map((time) => time + 1000));
+  const words = ask.edits.map(({ target_text, new_text }) => ({ target_text, new_text }));
+  const { file: after, applied } = await applyAiEdits(file, words, candidate, start);
+  const stamps = new Map(applied.map(({ stamp }) => [(Date.parse(stamp) - start) / 1000, stamp]));
+  const edits = words.map((edit, i): LoggedEdit => ({ ...edit, ...(stamps.has(i) ? { stamp: stamps.get(i) } : { outcome: 'refused' }) }));
+  return { file: after, asks: await followUp(after, asks.map((other) => (other === ask ? { id: which, edits } : other))) };
 }
 
 // The contract as it was before anyone changed it, one line for each paragraph:

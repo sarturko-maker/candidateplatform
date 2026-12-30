@@ -1,23 +1,27 @@
-// The AI that plans, drafts and changes a test. With AI=prepared it gives the
+// The AI that plans, drafts and changes a test, and that a candidate can ask to edit the
+// contract. With AI=prepared it gives the
 // same made-up answers every time. With AI=live it asks the house AI, which
 // costs money.
 //
 // What is sent, and what comes back, can hold words from someone's documents. So
 // nothing here logs either one, or passes on an error that it didn't write itself.
+import { editsShape, noAnswer, question, readEdits, standing, type Edit, type Material } from './ai-chat.ts';
 import { allWords, copied } from './copied.ts';
 import { changeShape, copyShape, draftShape, fit, listShape, planShape, tidy, type Draft, type ObjectShape, type Plan } from './draft-shape.ts';
 import type { CandidateCopy } from './candidate-copy.ts';
 import { listed } from './forms.ts';
-import { preparedChange, preparedCopy, preparedDraft, preparedList, preparedPlan } from './prepared-answers.ts';
+import { preparedChange, preparedCopy, preparedDraft, preparedEdits, preparedList, preparedPlan } from './prepared-answers.ts';
 
 if (!['prepared', 'live'].includes(process.env.AI || 'prepared')) throw new Error('AI can only be "prepared" or "live".');
 
 export type Asked = { description: string; documents: string[] }; // The words in each document, never its name.
 // Its message is for the person who asked.
-export class AiProblem extends Error {}
+export class AiProblem extends Error {
+  why = 'something went wrong'; // The reason alone, for a message of its own.
+}
 
 export const aiIsPrepared = () => (process.env.AI || 'prepared') !== 'live';
-export const limits = { seconds: 120, wait: 4 }; // For one answer, and before asking a busy AI again.
+export const limits = { seconds: 120, chat: 60, wait: 4 }; // For one answer, for one to a candidate, and before asking a busy AI again.
 
 // A short plan to agree before anything is written. With `last`, another go at one.
 export async function plan(skill: string, asked: Asked, last?: { plan: Plan; change: string }): Promise<Plan> {
@@ -63,6 +67,34 @@ export async function copy(skill: string, template: Draft, change: string, agree
 Give the copy a title of its own. In "otherSides", give a whole new list of made-up names, as many as for a new test.`));
 }
 
+// The AI that a candidate gets. A test keeps the first one it was sat with (app.start_ask).
+export const houseAi = () => (aiIsPrepared() ? { model: '', standing: '' } : { model: process.env.AI_MODEL ?? '', standing });
+
+// The edits that a candidate asked for. The problem it throws is worded for a candidate.
+export async function suggest(fixed: { model: string; standing: string }, material: Material): Promise<Edit[]> {
+  if (aiIsPrepared()) return preparedEdits(material.contract);
+  try {
+    const { AI_URL = '', AI_KEY = '' } = process.env;
+    if (!AI_URL || !AI_KEY || !fixed.model) throw unusable('chat', 'it isn’t set up yet');
+    const start = Date.now();
+    const { words, used } = await post('chat', AI_URL, AI_KEY, JSON.stringify({
+      model: fixed.model,
+      messages: [
+        { role: 'system', content: `${fixed.standing}\n\nThe shape of your answer, as a JSON schema:\n${JSON.stringify(editsShape)}` },
+        { role: 'user', content: question(material) },
+      ],
+      response_format: { type: 'json_schema', json_schema: { name: 'edits', schema: editsShape } },
+      max_tokens: 8_000,
+    }), limits.chat);
+    const edits = readEdits(words);
+    if (!edits) throw unusable('chat', 'its answer was in the wrong shape');
+    console.info(`AI chat: ${used}, in ${Math.round((Date.now() - start) / 1000)} seconds.`);
+    return edits;
+  } catch (e) {
+    throw new AiProblem(noAnswer(e instanceof AiProblem ? e.why : 'something went wrong'));
+  }
+}
+
 const onlyChanges = `Change that, and whatever has to change with it.
 Give only the parts that change, and leave out every part that stays the same. Give each of those parts whole, such as every clause of the contract, or every trap and decoy.
 In "notes", say in two or three lines what you were least sure of, and what else had to change.`;
@@ -87,7 +119,9 @@ The user's message is one JSON object. In it, "description" and "change" are wha
 
 function unusable(name: string, why: string) {
   console.error(`The AI gave no answer that we can use (${name}): ${why}.`);
-  return new AiProblem(`The AI didn’t give an answer that we can use: ${why}. Nothing you typed is lost. Try again, or write the test by hand.`);
+  const problem = new AiProblem(`The AI didn’t give an answer that we can use: ${why}. Nothing you typed is lost. Try again, or write the test by hand.`);
+  problem.why = why;
+  return problem;
 }
 
 async function ask(name: string, skill: string, shape: ObjectShape, material: object, task: string): Promise<unknown> {
@@ -120,8 +154,8 @@ async function ask(name: string, skill: string, shape: ObjectShape, material: ob
   return answer;
 }
 
-async function post(name: string, address: string, key: string, body: string): Promise<{ words: string; used: string }> {
-  const signal = AbortSignal.timeout(limits.seconds * 1000);
+async function post(name: string, address: string, key: string, body: string, seconds = limits.seconds): Promise<{ words: string; used: string }> {
+  const signal = AbortSignal.timeout(seconds * 1000);
   const send = () => fetch(address, { method: 'POST', body, signal, redirect: 'error', cache: 'no-store',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' } });
   const busy = (response: Response) => response.status === 429 || response.status === 503;

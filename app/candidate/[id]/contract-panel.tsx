@@ -8,16 +8,19 @@ import { Button } from '@/components/ui/button';
 // What the contract holds now, for a save. Null if the editor has lost its place: what it
 // shows then can't be trusted, so it starts again from the last save.
 export type ReadContract = () => Promise<{ file: ArrayBuffer; revisions: unknown[]; comments: unknown[] } | null>;
+// Opens the last save in the same editor, once an AI's edits are in it. False if it couldn't.
+export type Editor = { read: ReadContract; reload: () => Promise<boolean> };
 type Props = {
   id: string;
   author: string;
   locked?: boolean;
   onOpened: (msLeft: number, saves: number) => void;
   onChange?: () => void;
-  onEditor?: (read: ReadContract | null) => void; // Null once it has stopped working.
+  onUndone?: (stamp: string) => Promise<string[]> | null; // An AI's edit, by its time.
+  onEditor?: (editor: Editor | null) => void; // Null once it has stopped working.
 };
 
-export function ContractPanel({ id, author, locked, onOpened, onChange, onEditor }: Props) {
+export function ContractPanel({ id, author, locked, onOpened, onChange, onUndone, onEditor }: Props) {
   const [file, setFile] = useState<ArrayBuffer>();
   const [failed, setFailed] = useState(false);
   const here = useRef(true);
@@ -47,8 +50,21 @@ export function ContractPanel({ id, author, locked, onOpened, onChange, onEditor
     </div>
   );
   return file
-    ? <LazyContractEditor file={file} author={author} locked={locked} onChange={onChange} onFailure={fail}
-        onReady={(api) => onEditor?.(async () => {
+    ? <LazyContractEditor file={file} author={author} locked={locked} onChange={onChange} onUndone={onUndone} onFailure={fail}
+        onReady={(api) => onEditor?.({ reload: async () => {
+          try {
+            const { file: next } = await openContract(`/candidate/${id}/contract`);
+            const place = document.querySelector('.docx-editor__scroll-container');
+            const top = place?.scrollTop ?? 0;
+            await api.loadDocumentBuffer(next);
+            requestAnimationFrame(() => document.querySelector('.docx-editor__scroll-container')?.scrollTo({ top }));
+            return true;
+          } catch (e) {
+            console.error(e);
+            fail(); // What it shows is older than the last save now, so it mustn't be saved.
+            return false;
+          }
+        }, read: async () => {
           try {
             const now = await api.save();
             if (!now) throw new Error('The editor gave no file');
@@ -59,6 +75,6 @@ export function ContractPanel({ id, author, locked, onOpened, onChange, onEditor
             fail();
             return null;
           }
-        })} />
+        } })} />
     : <p role="status" className="p-8">Opening the contract…</p>;
 }

@@ -365,14 +365,14 @@ test('a company can’t read when or how someone is working, and nobody can chan
     for (const column of ['revisions', 'saved_at']) await refuse(who, `select ${column} from app.answer`);
     for (const change of [`update app.attempt set state = 'done'`, `update app.answer set reply = 'x'`, 'delete from app.attempt', `insert into app.work_log (event) values ('x')`]) await refuse(who, change);
     // The steps inside the others, which take whatever attempt they are given.
-    for (const step of ['settle(null)', 'hand_in(null)', 'finish(null)', 'take_save(null, null, 0, 0)', 'my_attempt(null)', 'has_closed(null)', `time_for('main', 0)`]) {
+    for (const step of ['settle(null)', 'hand_in(null)', 'finish(null)', 'take_save(null, null, 0, 0)', 'my_attempt(null)', 'asks_used(null)', 'has_closed(null)', `time_for('main', 0)`]) {
       await refuse(who, `select app.${step}`);
     }
   }
 });
 
-const mayRun = ['accept_rules', 'answer_request', 'ask_ai', 'begin_test', 'choose_route', 'copy_template', 'is_approved', 'may_use', 'my_company',
-  'my_id', 'my_tests', 'open_attempt', 'open_guide', 'open_test', 'save_twist', 'save_work'];
+const mayRun = ['accept_rules', 'answer_request', 'ask_ai', 'begin_test', 'choose_route', 'copy_template', 'end_ask', 'is_approved', 'may_use', 'my_asks', 'my_company',
+  'my_id', 'my_tests', 'open_attempt', 'open_guide', 'open_test', 'save_twist', 'save_work', 'start_ask'];
 test('every function that a signed-in person may run is listed here', async () => {
   const { rows } = await asSystem((db) => db.query(`select proname as name from pg_proc
     where pronamespace = 'app'::regnamespace and prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', oid, 'execute') order by proname`));

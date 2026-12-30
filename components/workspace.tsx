@@ -2,8 +2,8 @@
 
 // The email and the files on the left, and the contract in the widest part. A file
 // opens as a tab beside the contract. A candidate's test and its preview both use this.
-import { FileText, Mail, PanelLeftClose, PanelLeftOpen, PencilLine } from 'lucide-react';
-import { useState, useSyncExternalStore } from 'react';
+import { FileText, Mail, MessageSquareText, PanelLeftClose, PanelLeftOpen, PencilLine } from 'lucide-react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -17,21 +17,24 @@ type Props = {
   contract: React.ReactNode;
   top?: React.ReactNode; // Above the list of files.
   writing?: { name: string; box: React.ReactNode }; // Below it, such as the reply.
+  chat?: { open: boolean; box: React.ReactNode }; // Between the files and the contract. `open` is how it starts.
 };
 
 // With less room than this, the contract needs all of it. The files then fold down to a strip of icons, and open over the contract.
-const roomy = '(min-width: 1270px)';
-const watch = (changed: () => void) => {
-  const query = matchMedia(roomy);
+// The AI chat takes 300 pixels more while it is open.
+const roomy = (chatting: boolean) => `(min-width: ${chatting ? 1570 : 1270}px)`;
+const watch = (chatting: boolean) => (changed: () => void) => {
+  const query = matchMedia(roomy(chatting));
   query.addEventListener('change', changed);
   return () => query.removeEventListener('change', changed);
 };
 
-export function Workspace({ papers, start = 'Contract', contract, top, writing }: Props) {
+export function Workspace({ papers, start = 'Contract', contract, top, writing, chat }: Props) {
+  const [chatting, setChatting] = useState(chat?.open ?? false);
   const [open, setOpen] = useState([start === 'Contract' ? papers[0].name : start]);
   const [tab, setTab] = useState(start);
   const [folded, setFolded] = useState<boolean>();
-  const wide = useSyncExternalStore(watch, () => matchMedia(roomy).matches, () => true);
+  const wide = useSyncExternalStore(useCallback((changed: () => void) => watch(chatting)(changed), [chatting]), () => matchMedia(roomy(chatting)).matches, () => !chatting);
   const closed = folded ?? !wide;
   const show = (name: string) => {
     setOpen((now) => (name === 'Contract' || now.includes(name) ? now : [...now, name]));
@@ -54,6 +57,11 @@ export function Workspace({ papers, start = 'Contract', contract, top, writing }
         {closed && writing && (
           <Button variant="ghost" size="icon" title={writing.name} onClick={() => setFolded(false)}><PencilLine aria-hidden /><span className="sr-only">{writing.name}</span></Button>
         )}
+        {chat && (
+          <Button variant="ghost" size="icon" aria-expanded={chatting} aria-controls="chat" title="AI chat" className="mt-auto" onClick={() => setChatting(!chatting)}>
+            <MessageSquareText aria-hidden /><span className="sr-only">AI chat</span>
+          </Button>
+        )}
       </div>
       {/* Folded away and not taken out, so that nothing typed here is lost. */}
       <div id="files" className={cn('w-64 shrink-0 overflow-y-auto border-r bg-background px-4 py-4', closed && 'hidden',
@@ -71,6 +79,7 @@ export function Workspace({ papers, start = 'Contract', contract, top, writing }
         </ul>
         {writing?.box}
       </div>
+      {chat && <div id="chat" className={cn('w-75 shrink-0 border-r bg-background', !chatting && 'hidden')}>{chat.box}</div>}
       <Tabs value={tab} onValueChange={(name) => setTab(name as string)} className="min-w-0 flex-1 gap-0">
         <TabsList variant="line" className="h-11! w-full shrink-0 justify-start gap-4 border-b px-5">
           {['Contract', ...open].map((name) => (

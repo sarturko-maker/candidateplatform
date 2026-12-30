@@ -33,7 +33,7 @@ const newAttempt = (versionId: string) => asSystem(async (db) => {
 // be on the first list here because it gives nothing away.
 test('every part of a made-up test holds a word that gives it away', async () => {
   const harmless = {
-    test_version: ['id', 'title', 'state', 'kind', 'company_id', 'copied_from', 'created_at', 'other_sides', 'other_sides_used'],
+    test_version: ['ai_model', 'ai_standing', 'id', 'title', 'state', 'kind', 'company_id', 'copied_from', 'created_at', 'other_sides', 'other_sides_used'],
     trap: ['id', 'test_version_id', 'decoy'],
   };
   const forCandidates = ['acts_for', 'email', 'files', 'contract', 'twist'];

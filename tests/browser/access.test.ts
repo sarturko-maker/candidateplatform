@@ -117,9 +117,14 @@ test('a candidate’s test opens only for them, and each part of it only at its 
       const response = await request.post(`${page}/save`, { headers: as(viewer), multipart: save, maxRedirects: 0 });
       if (viewer === 'candidate') expect(await response.json()).toMatchObject({ result: 'late' });
       else expect(response.ok(), `${viewer} saving at ${state}`).toBe(false);
+      const asked = await request.post(`${page}/ask`, { headers: as(viewer), data: { way: 'house AI', instruction: 'Not mine', files: [] }, maxRedirects: 0 });
+      if (viewer === 'candidate') expect(await asked.json()).toEqual({ over: true });
+      else expect(asked.ok(), `${viewer} asking the AI at ${state}`).toBe(false);
+      const looked = await request.get(`${page}/ask`, { headers: as(viewer), maxRedirects: 0 });
+      expect(looked.ok() ? await looked.json() : { asks: [] }, `${viewer} looking at the chat at ${state}`).toMatchObject({ asks: [] });
     }
   }
-  const { rows } = await asSystem((db) => db.query(`select from app.answer where reply = 'Not mine'`));
+  const { rows } = await asSystem((db) => db.query(`select from app.answer where reply = 'Not mine' union all select from app.work_log where detail->>'instruction' = 'Not mine'`));
   expect(rows).toEqual([]);
 
   // The closing day shuts it, for practice too.
@@ -153,6 +158,14 @@ test('a save that isn’t made properly is refused, and changes nothing', async 
     headers: { ...headers, 'content-type': 'multipart/form-data; boundary=x' } } as RequestInit).then((r) => r.status, () => 400);
   expect(endless).toBe(400);
   expect((await request.post('/candidate/made-up/save', { headers, multipart: good })).status()).toBe(404);
+  const own = { way: 'own key', instruction: 'mine', files: [], model: 'made-up' };
+  const answered = { way: 'own key', ask: 1, why: '', edits: [] };
+  for (const wrong of [{ way: 'by hand' }, { instruction: ' ' }, { instruction: 'x'.repeat(4001) }, { files: 'Policy' }, { model: null }]) {
+    expect((await request.post(`/candidate/${who.attemptId}/ask`, { headers, data: { ...own, ...wrong } })).status(), JSON.stringify(wrong).slice(0, 60)).toBe(400);
+  }
+  for (const wrong of [{ ask: 'one' }, { edits: [{ target_text: 1 }] }, { edits: Array(41).fill({ target_text: 'a', new_text: 'b' }) }, { why: 'x'.repeat(201) }]) {
+    expect((await request.post(`/candidate/${who.attemptId}/ask`, { headers, data: { ...answered, ...wrong } })).status(), JSON.stringify(wrong).slice(0, 60)).toBe(400);
+  }
   expect(await (await post(good)).json()).toMatchObject({ result: 'saved' });
 });
 

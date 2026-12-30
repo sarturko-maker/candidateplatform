@@ -27,7 +27,9 @@ export async function POST(request: Request, { params }: RouteContext<'/candidat
   const contract = file instanceof File ? readContract(new Uint8Array(await file.arrayBuffer())) : null;
   const [revisions, comments] = [list(form, 'revisions'), list(form, 'comments')];
   if ((file && !contract) || !revisions || !comments) return wrong();
-  const saved = await saveWork(me, id, at, { reply: words, contract, revisions, comments, last });
+  // `ask` is the AI's answer whose edits go into this contract, and `without` the ones whose edits the page doesn't have.
+  const without = (list(form, 'without') ?? []).map(Number);
+  const saved = await saveWork(me, id, at, { reply: words, contract, revisions, comments, ask: count(form, 'ask'), without, undone: field(form, 'undone'), last });
   return saved ? answer(saved) : wrong();
 }
 
