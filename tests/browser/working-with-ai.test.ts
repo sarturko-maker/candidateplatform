@@ -8,6 +8,8 @@ import { currentParagraphs, originalParagraphs } from '../../lib/redline.ts';
 import { everythingKept } from '../world.ts';
 import { button, clickWord, contract, endsIn, fileOf, heading, kept, noFaults, opened, original, press, saved, saving, select, sit, slow } from './sit.ts';
 
+test.describe.configure({ timeout: 120_000 }); // WebKit takes its time to save what was typed.
+
 type Edits = { target_text: string; new_text: string }[];
 type Sent = { address: string; key?: string; body: { model: string; system: string; messages: { content: string }[] } };
 type Reply = { status?: number; body: unknown; wait?: Promise<unknown> };
@@ -298,6 +300,31 @@ test('throwing out an edit by the AI brings back the words that were there befor
   expect(await clause()).toBe(reads('45'));
   expect(await outcomes(who.attemptId)).toEqual([['thrown out'], ['thrown out']]);
   expect(await originalParagraphs(await fileOf(who.attemptId))).toEqual(original);
+});
+
+test('a save while the contract is being swapped leaves the editor alone', async ({ page, baseURL }) => {
+  test.setTimeout(90_000);
+  const { who, address } = await sit(page, baseURL, 'running');
+  await asSystem((db) => db.query(`update app.work_log set detail = '{"route": "house AI"}' where attempt_id = $1`, [who.attemptId]));
+  await page.goto(address);
+  await opened(page);
+  // The new version takes longer to arrive than the page waits before it saves.
+  let arrive = () => {};
+  await page.route('**/contract', async (route) => { await new Promise<void>((done) => { arrive = done; }); await route.continue(); });
+  await ask(page, 'Tidy up');
+  await expect(chat(page)).toContainText('Putting the edits into the contract');
+  await expect(async () => expect(await outcomes(who.attemptId)).toEqual([['kept', 'kept', 'kept']])).toPass();
+  const next = page.waitForRequest('**/save');
+  await press(page, 'Your reply');
+  await page.getByLabel('Your reply to the sales manager').fill('Typed meanwhile');
+  const sent = (await next).postDataBuffer()!.toString('latin1');
+  expect(sent).toContain('Typed meanwhile');
+  expect(sent).not.toContain('name="contract"');
+  arrive();
+  await page.getByRole('tab', { name: 'Contract' }).click();
+  await expect(contract(page)).toContainText('as the prepared answer says', { timeout: 30_000 });
+  await expect(saving(page)).toHaveText('Saved', slow);
+  expect(await outcomes(who.attemptId)).toEqual([['kept', 'kept', 'kept']]);
 });
 
 test('a dropped line loses neither an answer nor an instruction', async ({ page, baseURL }) => {

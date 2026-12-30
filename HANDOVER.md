@@ -162,7 +162,7 @@ From earlier chunks:
 - A role belongs to the whole Postgres server, not to one database. That is why `db/local-only.sql` checks before creating it.
 - shadcn/ui now builds on Base UI, not Radix, so older examples may not fit. For a link that looks like a button, use `cn(buttonVariants(...))` on an `<a>`. Without `cn`, the outline style loses its border.
 - The Geist font comes from the `geist` package, so neither the build nor a visitor's browser contacts Google. Its licence is at `/licences/geist/`.
-- `npx playwright test` uses Chromium. GitHub sets `BROWSER_ENGINE` to run the same tests in `firefox` and `webkit`, which aren't installed on the laptop.
+- `npx playwright test` uses Chromium. GitHub sets `BROWSER_ENGINE` to run the same tests in `firefox` and `webkit`. Playwright's WebKit is on the laptop too since chunk 6, with the libraries it needs copied into its own folder under `~/.cache/ms-playwright`. To find out why something fails only there, run `BROWSER_ENGINE=webkit PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 npx playwright test <file>`.
 - WebKit is slow with this editor. After fast typing a save waits until the page has caught up, which took a few seconds on the laptop and over 15 on GitHub's slower computers. Nothing was lost. Try it in Safari on a real Mac before chunk 5 settles how often to save.
 - The editor stays on 0.7.1. On 28 December 2026 the fix for its save fault was still an open pull request, and the latest release, 0.8.0, doesn't have it. It was the same on 29 December. Look again before chunk 7.
 - If the editor loses its place, `save()` or `readReview()` throws an error whose `code` is `editor-not-ready`. Reload the last save then.
@@ -172,6 +172,7 @@ From earlier chunks:
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
+- Never ask the editor for the contract while it opens another file. It shuts down, and the candidate sees "The editor stopped working". `swapping` in `sitting.tsx` stops the saves from doing that. It showed up only in WebKit on GitHub, but it could happen in any slow browser.
 - The editor's `applyEdits` refuses to insert text beside a word that is struck out (`tracked-revision-conflict`). That is why our server puts words back.
 - Adeu marks only the words that differ, so one edit by the AI can be several changes. They share a time in whole seconds. What is typed has a time ending in `.001Z`. Never round one into the other.
 - Loading another file into the editor brings a new set of commands. Anything that listens to `editor.commands` has to start again, as `UndoChange` does.

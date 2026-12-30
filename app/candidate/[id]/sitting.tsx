@@ -36,13 +36,14 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
   const undone = useRef(''); // The one that was just thrown out, by its time.
   const [held, setHeld] = useState(false); // Nothing can be typed in the contract while they do.
   const contractChanged = useRef(false);
+  const swapping = useRef(false); // While the editor opens the last save, it has no contract to give.
   const started = useStarted();
 
   const clock = useTestClock({ id, part: 'main', saves, msLeft, gather: async (wordsOnly) => {
     const form = new FormData();
     form.set('words', words);
     const ask = bringing.current;
-    if ((!contractChanged.current && !ask) || !editing.current || wordsOnly) return { form };
+    if ((!contractChanged.current && !ask) || !editing.current || swapping.current || wordsOnly) return { form };
     contractChanged.current = false; // Anything typed from here on goes in the next save.
     const contract = await editing.current.read();
     if (!contract) return { form };
@@ -62,6 +63,13 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
     editing.current = now;
     if (!now) contractChanged.current = false;
   }, []);
+  // Opens what our server has just saved. Nothing can be typed in the contract meanwhile.
+  const swap = useCallback(async () => {
+    swapping.current = true;
+    const opened = await editing.current?.reload();
+    swapping.current = false;
+    if (opened) typed(); // One more save, for the list of changes as the editor sees them.
+  }, [typed]);
   // An edit by the AI has been thrown out. If it had taken out earlier additions, our server puts
   // them back, because the editor no longer has them. Gives back any that it couldn't.
   const onUndone = useCallback((stamp: string) => {
@@ -70,19 +78,18 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
     return (async () => {
       setHeld(true);
       try {
-        const reload = editing.current?.reload;
         [undone.current, contractChanged.current] = [stamp, true];
         const answer = await save();
         undone.current = '';
-        if (answer?.result !== 'saved' || !answer.lost || !reload) return words;
-        if (await reload()) typed();
+        if (answer?.result !== 'saved' || !answer.lost) return words;
+        await swap();
         return answer.lost;
       } finally {
         undone.current = '';
         setHeld(false);
       }
     })();
-  }, [save, typed]);
+  }, [save, swap]);
   // Kept as it is while other things on the page change, because the editor is slow to draw again.
   const contract = useMemo(() => <ContractPanel id={id} author={author} onOpened={opened} onChange={typed} onUndone={onUndone} onEditor={editor} />, [id, author, opened, typed, onUndone, editor]);
 
@@ -92,7 +99,6 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
     if (!editing.current) return null;
     setHeld(true);
     try {
-      const { reload } = editing.current;
       bringing.current = ask;
       const answer = await save();
       bringing.current = null;
@@ -102,7 +108,7 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
       }
       without.current.delete(ask);
       for (const [stamp, words] of tookIn(answer.ask)) took.current.set(stamp, words);
-      if (await reload()) typed(); // One more save, for the list of changes as the editor sees them.
+      await swap();
       return answer.ask;
     } finally {
       bringing.current = null;
