@@ -7,6 +7,7 @@ import { candidateColumns, copyFor, type CandidateCopy } from './candidate-copy.
 import { writeContract } from './contract.ts';
 import { asPerson } from './db.ts';
 import { get, put } from './files.ts';
+import { ownModel } from './own-ai.ts';
 import { currentParagraphs, followUp, giveBack, hideTyping, measure, minuteOf, putIn, type Logged, type LoggedEdit } from './redline.ts';
 import type { Person } from './sign-in.ts';
 
@@ -121,6 +122,8 @@ export async function askHouse(me: Person, id: string, asking: Asking): Promise<
 // Records an instruction to a candidate's own AI, before their browser sends it there, and then
 // what came back. We never see their key. The second can be sent again if it had no answer.
 export async function startOwn(me: Person, id: string, { model, ...asking }: Asking & { model: string }): Promise<Answered | null> {
+  // Only a page from before we changed the list, or a forged request, names any other model.
+  if (!ownModel(model)) return { ask: null, edits: [], used: (await asksOf(me, id)).used, problem: 'That model isn’t on our list. Reload the page and choose another.' };
   const started = await startAsk(me, id, 'own key', asking, { model, standing: '' });
   return started ? { ask: started.ask ? Number(started.ask) : null, edits: [], used: started.used,
     problem: started.ask ? '' : 'You have asked the AI a hundred times, which is the most that we record. You can carry on by hand.' } : null;

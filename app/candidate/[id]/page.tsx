@@ -10,7 +10,8 @@ import { aiIsPrepared } from '@/lib/ai';
 import { houseAsks } from '@/lib/ai-chat';
 import { acceptRules, asksOf, attempt, begin, chooseRoute, type Attempt, type Route } from '@/lib/attempt';
 import { madeUpNumber } from '@/lib/contract';
-import { field, isId, longest, showDay, showMinutes } from '@/lib/forms';
+import { field, isId, listed, longest, showDay, showMinutes } from '@/lib/forms';
+import { companyList } from '@/lib/own-ai';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { replyWords, twistWords } from '@/lib/words';
@@ -33,10 +34,11 @@ async function accept(id: string, _: Outcome, form: FormData): Promise<Outcome> 
   return null;
 }
 
+const ownCompanies = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(companyList.map(({ name }) => name));
 const ways: { route: Route; name: string; what: string }[] = [
   { route: 'by hand', name: 'By hand', what: 'You type straight into the contract. You can still open the AI chat later.' },
   { route: 'house AI', name: 'With our AI', what: 'You can still edit the contract yourself. An AI beside it can make edits when you ask, up to ' + houseAsks + ' times.' },
-  { route: 'own key', name: 'With your own AI key', what: 'You can still edit the contract yourself. The AI beside it runs on your own Anthropic key and your choice of model.' },
+  { route: 'own key', name: 'With your own AI key', what: 'You can still edit the contract yourself. The AI beside it runs on your own key, from ' + ownCompanies + '.' },
 ];
 
 async function choose(id: string, _: Outcome, form: FormData): Promise<Outcome> {
@@ -105,6 +107,12 @@ const List = ({ title, children }: { title: string; children: string[] }) => (
   </section>
 );
 
+const OwnModels = () => (
+  <dl className="mt-3 grid gap-3">
+    {companyList.map(({ id, name, models }) => <div key={id}><dt className="font-medium">{name}</dt><dd>{listed(models.map((model) => model.name))}</dd></div>)}
+  </dl>
+);
+
 function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
   return (
     <>
@@ -124,6 +132,11 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
         `The people who run this site look at your work only if ${company} needs help.`,
         `AI may explain to ${company} how you approached the work. It gives no score. ${company} gets your whole answer too, and any decision is theirs.`,
       ]}</List>
+      <section>
+        <h2 className="mt-8 text-xl font-semibold">If you use your own AI key</h2>
+        <p className="mt-3">Nobody needs one. If you want to use yours, it has to be from {ownCompanies}, and these models work here.</p>
+        <OwnModels />
+      </section>
       <Practise id={id} />
       <ActionForm action={accept.bind(null, id)} button="Accept and carry on">
         <TextField name="needs" label="Do you need extra time or another format? (optional)"
@@ -179,6 +192,8 @@ const Brief = ({ id, copy, route, mainMinutes, twistMinutes }: Attempt) => (
         <h2 className="mt-8 mb-3 text-xl font-semibold">Your own AI key</h2>
         <KeyBox />
         <p className="mt-3 text-sm text-muted-foreground">Testing it is free. You can also begin without it and add it later, but the clock will be running.</p>
+        <h3 className="mt-6 font-medium">Models that work here</h3>
+        <OwnModels />
       </section>
     )}
     <Practise id={id} />

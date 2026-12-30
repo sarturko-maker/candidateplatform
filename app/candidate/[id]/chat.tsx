@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Paper } from '@/components/workspace';
 import { houseAsks, longestAsk, noAnswer, type Ask, type Way } from '@/lib/ai-chat';
 import { KeyBox } from './key-box';
-import { askOwn, keyNow, noKey, watchKey } from './own-key';
+import { keyNow, noKey, noKeyNow, takeKey, watchKey } from './own-key';
 
 export type ChatStart = { asks: Ask[]; used: number; prepared: boolean };
 type Props = ChatStart & {
@@ -96,16 +96,18 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
     setProblem('');
     const fail = (why: string) => { setProblem(why); setBusy(''); };
     const unreachable = 'We can’t reach the site, so the AI hasn’t been asked. Try again in a moment.';
+    const mine = by === 'own key' ? takeKey() : null; // Before anything that takes time.
     if (!(await save())) return fail(unreachable);
     const asking = { way: by, instruction: words, files: given };
     let answer: Answer | null;
     if (by === 'own key') {
+      if (!mine) return fail(noAnswer(noKeyNow));
       const contract = await read();
-      const begun = contract && await post(id, { ...asking, model: key.model });
+      const begun = contract && await post(id, { ...asking, model: mine.model });
       if (!begun) return fail(unreachable);
       if (begun.over) return setBusy('');
       if (!begun.ask) return fail(begun.problem);
-      const own = await askOwn({ contract, email, files: files.filter(({ name }) => given.includes(name)), instruction: words });
+      const own = await mine.ask({ contract, email, files: files.filter(({ name }) => given.includes(name)), instruction: words });
       answer = await keepTrying(async () => {
         const taken = await post(id, { way: by, ask: begun.ask, ...own });
         if (!taken) letGo();

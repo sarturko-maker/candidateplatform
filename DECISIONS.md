@@ -166,3 +166,17 @@ Choices that the spec and build notes left open.
 18. **Going back to working by hand** isn't recorded, because nothing marks the moment. The record shows when each AI was last asked.
 19. **A very long contract** isn't sent to our AI. The limit is 50,000 letters, about ten times a one-page contract, because we pay for what is sent. The page tells the candidate, and it uses up no instruction.
 20. **Width of the chat.** It starts at 300 pixels, and the line beside it can be dragged or moved with the arrow keys, up to half of what it shares with the contract. The contract shrinks to fit. A size picked with + or − stays, unless the page would no longer fit. The width isn't remembered after a reload. This uses shadcn/ui's resizable part, which brings the package `react-resizable-panels` 4.28.2.
+
+## Chunk 6b: candidates' own keys
+
+1. **Choosing the company.** The candidate first says which company the key is from, and the box and its button appear then. Picking another company empties the box. This replaces point 11 of chunk 6, where only Anthropic's keys worked.
+2. **A key for the wrong company** isn't sent anywhere, as far as its first letters show. Anthropic's start with `sk-ant-`, OpenRouter's with `sk-or-` and OpenAI's with `sk-`. Fireworks doesn't say how its keys start, so that box turns away only what we know belongs to another company. Some others, such as DeepSeek, use `sk-` too. We can't tell those from OpenAI's, so one goes to OpenAI if the candidate says that it is from there. Admin keys are turned away too.
+3. **Testing a key** asks the company something free. Anthropic and OpenAI answer with the models that the key can use, and only those on our list are offered. OpenRouter says whether the key has anything left to spend. Neither it nor Fireworks says for certain which models a key can use, so all of ours are offered, and one that the key can't use gives a clear message when it is asked.
+4. **The list of models** is in one file, `lib/own-ai.ts`. The pages, the rule on connections and our server all read it. Our server refuses to record any other model.
+5. **What passing means.** `scripts/try-models.ts` asks each model for three things on a made-up contract: one change, a check against a policy that also tries to give the AI orders, and a question that needs no change. A model passes if it changes the right clauses and nothing else.
+6. **OpenRouter** passes a question on to whoever runs the model. We ask it to use only those that say they don't collect what they are sent.
+7. **OpenAI** is asked not to store the question or the answer.
+8. **Connections.** Every page can reach our own address and those of the four companies, and nothing else. This replaces point 16 of chunk 6.
+9. **What candidates are told.** The rules page lists the companies and models under "If you use your own AI key", and says that nobody needs one. The brief lists them again for those who chose to use a key.
+10. **Changing the model or the key** after pressing "Ask the AI" counts for the next instruction. If the key is forgotten or replaced before the question has gone out, it doesn't go.
+11. **Longer answers from our AI.** An answer in the chat can now be 16,000 tokens long, not 8,000, because the thinking before it counts too. The owner agreed on 30 December 2026. The limit of 60 seconds stays.
