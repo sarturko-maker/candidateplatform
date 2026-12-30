@@ -27,8 +27,8 @@ export const pages: Record<string, Viewer[]> = {
   '/tests/[id]/guide/[item]': ofA, // "new" adds one.
   '/tests/[id]/preview': ofA, '/tests/[id]/preview/twist': ofA, '/tests/[id]/preview/contract': ofA,
 };
-// Covered by tests of their own, in access.test.ts. What the candidate's three give depends on the stage.
-export const others = ['/files', '/candidate/[id]/practice', '/candidate/[id]/practice/contract', '/candidate/[id]/contract', '/candidate/[id]/save'];
+// Covered by tests of their own, in access.test.ts. What the candidate's give depends on the stage.
+export const others = ['/files', '/candidate/[id]/practice', '/candidate/[id]/practice/contract', '/candidate/[id]/contract', '/candidate/[id]/save', '/candidate/[id]/ask'];
 
 export const addressOf = (pattern: string, world: World) => pattern
   .replace('[item]', world.a.own.draftTrapId)

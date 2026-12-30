@@ -3,6 +3,7 @@
 // Saving, and the deadline, while a part of the test is open. Both parts use this.
 // The database has the last word on the time: each answer from it sets this clock
 // right, and it refuses what comes too late (db/006-sitting-a-test.sql).
+import type { Ask } from '@/lib/ai-chat';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const wait = 5_000; // From a change to its save.
@@ -12,7 +13,7 @@ const patience = { before: 20_000, after: 4_000 }; // For one answer, before the
 // What to send. `putBack` is called if it doesn't arrive, so that the next save has it too.
 export type Work = { form: FormData; putBack?: () => void };
 type Result = 'saved' | 'old' | 'elsewhere' | 'late';
-type Answer = { result: Result; msLeft: number; handedIn: boolean };
+type Answer = { result: Result; msLeft: number; handedIn: boolean; ask?: Ask; lost?: string[] };
 type Props = {
   id: string;
   part: 'main' | 'twist';
@@ -90,6 +91,15 @@ export function useTestClock({ id, part, saves, msLeft, gather }: Props) {
     return (now.sending = run());
   }, [id, part, saves, setClock, timeLeft]);
 
+  // One save now, after any that is on its way, such as before an AI is asked. Null if it didn't arrive.
+  const save = useCallback(async () => {
+    const now = state.current;
+    while (now.sending) await now.sending;
+    if (now.over) return null;
+    now.refused = false;
+    return send('');
+  }, [send]);
+
   // Something was typed. It is saved a few seconds later, with whatever else is typed by then.
   const changed = useCallback((what: 'words' | 'contract') => {
     if (what === 'contract') state.current.refused = false;
@@ -148,5 +158,5 @@ export function useTestClock({ id, part, saves, msLeft, gather }: Props) {
     };
   }, [msLeft, finish, send, setClock, timeLeft]);
 
-  return { stage, saving, missed, changed, finish, opened, timeLeft };
+  return { stage, saving, missed, changed, finish, opened, save, timeLeft };
 }

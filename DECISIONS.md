@@ -143,3 +143,26 @@ Choices that the spec and build notes left open.
 25. **"Undo this change"** puts back the original words where the cursor is. Ctrl+Z takes back the latest change.
 26. **No marking on the site.** AI will explain to a company, in words, how a candidate approached the work. It gives no score. The company gets the whole answer too, with the candidate's name, and decides elsewhere. The owner decided this on 29 December 2026, and the pages say so. Chunk 7 builds it.
 27. **Job descriptions.** A company will add one with each role, to help us learn what jobs people hire for. Chunk 8 builds it.
+
+## Chunk 6: working with AI
+
+1. **Each instruction stands alone.** The AI gets the contract as it now is, the email, the files that the candidate ticks and the instruction. It doesn't remember earlier ones, and the chat says so.
+2. **The AI only edits.** It gives a list of changes and no advice. If it has none, the chat says that it can only change the wording.
+3. **What became of each edit** is worked out on our server from the saved contract, each time the contract is saved. `BUILD-NOTES.md` has the browser do it when the candidate hands in, but then a page closed at the deadline would count nothing.
+4. **Kept, changed or thrown out.** As in `BUILD-NOTES.md`, only the edit's own words count, and not a change beside or between them. An edit is kept if they are as the AI left them, thrown out if none are left, and otherwise changed. An edit that only takes out something added earlier leaves no mark, so it counts as kept.
+5. **"Undo this change"** takes back a whole edit by the AI, even when it is several changes in the text. If the AI had replaced words that the candidate or an earlier edit had added, those words come back too. If there is no clear place for them, the page says which words to type again.
+6. **A switch between ways of working** is recorded when someone asks another AI, not when they look at the chat.
+7. **The chat** is open for those who chose an AI and folded away for those who work by hand. Its button is at the foot of the strip on the left, for everyone.
+8. **Edits wait if the site can't be reached.** The chat then shows a "Put them in" button. Edits that never reached the candidate's page don't count as thrown out.
+9. **The contract is locked while the AI thinks,** until its edits are in. The candidate can still read it and write the reply. Otherwise the AI and the candidate could each change a part of one clause, and it would say something that neither of them meant. The owner decided this on 30 December 2026, and `SPEC.md` and `BUILD-NOTES.md` now say so. "Stop waiting" opens the contract again, because an answer can take a minute, or two with a candidate's own key, and the clock is running. Edits that arrive after that, or after the connection dropped or the page was opened again, wait for "Put them in". Ctrl+Z doesn't reach back past the moment when edits went in.
+10. **The same AI for everyone.** The first real instruction on a test fixes the model and our wording for that test. Prepared answers fix nothing.
+11. **Own keys** work with Anthropic only. "Test the key" asks for the list of models, which is free. The candidate picks one, and we record its name. The key has to belong to one workspace, because Anthropic wants more details with a key for a whole organisation. The page says so if Anthropic refuses the key.
+12. **The key's box** isn't a password box, because the browser would offer to keep what is typed there. It shows dots all the same. The key is gone after a reload or once the candidate presses "Hand in".
+13. **Beginning without a key** is allowed, with a warning that the clock will be running.
+14. **Waiting for an answer.** Our AI has 60 seconds and a candidate's own has 120. If the connection drops or the page is opened again while our AI is thinking, the page goes on looking for the answer, so the instruction isn't wasted.
+15. **A hundred instructions** is the most that we record for one candidate, whichever AI they use.
+16. **Connections.** Every page of the site can reach only our own address and Anthropic's, and loads no script from anywhere else.
+17. **An instruction to a candidate's own AI** is recorded before it is sent. If the page closes before the answer, the record shows an instruction with no answer.
+18. **Going back to working by hand** isn't recorded, because nothing marks the moment. The record shows when each AI was last asked.
+19. **A very long contract** isn't sent to our AI. The limit is 50,000 letters, about ten times a one-page contract, because we pay for what is sent. The page tells the candidate, and it uses up no instruction.
+20. **Width of the chat.** It starts at 300 pixels, and the line beside it can be dragged or moved with the arrow keys, up to half of what it shares with the contract. The contract shrinks to fit. A size picked with + or − stays, unless the page would no longer fit. The width isn't remembered after a reload. This uses shadcn/ui's resizable part, which brings the package `react-resizable-panels` 4.28.2.

@@ -35,3 +35,21 @@ export function showMinutes(minutes: number) {
   const seconds = Math.round(minutes * 60) % 60;
   return `${Math.floor(minutes)} minutes${seconds ? ` ${seconds} seconds` : ''}`;
 }
+
+// What a request holds, or null if it is too big. One that says so is refused before it is read,
+// so that the page gets an answer and not a dropped connection. The rest is counted as it
+// arrives, because the length that a request gives for itself can be missing or wrong.
+export async function readBody(request: Request, most: number): Promise<Blob | null> {
+  if (Number(request.headers.get('content-length')) > most) return null;
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  try {
+    for await (const part of request.body ?? []) {
+      if ((size += part.length) > most) return null;
+      parts.push(new Uint8Array(part));
+    }
+    return new Blob(parts);
+  } catch {
+    return null;
+  }
+}

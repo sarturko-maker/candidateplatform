@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { saveTwist, saveWork } from '@/lib/attempt';
-import { field, isId, longest } from '@/lib/forms';
+import { field, isId, longest, readBody } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { readContract } from '@/lib/redline';
 
@@ -27,26 +27,20 @@ export async function POST(request: Request, { params }: RouteContext<'/candidat
   const contract = file instanceof File ? readContract(new Uint8Array(await file.arrayBuffer())) : null;
   const [revisions, comments] = [list(form, 'revisions'), list(form, 'comments')];
   if ((file && !contract) || !revisions || !comments) return wrong();
-  const saved = await saveWork(me, id, at, { reply: words, contract, revisions, comments, last });
+  // `ask` is the AI's answer whose edits go into this contract, and `without` the ones whose edits the page doesn't have.
+  const without = (list(form, 'without') ?? []).map(Number);
+  const saved = await saveWork(me, id, at, { reply: words, contract, revisions, comments, ask: count(form, 'ask'), without, undone: field(form, 'undone'), last });
   return saved ? answer(saved) : wrong();
 }
 
 const answer = (saved: object) => Response.json(saved, { headers: { 'Cache-Control': 'no-store' } });
 const wrong = () => new Response('That can’t be saved.', { status: 400 });
 
-// The form, or null if it is too big. One that says so is refused before it is read, so that
-// the page gets an answer and not a dropped connection. The rest is counted as it arrives,
-// because the length that a request gives for itself can be missing or wrong.
+// The form, or null if it is too big.
 async function sentForm(request: Request) {
-  if (Number(request.headers.get('content-length')) > mostSent) return null;
-  const parts: Uint8Array<ArrayBuffer>[] = [];
-  let size = 0;
+  const sent = await readBody(request, mostSent);
   try {
-    for await (const part of request.body ?? []) {
-      if ((size += part.length) > mostSent) return null;
-      parts.push(new Uint8Array(part));
-    }
-    return await new Response(new Blob(parts), { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
+    return sent && await new Response(sent, { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
   } catch {
     return null;
   }

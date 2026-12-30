@@ -6,13 +6,16 @@ import { ActionForm, type Outcome } from '@/components/action-form';
 import { TextField } from '@/components/form-field';
 import { SignedInPage } from '@/components/signed-in-page';
 import { emailName } from '@/components/workspace';
-import { acceptRules, attempt, begin, chooseRoute, type Attempt, type Route } from '@/lib/attempt';
+import { aiIsPrepared } from '@/lib/ai';
+import { houseAsks } from '@/lib/ai-chat';
+import { acceptRules, asksOf, attempt, begin, chooseRoute, type Attempt, type Route } from '@/lib/attempt';
 import { madeUpNumber } from '@/lib/contract';
 import { field, isId, longest, showDay, showMinutes } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 import { siteName } from '@/lib/site';
 import { replyWords, twistWords } from '@/lib/words';
 import { Begin } from './begin';
+import { KeyBox } from './key-box';
 import { Sitting } from './sitting';
 import { Twist } from './twist';
 
@@ -30,17 +33,16 @@ async function accept(id: string, _: Outcome, form: FormData): Promise<Outcome> 
   return null;
 }
 
-// The two AI ways open in chunk 6.
-const ways: { route: Route; name: string; what: string; open: boolean }[] = [
-  { route: 'by hand', name: 'By hand', what: 'You type straight into the contract.', open: true },
-  { route: 'house AI', name: 'With our AI', what: 'You can still edit the contract yourself. An AI beside it can make edits when you ask.', open: false },
-  { route: 'own key', name: 'With your own AI key', what: 'You can still edit the contract yourself. The AI beside it runs on your own key and your choice of model.', open: false },
+const ways: { route: Route; name: string; what: string }[] = [
+  { route: 'by hand', name: 'By hand', what: 'You type straight into the contract. You can still open the AI chat later.' },
+  { route: 'house AI', name: 'With our AI', what: 'You can still edit the contract yourself. An AI beside it can make edits when you ask, up to ' + houseAsks + ' times.' },
+  { route: 'own key', name: 'With your own AI key', what: 'You can still edit the contract yourself. The AI beside it runs on your own Anthropic key and your choice of model.' },
 ];
 
 async function choose(id: string, _: Outcome, form: FormData): Promise<Outcome> {
   'use server';
   const me = await signedIn('candidate');
-  const way = ways.find(({ route, open }) => open && route === field(form, 'route'));
+  const way = ways.find(({ route }) => route === field(form, 'route'));
   if (!way) return { problem: 'Choose how to work.' };
   if (!isId(id) || !(await chooseRoute(me, id, way.route))) return moved;
   revalidatePath(`/candidate/${id}`);
@@ -66,7 +68,8 @@ export default async function Test({ params, searchParams }: PageProps<'/candida
     const papers = [{ name: emailName, text: copy.email }, ...copy.files];
     const same = { id, title: `${test.jobTitle}, ${test.company}`, author: test.author, saves: test.saves, msLeft: test.msLeft };
     return state === 'running'
-      ? <Sitting {...same} papers={papers} actsFor={copy.actsFor} reply={test.reply} twistMinutes={test.twistMinutes} />
+      ? <Sitting {...same} papers={papers} actsFor={copy.actsFor} reply={test.reply} twistMinutes={test.twistMinutes}
+          route={test.route} chat={{ ...await asksOf(me, id), prepared: aiIsPrepared() }} />
       : <Twist {...same} papers={[...papers, { name: 'Your reply', text: test.reply }]} twist={copy.twist} answer={test.twistAnswer} />;
   }
 
@@ -115,6 +118,7 @@ function Rules({ id, company, mainMinutes, twistMinutes }: Attempt) {
       <List title="What we record, and who sees it">{[
         'We keep your changes to the contract, your reply and your answer about the new fact.',
         'We also record how you work: the way of working you choose, when you make each change, to the minute, the order in which you change the clauses, and when you hand in. If you use our AI or your own, we record what you ask it and what you do with its suggestions.',
+        'If you want to use your own AI key, make a new one with a small spending limit and delete it afterwards. It stays in the page you have open and goes straight to the AI company. We never see it.',
         'We don’t record each key you press, your mouse, or anything else on your screen.',
         `${company} sees all of this, with your name.`,
         `The people who run this site look at your work only if ${company} needs help.`,
@@ -144,10 +148,10 @@ const Choose = ({ id, route }: Attempt) => (
         <legend className="sr-only">How to work</legend>
         {ways.map((way) => (
           <label key={way.route} className="flex gap-4 rounded-2xl border border-input p-5 has-checked:border-foreground has-checked:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-            <input type="radio" name="route" value={way.route} required disabled={!way.open} defaultChecked={way.route === route}
+            <input type="radio" name="route" value={way.route} required defaultChecked={way.route === route}
               className="mt-1 size-4 shrink-0 accent-foreground outline-none" />
             <span>
-              <span className="block font-medium">{way.name}{!way.open && ' (not ready yet)'}</span>
+              <span className="block font-medium">{way.name}</span>
               <span className="mt-1 block text-foreground/75">{way.what}</span>
             </span>
           </label>
@@ -169,7 +173,14 @@ const Brief = ({ id, copy, route, mainMinutes, twistMinutes }: Attempt) => (
     ]}</List>
     <h2 className="mt-8 text-xl font-semibold">How long it takes</h2>
     <p className="mt-3">{showMinutes(mainMinutes)} for the contract and the reply, and then {showMinutes(twistMinutes)} for what is new.</p>
-    <p className="mt-3">You chose to work {ways.find((way) => way.route === route)?.name.toLowerCase()}. <a href={`/candidate/${id}?choose=yes`} className={link}>Choose again</a></p>
+    <p className="mt-3">You chose to work {ways.find((way) => way.route === route)?.name.replace(/^./, (first) => first.toLowerCase())}. <a href={`/candidate/${id}?choose=yes`} className={link}>Choose again</a></p>
+    {route === 'own key' && (
+      <section>
+        <h2 className="mt-8 mb-3 text-xl font-semibold">Your own AI key</h2>
+        <KeyBox />
+        <p className="mt-3 text-sm text-muted-foreground">Testing it is free. You can also begin without it and add it later, but the clock will be running.</p>
+      </section>
+    )}
     <Practise id={id} />
     <Begin action={start.bind(null, id)} address={`/candidate/${id}/practice/contract`} author={madeUpNumber} />
   </>

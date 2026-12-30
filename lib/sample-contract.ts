@@ -1,7 +1,7 @@
 // A made-up contract for trying out the editor. This file is public, so it can
 // never be part of a test that is sold.
 import type { Contract } from './contract.ts';
-import type { Edit } from './redline.ts';
+import type { Edit } from './ai-chat.ts';
 
 export const sampleContract: Contract = {
   title: 'Plant Care Agreement',
@@ -21,7 +21,7 @@ export const sampleContract: Contract = {
   ],
 };
 
-// Stands in for an AI's answer until the AI panel is built in chunk 6.
+// An AI's answer, for the tests.
 export const preparedEdit: Edit = {
   target_text: 'within 14 days of its date',
   new_text: 'within 30 days of receiving it',

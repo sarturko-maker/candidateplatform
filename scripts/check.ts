@@ -11,7 +11,7 @@ const quick: Check[] = [
   { name: 'Who may import what', command: 'node scripts/boundaries.ts' },
   { name: 'Unit and database tests', command: 'npx vitest run' },
 ];
-// These need the computer to themselves, so they run after the others.
+// These need the computer and the test database to themselves, so they run after the others.
 const slow: Check[] = [
   { name: 'Browser and accessibility tests', command: 'npx playwright test' },
 ];
