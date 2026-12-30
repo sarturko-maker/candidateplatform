@@ -164,3 +164,4 @@ Choices that the spec and build notes left open.
 16. **Connections.** Every page of the site can reach only our own address and Anthropic's, and loads no script from anywhere else.
 17. **An instruction to a candidate's own AI** is recorded before it is sent. If the page closes before the answer, the record shows an instruction with no answer.
 18. **Going back to working by hand** isn't recorded, because nothing marks the moment. The record shows when each AI was last asked.
+19. **A very long contract** isn't sent to our AI. The limit is 50,000 letters, about ten times a one-page contract, because we pay for what is sent. The page tells the candidate, and it uses up no instruction.

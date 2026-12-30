@@ -93,20 +93,25 @@ const startAsk = (me: Person, id: string, way: Way, { instruction, files }: Aski
 const endAsk = (me: Person, id: string, ask: number, way: Way, edits: Edit[], problem: string): Promise<number> => asPerson(me.signInId, async (db) =>
   (await db.query('select app.end_ask($1, $2, $3, $4, $5) as used', [id, ask, way, JSON.stringify(edits), problem])).rows[0].used);
 
+// In letters. A test's contract is one page, and we pay for all that is sent.
+const longestContract = 50_000;
 // Asks our AI to change the contract as last saved. The edits don't go in until the page
 // saves again, because the candidate can type meanwhile. Null if the main part isn't running.
 export async function askHouse(me: Person, id: string, asking: Asking): Promise<Answered | null> {
   const found = await read(me, id);
   if (found?.state !== 'running' || !found.copy.contract) return null;
   const files = found.copy.files.filter(({ name }) => asking.files.includes(name));
+  const contract = await currentParagraphs((found.redline && await get(found.redline)) || await writeContract(found.copy.contract));
+  if (contract.join('\n').length > longestContract) {
+    return { ask: null, edits: [], used: (await asksOf(me, id)).used, problem: 'The contract is too long for our AI now. Take out some of what has been added, or carry on by hand.' };
+  }
   const started = await startAsk(me, id, 'house AI', { ...asking, files: files.map(({ name }) => name) }, houseAi());
   if (!started) return null;
   if (!started.ask) return { ask: null, edits: [], problem: 'You have used all your instructions to our AI. You can carry on by hand.', used: started.used };
   const ask = Number(started.ask);
   let [edits, problem]: [Edit[], string] = [[], ''];
   try {
-    const now = (found.redline && await get(found.redline)) || await writeContract(found.copy.contract);
-    edits = await suggest(started, { contract: await currentParagraphs(now), email: found.copy.email, files, instruction: asking.instruction });
+    edits = await suggest(started, { contract, email: found.copy.email, files, instruction: asking.instruction });
   } catch (e) {
     problem = e instanceof AiProblem ? e.message : noAnswer('something went wrong');
   }
@@ -131,8 +136,9 @@ export async function saveWork(me: Person, id: string, from: From, { reply, cont
   let contract = sent && await hideTyping(sent);
   if (sent && !contract) return null; // Not from the editor, or far too big.
   let asks: Logged[] = rows.filter(({ detail }) => detail.state === 'answered').map((row) => ({ id: Number(row.id), edits: row.detail.edits }));
-  // Edits that an earlier save put in, but its answer was lost, so the page never had them.
-  asks = asks.map((one) => (without.includes(one.id) ? { ...one, edits: one.edits.map(({ target_text, new_text }) => ({ target_text, new_text })) } : one));
+  // Edits that the last save put in, but its answer was lost, so the page never had them. Once a
+  // save has come with them, what became of them can't be taken off the record.
+  asks = asks.map((one) => (without.includes(one.id) && one.edits.every(({ fresh }) => fresh) ? { ...one, edits: one.edits.map(({ target_text, new_text }) => ({ target_text, new_text })) } : one));
   const putting = contract && asks.some((one) => one.id === ask);
   // The page has thrown out an edit that had taken out earlier additions. They go back in.
   const back = asks.flatMap(({ edits }) => edits).find(({ stamp, taken }) => undone && stamp === undone && taken?.length)?.taken;

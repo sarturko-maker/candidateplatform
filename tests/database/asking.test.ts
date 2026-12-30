@@ -71,6 +71,11 @@ test('the edits go into the contract that the page sends, once or again, and nev
   await save(me, id, 5, null, page, [ask!]);
   expect((await log(id))[0].edits).toEqual([edit]);
   expect((await asksOf(me, id)).asks).toMatchObject([{ putIn: false }]);
+  // Once a save has come with them, saying the same doesn't take what became of them off the record.
+  await save(me, id, 6, ask, page);
+  await save(me, id, 7, null, page);
+  await save(me, id, 8, null, page, [ask!]);
+  expect((await log(id))[0].edits).toMatchObject([{ outcome: 'thrown out' }]);
   // An answer to somebody else does nothing.
   const other = await sitting();
   expect(await save(other.me, other.id, 1, ask, page)).not.toHaveProperty('ask');
@@ -94,6 +99,16 @@ test('a slow answer is given up on', async () => {
   ai = await pretendAi(nothing);
   limits.chat = 0.2;
   expect(await askHouse(me, id, asking)).toMatchObject({ used: 0, problem: expect.stringMatching(/took too long/) });
+});
+
+test('a contract that has been made very long isn’t sent, and uses nothing up', async () => {
+  const { me, id } = await sitting();
+  ai = await pretendAi(good);
+  const long = { ...sampleContract, clauses: [...sampleContract.clauses, { heading: 'Long', text: 'pasted words '.repeat(4000) }] };
+  await saveWork(me, id, { page: randomUUID(), base: 0, turn: 1 }, { reply: '', contract: await writeContract(long), revisions: [], comments: [], ask: null, without: [], undone: '', last: null });
+  expect(await askHouse(me, id, asking)).toMatchObject({ ask: null, used: 0, problem: expect.stringMatching(/too long for our AI/) });
+  expect(ai.sent).toHaveLength(0);
+  expect(await log(id)).toEqual([]);
 });
 
 test('there are ten instructions, even when they are sent at once, and a candidate’s own key uses none', async () => {

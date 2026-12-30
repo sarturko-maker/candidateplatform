@@ -102,6 +102,9 @@ test('the place for words that go back is found by what is around them', () => {
   expect(placeOf(taken, ['The Supplier waits.', ''])).toBeNull();
   expect(placeOf({ before: '', after: '' }, ['Title', '', 'End'])).toEqual({ paragraph: 1, at: 0 }); // The whole paragraph went.
   expect(placeOf({ before: 'a ', after: '' }, ['a ', 'a '])).toBeNull();
+  const began = performance.now(); // A contract made to be slow to search.
+  expect(placeOf(taken, [' days of'.repeat(1_000_000)])).toBeNull();
+  expect(performance.now() - began).toBeLessThan(1000);
 });
 
 test('words are counted by joining changes that touch, and clauses keep the numbers they started with', async () => {

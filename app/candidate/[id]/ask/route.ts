@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { checkEdits, longestAsk, noAnswer } from '@/lib/ai-chat';
 import { askHouse, asksOf, endOwn, startOwn } from '@/lib/attempt';
-import { isId } from '@/lib/forms';
+import { isId, readBody } from '@/lib/forms';
 import { signedIn } from '@/lib/people';
 
 export const maxDuration = 90; // Seconds. The AI has 60 to answer.
@@ -38,10 +38,9 @@ const wrong = () => new Response('That can’t be sent.', { status: 400 });
 const answer = (given: object | null) => Response.json(given ?? { over: true }, { headers: { 'Cache-Control': 'no-store' } });
 
 async function body(request: Request): Promise<Record<string, unknown> | null> {
-  if (Number(request.headers.get('content-length')) > mostSent) return null;
+  const sent = await readBody(request, mostSent);
   try {
-    const text = await request.text();
-    const found: unknown = text.length <= mostSent && JSON.parse(text);
+    const found: unknown = sent && JSON.parse(await sent.text());
     return found && typeof found === 'object' ? found as Record<string, unknown> : null;
   } catch {
     return null;
