@@ -2,7 +2,7 @@
 
 ## 1. Where we are
 
-**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. The next step is the comparison of two AIs in section 6. If the owner says "go" before it is done, ask whether he wants to skip it. Then make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 7, "The result".
+**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. The next step is the comparison of two AIs in section 6. If the owner says "go" before it is done, ask whether he wants to skip it. Then make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6b, "Candidates' own keys".
 
 Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
@@ -245,7 +245,9 @@ On the same day he decided that nobody marks on the site. AI explains how a cand
 
 It ends with `GRANT`. Run a second time, it stops with an error and changes nothing.
 
-**Next is chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
+**Then chunk 6b, candidates' own keys.** `BUILD-NOTES.md` has its row, agreed with the owner on 30 December 2026. On that day Anthropic, OpenAI, OpenRouter and Fireworks all said that a web page may call them with a key. Nobody has made a real call from the page to any of them. The real AI that was tried is the house AI, which our server calls. `own-key.ts` and the rule in `next.config.ts` allow only Anthropic today. OpenRouter passes requests on to many other companies, so its list of models matters most.
+
+**After that, chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
 
 **The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little.
 

@@ -8,6 +8,7 @@ As of 30 December 2026.
 
 For the owner:
 
+- [ ] **Keys for trying chunk 6b:** he has OpenRouter and Fireworks, expects Anthropic credit, and will sort out OpenAI. He types them in himself.
 - [ ] **Get a Mistral key,** for the comparison below. Fireworks doesn't offer Mistral Large 4.
 - [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
 - [ ] **Supply the privacy policy,** before a real company or candidate uses the site.
@@ -19,7 +20,7 @@ For the owner:
 For Claude:
 
 - [ ] **DeepSeek, Kimi K3.2 Flash and Mistral Large 4 side by side,** on one made-up contract with the same instructions, to see whether the models can do the work. First thing in the next session, before chunk 6 is merged. `HANDOVER.md` section 6 says how.
-- [ ] **A chunk to harden candidates' own keys.** The owner asked for it on 30 December 2026. Today only Anthropic keys work, with any of its models that can answer in a fixed shape. Suggested: a list of named AI companies and of models that we have tried on a contract, and nothing else. Agree its place and its row in `BUILD-NOTES.md` with the owner first.
+- [ ] **Chunk 6b, candidates' own keys,** straight after chunk 6 and before "The result". The owner decided on 30 December 2026 to accept keys from Anthropic, OpenAI, OpenRouter and Fireworks, and to say so in the instructions. Only models that we have tried on a contract. `BUILD-NOTES.md` has the row. Agree the list of models and the words for candidates with him.
 - [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
 - [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
 - [ ] **Refuse the sixth candidate** in a company's trial (chunk 8).
