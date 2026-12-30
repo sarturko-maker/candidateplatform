@@ -10,7 +10,7 @@ Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
 **The owner set `AI=live` on 30 December 2026** and tried the real AI in the chat. Two instructions worked, in 3 and 23 seconds. Two things are still to do: trying it for writing tests (chunk 4b), and the two redlines side by side that `BUILD-NOTES.md` asks for before he accepts chunk 6. Section 6 says how.
 
-`SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28 and 29 December 2026.
+`SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28, 29 and 30 December 2026.
 
 ## 2. What works
 
@@ -174,12 +174,13 @@ From earlier chunks:
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
 - The contract is locked while the AI thinks (`thinking` in `sitting.tsx`, `hold` and `letGo` in `chat.tsx`), with the editor's own mode for reading. Edits that come once it is open again are `late` and never go in by themselves.
 - The cursor is gone once the AI's edits are in, because the editor has opened another file and can't be told where to put it.
+- One drag of the line beside the chat was missed in GitHub's Chrome, about a second after the page opened. It worked in 83 tries on the laptop, also on slowed pages, so the cause isn't known. The test now waits for the line to notice the mouse first, and shows which step failed.
 - The line beside the chat is made invisible while the chat is folded away, and not taken off the page, or it loses the numbers that a screen reader needs.
 - Never ask the editor for the contract while it opens another file. It shuts down, and the candidate sees "The editor stopped working". `swapping` in `sitting.tsx` stops the saves from doing that. It showed up only in WebKit on GitHub, but it could happen in any slow browser.
 - The editor's `applyEdits` refuses to insert text beside a word that is struck out (`tracked-revision-conflict`). That is why our server puts words back.
 - Adeu marks only the words that differ, so one edit by the AI can be several changes. They share a time in whole seconds. What is typed has a time ending in `.001Z`. Never round one into the other.
 - Loading another file into the editor brings a new set of commands. Anything that listens to `editor.commands` has to start again, as `UndoChange` does.
-- At 75% and 110% some letters look smeared, on screens of ordinary sharpness. On sharper ones they don't. It is inside the editor, and was there before chunk 6. Any size in steps of 5% can come up now, because the page fits the room beside the chat.
+- At 75%, 110% and, in some window widths, 125% some letters look smeared, on screens of ordinary sharpness. It seems to depend on where the page falls, not only on its size. On sharper ones they don't. It is inside the editor, and was there before chunk 6. Any size in steps of 5% can come up now, because the page fits the room beside the chat.
 - The words that the browser tests look for can wrap differently from what is drawn, so a click can land a line too low. Pick a word early in its line.
 - The two kinds of test share one database, and the laptop's account can't make another, so they take turns. While working, run only the files that a change touches.
 - In the browser tests, look for words inside `.canvas-page-mirror`. That text is a few pixels to the left of what is drawn, more so at larger sizes, so aim at the middle of a word (`clickWord`) and near its top. People see no such gap: the cursor was measured against the drawn letters from 100% to 200%.
