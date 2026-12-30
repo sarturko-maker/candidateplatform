@@ -2,13 +2,13 @@
 
 ## 1. Where we are
 
-**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`. The next step is the comparison of two AIs in section 6. If the owner says "go" before it is done, ask whether he wants to skip it. Then make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6b, "Candidates' own keys".
+**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`, and its checks pass on GitHub. DeepSeek and Kimi have been compared, and the owner has the redlines to read. If he says "go", he accepts chunk 6: make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6b, "Candidates' own keys".
 
 Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
 **His local database is up to date,** with `db/007-working-with-ai.sql` in it. Ask before `npm run reset`, because it wipes the tests he has written.
 
-**The owner set `AI=live` on 30 December 2026** and tried the real AI in the chat. Two instructions worked, in 3 and 23 seconds. Two things are still to do: trying it for writing tests (chunk 4b), and the two redlines side by side that `BUILD-NOTES.md` asks for before he accepts chunk 6. Section 6 says how.
+**The owner set `AI=live` on 30 December 2026** and tried the real AI in the chat. Two instructions worked, in 3 and 23 seconds. Trying it for writing tests (chunk 4b) is still to do. Section 6 says how.
 
 `SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28, 29 and 30 December 2026.
 
@@ -251,12 +251,14 @@ It ends with `GRANT`. Run a second time, it stops with an error and changes noth
 
 **The real AI in the chat** works, on the owner's own settings, so each instruction on his site costs a little.
 
-**First, DeepSeek, Kimi and Mistral side by side.** The owner wants this before he accepts chunk 6. Put one made-up contract through all three with the same instructions, and show him the redlines. He wants to see whether the models can do the work. Start with DeepSeek and Kimi if he has no Mistral key yet.
+**DeepSeek and Kimi side by side.** Done on 30 December 2026, with one made-up contract, four instructions and three attempts at each. The page with the redlines is private to the owner. The scripts and answers are in `.data/compare` on his laptop: `run.ts` asks, `show.py` joins the rounds and `build.py` makes the page.
 
-- The same Fireworks key works for DeepSeek and Kimi. Mistral Large 4 isn't on Fireworks, so it needs the owner's own Mistral key. Kimi's model is `accounts/fireworks/models/kimi-k3p2-flash`.
-- It has no US-only version, so Fireworks' US address should refuse it with error 403. For this one comparison use `https://api.fireworks.ai/inference/v1/chat/completions`, with a made-up contract only. It can't become the house AI unless Fireworks offers it in the US or the owner changes that rule. Kimi K3.1 Pro does have a US version, `accounts/fireworks/routers/kimi-k3p1-pro-us`.
-- Prices for a million tokens in and out, on 30 December 2026: Kimi K3.2 Flash 0.30 and 1.20 US dollars, DeepSeek 1214 in the US 0.1875 and 0.75. One instruction should cost under a cent on either.
-- Load his settings the way `npm run check:live` does, and never print the key. Set the other model and address for that one run, and leave his file alone.
+- Both did the work. No answer failed, and the site could place every edit. Both fixed the same clauses each time and left the rest alone.
+- DeepSeek took 1 to 29 seconds and its wording varied more. Kimi K3.2 Flash took 1 to 9 seconds. Once it struck out words that a clause needed. An instruction costs about 0.2 US cents with DeepSeek and 0.1 with Kimi.
+- DeepSeek thinks at length before it answers, although `BUILD-NOTES.md` says that asking for a fixed shape switches that off. It used up to 6,188 tokens for edits that came to about 350. `suggest` allows 8,000, so a longer contract could be cut short. The candidate would then see that the AI didn't answer, and wouldn't lose an instruction. Raise it with the owner, who has to agree any change to `BUILD-NOTES.md`.
+- **Mistral Large 4 hasn't been compared.** It isn't on Fireworks, so it needs the owner's own Mistral key. Add it to `run.ts`, which only allows Fireworks' addresses today.
+- Kimi K3.2 Flash has no US-only version, so the comparison used `https://api.fireworks.ai/inference/v1/chat/completions`. It can't become the house AI unless Fireworks offers it in the US or the owner changes that rule. Kimi K3.1 Pro does have a US version, `accounts/fireworks/routers/kimi-k3p1-pro-us`.
+- To run it again, put `node --env-file=.env.local` in front of the script. It never prints the key.
 
 **Finishing chunk 4b.**
 

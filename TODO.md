@@ -9,17 +9,17 @@ As of 30 December 2026.
 For the owner:
 
 - [ ] **Keys for trying chunk 6b:** he has OpenRouter and Fireworks, expects Anthropic credit, and will sort out OpenAI. He types them in himself.
-- [ ] **Get a Mistral key,** for the comparison below. Fireworks doesn't offer Mistral Large 4.
+- [ ] **Get a Mistral key,** if he still wants Mistral Large 4 compared. Fireworks doesn't offer it.
 - [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
 - [ ] **Supply the privacy policy,** before a real company or candidate uses the site.
 - [ ] **Create the email address** for "Contact us".
 - [ ] **Decide whether to count visitors.** See "Later".
-- [ ] **Check two settings at Fireworks:** the one that blocks storage and the one that keeps work in the US. Turn the second on only after the comparison with Kimi below, because it would refuse that model.
+- [ ] **Check two settings at Fireworks:** the one that blocks storage and the one that keeps work in the US. Turn the second on only after chunk 6b, because it would refuse any model there that has no US-only version.
 - [ ] **Check that malware alerts are on** in GitHub, under Settings, then Advanced Security. Dependabot's alerts are on. Its automatic upgrades are off, because the owner wants to be asked first.
 
 For Claude:
 
-- [ ] **DeepSeek, Kimi K3.2 Flash and Mistral Large 4 side by side,** on one made-up contract with the same instructions, to see whether the models can do the work. First thing in the next session, before chunk 6 is merged. `HANDOVER.md` section 6 says how.
+- [x] **DeepSeek and Kimi K3.2 Flash side by side,** on one made-up contract with the same instructions. Done on 30 December 2026. Both can do the work, and `HANDOVER.md` section 6 has what was found. Mistral Large 4 waits for a key.
 - [ ] **Chunk 6b, candidates' own keys,** straight after chunk 6 and before "The result". The owner decided on 30 December 2026 to accept keys from Anthropic, OpenAI, OpenRouter and Fireworks, and to say so in the instructions. Only models that we have tried on a contract. `BUILD-NOTES.md` has the row. Agree the list of models and the words for candidates with him.
 - [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
 - [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
