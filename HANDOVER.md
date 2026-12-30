@@ -2,9 +2,9 @@
 
 ## 1. Where we are
 
-**Chunk 6b, "Candidates' own keys", is built,** on the branch `chunk-6b-own-keys`, but the chunk isn't finished. **The models have to be tried with real keys first,** and only the owner can do that, because he types his keys in himself. Until then the list in `lib/own-ai.ts` is what Claude proposes. Of those, only Kimi K3.2 Flash on Fireworks has edited a contract through the site's code, on 30 December 2026.
+**Chunk 6b, "Candidates' own keys", is built,** and the owner said "go" on 30 December 2026. No model had been tried with a real key through `scripts/try-models.ts` by then, so every one except Kimi K3.2 Flash on Fireworks is off the list, and Anthropic, OpenAI and OpenRouter with them. Kimi had edited a contract through the site's code that day. The code and the tests for all four companies are still there. **To bring a model back,** the owner tries it with a real key, and it moves from `untried` to `models` in `lib/own-ai.ts`.
 
-If he says "go", first take every model that hasn't passed off that list, and tell him which. A company with no model left has to come off too. Then wait for GitHub's checks, merge the pull request and start chunk 7, "The result".
+Next is chunk 7, "The result".
 
 Chunks 1 to 6 are merged into `main`, and the owner has accepted them.
 
@@ -16,7 +16,7 @@ Chunks 1 to 6 are merged into `main`, and the owner has accepted them.
 
 ## 2. What works
 
-New in chunk 6b: with "With your own AI key", the brief and the chat ask which company the key is from. Anthropic, OpenAI, OpenRouter and Fireworks work, each with a short list of models. The rules page and the brief list them all. `node scripts/try-models.ts` tries a company's models on a made-up contract. It asks for the key, never shows or keeps it, and costs the key's owner a little.
+New in chunk 6b: with "With your own AI key", the brief and the chat ask which company the key is from. Only companies with a model that has been tried are offered, and the rules page and the brief list them. For now that is Fireworks, with Kimi K3.2 Flash. `node scripts/try-models.ts` tries a company's models on a made-up contract. It asks for the key, never shows or keeps it, and costs the key's owner a little.
 
 New in chunk 6: choose "With our AI" or "With your own AI key" for a test. The chat is between the files and the contract. Ask for a change, and it goes into the contract as tracked changes. With `AI=prepared` the answers are always three edits to the ends of clauses, and the chat says so. Someone who works by hand can open the chat with the button at the foot of the left strip.
 

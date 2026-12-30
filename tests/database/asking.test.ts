@@ -7,7 +7,7 @@ import { askHouse, asksOf, endOwn, saveWork, startOwn } from '@/lib/attempt';
 import { writeContract } from '@/lib/contract';
 import { asPerson, asSystem } from '@/lib/db';
 import { get } from '@/lib/files';
-import { companies } from '@/lib/own-ai';
+import { companyList } from '@/lib/own-ai';
 import { currentParagraphs } from '@/lib/redline';
 import { sampleContract } from '@/lib/sample-contract';
 import type { Person } from '@/lib/sign-in';
@@ -122,7 +122,7 @@ test('there are ten instructions, even when they are sent at once, and a candida
   expect(ai.sent).toHaveLength(10);
   expect(got.find((one) => !one!.ask)!.problem).toMatch(/used all your instructions/);
   expect(await startOwn(me, id, { ...asking, model: 'made-up' })).toMatchObject({ ask: null, used: 10, problem: expect.stringMatching(/isn’t on our list/) });
-  const { id: model } = companies.openrouter.models[0];
+  const { id: model } = companyList[0].models[0];
   const own = (await startOwn(me, id, { ...asking, model }))!;
   expect(own).toMatchObject({ ask: expect.any(Number), used: 10 });
   for (const _ of [1, 2]) expect(await endOwn(me, id, own.ask!, [edit], '')).toMatchObject({ ask: own.ask, edits: [edit], used: 10 }); // Sent again if its answer was lost.
@@ -156,7 +156,7 @@ test('nobody can ask outside their own test, or once the main part is over', asy
   ai = await pretendAi(good);
   for (const other of [world.b.candidates.running, world.a.team[0], world.admin]) {
     expect(await askHouse(other as unknown as Person, id, asking)).toBeNull();
-    expect(await startOwn(other as unknown as Person, id, { ...asking, model: companies.openai.models[0].id })).toBeNull();
+    expect(await startOwn(other as unknown as Person, id, { ...asking, model: companyList[0].models[0].id })).toBeNull();
     expect((await asksOf(other as unknown as Person, id)).asks).toEqual([]);
     expect((await asPerson(other.signInId, (db) => db.query('select * from app.my_asks($1)', [id]))).rows).toEqual([]);
   }

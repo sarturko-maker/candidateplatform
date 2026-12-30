@@ -3,7 +3,7 @@
 import { companies, type CompanyId } from '../lib/own-ai.ts';
 
 const starts: Record<CompanyId, string> = { anthropic: 'sk-ant-api03-', openai: 'sk-proj-', openrouter: 'sk-or-v1-', fireworks: 'fw_' };
-export const newKey = (id: CompanyId = 'anthropic') => `${starts[id]}made-up-key-${crypto.randomUUID()}`;
+export const newKey = (id: CompanyId) => `${starts[id]}made-up-key-${crypto.randomUUID()}`;
 
 const chat = (content: unknown, finish_reason = 'stop', more = {}) => ({ choices: [{ finish_reason, message: { content, ...more } }] });
 const openai = (words: string, more = {}) => ({ status: 'completed', error: null, incomplete_details: null,

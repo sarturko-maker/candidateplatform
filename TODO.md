@@ -8,7 +8,7 @@ As of 30 December 2026.
 
 For the owner:
 
-- [ ] **Try the models with real keys,** to finish chunk 6b: `node scripts/try-models.ts`, once for each company. He has OpenRouter and Fireworks, expects Anthropic credit, and will sort out OpenAI. He types them in himself.
+- [ ] **Try the models with real keys,** to bring back Anthropic, OpenAI and OpenRouter: `node scripts/try-models.ts`, once for each company. Until then candidates are offered only Kimi K3.2 Flash on Fireworks. He has OpenRouter and Fireworks, expects Anthropic credit, and will sort out OpenAI. He types them in himself.
 - [ ] **Agree the list of models and the words** on the rules page and the brief.
 - [ ] **Compare Mistral Large 4,** if he still wants to. It is on the list for OpenRouter, so it needs no key from Mistral.
 - [ ] **Try the real AI for writing a test,** and then say how to refine the skill.
@@ -21,7 +21,7 @@ For the owner:
 For Claude:
 
 - [x] **DeepSeek and Kimi K3.2 Flash side by side,** on one made-up contract with the same instructions. Done on 30 December 2026. Both can do the work, and `HANDOVER.md` section 6 has what was found. Mistral Large 4 can be tried through OpenRouter.
-- [ ] **Chunk 6b, candidates' own keys.** Built on 30 December 2026 for Anthropic, OpenAI, OpenRouter and Fireworks. Waiting for the models to be tried with real keys.
+- [ ] **Chunk 6b, candidates' own keys.** Built on 30 December 2026 for Anthropic, OpenAI, OpenRouter and Fireworks. Only Kimi K3.2 Flash on Fireworks is offered until the others have been tried with real keys.
 - [ ] **Smeared letters** in the contract at some sizes. `HANDOVER.md` has what is known.
 - [ ] **Going back to working by hand** isn't recorded. Chunk 7 has to settle how the result shows it.
 - [ ] **Refuse the sixth candidate** in a company's trial (chunk 8).

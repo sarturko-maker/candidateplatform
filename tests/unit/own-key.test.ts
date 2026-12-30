@@ -3,7 +3,7 @@
 // browser does with a key is in tests/browser/working-with-ai.test.ts.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { forgetKey, keyNow, pickModel, takeKey, tryKey } from '@/app/candidate/[id]/own-key';
-import { companies, ownModel, type CompanyId } from '@/lib/own-ai';
+import { companies, companyList, ownModel, type CompanyId } from '@/lib/own-ai';
 import { cutShort, listing, newKey, saying } from '../own-keys';
 
 const askOwn = async (what: typeof material) => (await takeKey()?.ask(what)) ?? 'no key';
@@ -35,6 +35,10 @@ afterEach(() => {
   expect(logged).toBe('');
 });
 const all = Object.values(companies);
+// Every company's rules are tested, whether or not any of its models has been tried yet.
+const [offered, waiting] = [companyList.map(({ id }) => id), all.flatMap(({ untried }) => untried)];
+const refusedAtFirst = waiting.every(({ id }) => !ownModel(id));
+for (const { models, untried } of all) models.push(...untried);
 const ids = all.map(({ id }) => id);
 async function ready(id: CompanyId) {
   answerWith({ body: listing(id) });
@@ -49,6 +53,12 @@ test('each company has its own address, and every model has one name and one pla
   for (const { id, name } of models) expect(ownModel(id)?.name).toBe(name);
   expect(ownModel('made-up-model')).toBeUndefined();
   for (const { models: some } of all) expect(some.length).toBeGreaterThan(0);
+});
+
+test('a company or a model that hasn’t been tried isn’t offered', () => {
+  expect(offered.length).toBeGreaterThan(0);
+  for (const { id, models, untried } of all) expect(offered.includes(id)).toBe(models.length > untried.length);
+  expect(refusedAtFirst).toBe(true);
 });
 
 test.each(ids)('a key from %s is tested for free, asks for edits, and goes nowhere else', async (id) => {

@@ -1,5 +1,5 @@
-// Tries the models in lib/own-ai.ts on a made-up contract, with a key that you type in. Only
-// models that pass belong on that list. It uses the same code as a candidate's page, so the
+// Tries the models in lib/own-ai.ts on a made-up contract, with a key that you type in. That
+// includes the ones waiting in `untried`. Only models that pass belong in `models`. It uses the same code as a candidate's page, so the
 // key goes to its own company and is gone when this ends. Each run costs you a little.
 //
 //   node scripts/try-models.ts
@@ -7,9 +7,12 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { keyNow, pickModel, takeKey, tryKey } from '../app/candidate/[id]/own-key.ts';
 import { madeUpNumber, writeContract } from '../lib/contract.ts';
-import { companyList } from '../lib/own-ai.ts';
+import { companies } from '../lib/own-ai.ts';
 import { applyAiEdits, currentParagraphs } from '../lib/redline.ts';
 import { sampleContract } from '../lib/sample-contract.ts';
+
+const companyList = Object.values(companies);
+for (const { models, untried } of companyList) models.push(...untried); // Here alone, not on the site.
 
 const file = await writeContract(sampleContract);
 const before = await currentParagraphs(file);
