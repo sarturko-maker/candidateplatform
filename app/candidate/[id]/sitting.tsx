@@ -35,6 +35,7 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
   const took = useRef(new Map(chat.asks.flatMap(tookIn)));
   const undone = useRef(''); // The one that was just thrown out, by its time.
   const [held, setHeld] = useState(false); // Nothing can be typed in the contract while they do.
+  const [thinking, setThinking] = useState(false); // The contract can only be read while an AI works on it.
   const contractChanged = useRef(false);
   const swapping = useRef(false); // While the editor opens the last save, it has no contract to give.
   const started = useStarted();
@@ -91,10 +92,11 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
     })();
   }, [save, swap]);
   // Kept as it is while other things on the page change, because the editor is slow to draw again.
-  const contract = useMemo(() => <ContractPanel id={id} author={author} onOpened={opened} onChange={typed} onUndone={onUndone} onEditor={editor} />, [id, author, opened, typed, onUndone, editor]);
+  const contract = useMemo(() => <ContractPanel id={id} author={author} locked={thinking && 'Locked while the AI is thinking'} onOpened={opened} onChange={typed} onUndone={onUndone} onEditor={editor} />,
+    [id, author, thinking, opened, typed, onUndone, editor]);
 
-  // Saves the contract as it stands with the AI's edits in it, and opens the result. What was
-  // typed while the AI was thinking is in that save, and nothing more can be typed until it is open.
+  // Saves the contract as it stands with the AI's edits in it, and opens the result. Anything
+  // typed so far is in that save, and nothing more can be typed until it is open.
   const putIn = async (ask: number): Promise<Ask | null> => {
     if (!editing.current) return null;
     setHeld(true);
@@ -134,7 +136,7 @@ export function Sitting({ id, title, author, saves, msLeft, papers, actsFor, rep
       <Workspace papers={papers} start={emailName} contract={<div inert={held} className={cn('h-full', held && 'opacity-60')}>{contract}</div>} top={<p className="mb-5 text-sm">You act for: {actsFor}</p>}
         chat={{ open: route !== 'by hand', box: (
           <Chat id={id} {...chat} way={route === 'by hand' ? null : route} email={papers[0].text} files={papers.slice(1)}
-            save={async () => (await save())?.result === 'saved'} read={asWords} putIn={putIn} />
+            save={async () => (await save())?.result === 'saved'} read={asWords} putIn={putIn} lock={setThinking} />
         ) }}
         writing={{ name: 'Your reply', box: (
           <div className="mt-6 grid gap-2">

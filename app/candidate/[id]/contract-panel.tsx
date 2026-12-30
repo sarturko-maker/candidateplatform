@@ -13,7 +13,7 @@ export type Editor = { read: ReadContract; reload: () => Promise<boolean> };
 type Props = {
   id: string;
   author: string;
-  locked?: boolean;
+  locked?: boolean | string;
   onOpened: (msLeft: number, saves: number) => void;
   onChange?: () => void;
   onUndone?: (stamp: string) => Promise<string[]> | null; // An AI's edit, by its time.

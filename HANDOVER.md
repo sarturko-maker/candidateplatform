@@ -172,7 +172,8 @@ From earlier chunks:
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
-- The cursor is gone once the AI's edits are in, because the editor has opened another file and can't be told where to put it. Someone who keeps typing has to click in the contract again. Whatever they typed before that moment is kept, and an edit by the AI to words that they have changed is left out, with a message in the chat.
+- The contract is locked while the AI thinks (`thinking` in `sitting.tsx`, `hold` and `letGo` in `chat.tsx`), with the editor's own mode for reading. Edits that come once it is open again are `late` and never go in by themselves.
+- The cursor is gone once the AI's edits are in, because the editor has opened another file and can't be told where to put it.
 - The line beside the chat is made invisible while the chat is folded away, and not taken off the page, or it loses the numbers that a screen reader needs.
 - Never ask the editor for the contract while it opens another file. It shuts down, and the candidate sees "The editor stopped working". `swapping` in `sitting.tsx` stops the saves from doing that. It showed up only in WebKit on GitHub, but it could happen in any slow browser.
 - The editor's `applyEdits` refuses to insert text beside a word that is struck out (`tracked-revision-conflict`). That is why our server puts words back.

@@ -23,6 +23,7 @@ type Props = ChatStart & {
   save: () => Promise<boolean>; // Before the AI is asked, so that it gets the contract as it stands.
   read: () => Promise<string[] | null>; // The contract's paragraphs, for a candidate's own AI.
   putIn: (ask: number) => Promise<Ask | null>; // Null if the edits couldn't be put in.
+  lock: (on: boolean) => void; // Whether the contract can only be read.
 };
 
 type Answer = { over?: boolean; ask: number | null; edits: Ask['edits']; problem: string; used: number };
@@ -57,7 +58,7 @@ const lookAgain = (id: string, which: (all: Ask[]) => Ask | undefined) => keepTr
   }
 });
 
-export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen, email, files, save, read, putIn }: Props) {
+export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen, email, files, save, read, putIn, lock }: Props) {
   const [asks, setAsks] = useState(before);
   const [used, setUsed] = useState(usedBefore);
   const [way, setWay] = useState(chosen);
@@ -65,6 +66,12 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
   const [given, setGiven] = useState<string[]>([]);
   const [busy, setBusy] = useState<'' | 'thinking' | 'putting in'>(before.some((ask) => ask.waiting) ? 'thinking' : '');
   const [problem, setProblem] = useState('');
+  // The contract is locked while the AI thinks. Edits that arrive once it is open again are
+  // late: the contract may have moved on, so they wait until the candidate puts them in.
+  const [locked, setLocked] = useState(false);
+  const late = useRef(false);
+  const hold = (on: boolean) => { setLocked(on); lock(on); };
+  const letGo = () => { late.current = true; hold(false); };
   const key = useSyncExternalStore(watchKey, keyNow, noKey);
   const started = useStarted();
   const end = useRef<HTMLDivElement>(null);
@@ -81,6 +88,11 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
     const words = instruction.trim();
     if (!words || busy) return;
     setBusy('thinking');
+    late.current = false;
+    hold(true);
+    try { await askFor(by, words); } finally { hold(false); }
+  };
+  const askFor = async (by: Way, words: string) => {
     setProblem('');
     const fail = (why: string) => { setProblem(why); setBusy(''); };
     const unreachable = 'We can’t reach the site, so the AI hasn’t been asked. Try again in a moment.';
@@ -94,11 +106,16 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
       if (begun.over) return setBusy('');
       if (!begun.ask) return fail(begun.problem);
       const own = await askOwn({ contract, email, files: files.filter(({ name }) => given.includes(name)), instruction: words });
-      answer = await keepTrying(() => post(id, { way: by, ask: begun.ask, ...own }));
+      answer = await keepTrying(async () => {
+        const taken = await post(id, { way: by, ask: begun.ask, ...own });
+        if (!taken) letGo();
+        return taken;
+      });
     } else {
       const known = asks.map((ask) => ask.id);
       answer = await post(id, asking);
       if (!answer) { // The line dropped. If the instruction arrived, our AI is still thinking, or has answered.
+        letGo();
         const found = await lookAgain(id, (all) => all.find((ask) => !known.includes(ask.id)));
         if (found && !found.ask) return fail(unreachable);
         answer = found && { ask: found.ask!.id, edits: found.ask!.edits, problem: found.ask!.problem, used: found.used };
@@ -111,7 +128,7 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
     show({ id: answer.ask, way: by, instruction: words, files: given, problem: answer.problem, edits: answer.edits, putIn: false });
     if (answer.problem) return setBusy(''); // The words stay in the box, to ask again.
     setInstruction('');
-    if (answer.edits.length) await put(answer.ask);
+    if (answer.edits.length && !late.current) await put(answer.ask);
     else setBusy('');
   };
   // The page was opened again while our AI was thinking.
@@ -149,8 +166,11 @@ export function Chat({ id, asks: before, used: usedBefore, prepared, way: chosen
           {asks.map((ask) => <Asked key={ask.id} ask={ask} waiting={!!busy} put={() => void put(ask.id)} />)}
         </ol>
         <div role="status" className="mt-4 font-medium empty:mt-0">
-          {busy === 'thinking' ? 'The AI is thinking. You can go on typing in the contract.' : busy ? 'Putting the edits into the contract…' : ''}
+          {busy === 'putting in' ? 'Putting the edits into the contract…' : !busy ? ''
+            : locked ? 'The AI is thinking. The contract is locked until its edits are in. You can still read it, and write your reply.'
+            : 'The AI is still thinking. Its edits will wait here for you.'}
         </div>
+        {busy === 'thinking' && locked && <Button variant="outline" className="mt-2" onClick={letGo}>Stop waiting</Button>}
         {problem && <p role="alert" className="mt-4 flex gap-1.5 font-medium"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{problem}</p>}
         <div ref={end} />
       </div>
@@ -196,7 +216,7 @@ function Asked({ ask: { instruction, files, waiting: thinking, problem, edits, p
       </ul>
       {edits.length > 0 && !putIn && !waiting && (
         <div className="mt-2 grid justify-items-start gap-2">
-          <p className="font-medium">These edits aren’t in the contract yet.</p>
+          <p className="font-medium">These edits aren’t in the contract yet. The AI wrote them for the contract as it was when you asked, so check that they still fit.</p>
           <Button variant="outline" onClick={put}>Put them in</Button>
         </div>
       )}

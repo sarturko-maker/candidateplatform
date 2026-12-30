@@ -5,7 +5,7 @@
 import { DocxEditor, type DocxEditorRef } from '@betteroffice/docx-react';
 import '@betteroffice/docx-react/styles.css';
 import './contract-editor.css';
-import { Minus, Plus, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Lock, Minus, Plus, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { LineMoves } from '@/components/workspace';
@@ -18,7 +18,7 @@ type Props = {
   onReady: (api: ContractEditorApi) => void; // Also called each time another file is loaded.
   onFailure: (e: Error) => void;
   onChange?: () => void; // Each time the candidate changes something.
-  locked?: boolean; // Shows the contract and its changes, and nothing can be typed.
+  locked?: boolean | string; // Shows the contract and its changes, and nothing can be typed. Words say why, above it.
   // An AI's edit has been undone. Null if that was all, or else any words that couldn't go back where it had been.
   onUndone?: (stamp: string) => Promise<string[]> | null;
 };
@@ -68,6 +68,7 @@ export function ContractEditor({ file, author, onReady, onFailure, onChange, loc
     <div className="flex h-full flex-col">
       <div className="flex h-10 shrink-0 items-center justify-end gap-1 border-b bg-background px-3">
         {lost.length > 0 && <p role="alert" className="mr-auto truncate px-2 text-sm font-medium" title={lost.join(', ')}>We couldn’t put back “{lost.join('”, “')}”, so type it again.</p>}
+        {typeof locked === 'string' && <p className="mr-2 flex items-center gap-1.5 px-2 text-sm font-medium"><Lock aria-hidden className="size-4" />{locked}</p>}
         {!locked && <UndoChange key={loads} editor={editor} onUndone={onUndone} onLost={setLost} /> /* Another file brings new commands, so the button starts afresh. */}
         <Button variant="ghost" size="icon" title="Smaller" disabled={!smaller} onClick={() => pick(smaller)}><Minus aria-hidden /><span className="sr-only">Smaller</span></Button>
         <Button variant="ghost" className="w-20 tabular-nums" aria-pressed={large} title={large ? 'Fit the contract to the window' : 'Zoom in'}

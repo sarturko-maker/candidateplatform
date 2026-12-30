@@ -174,11 +174,20 @@ test('each edit by the AI is counted as kept, changed or thrown out, and nobody�
   await opened(page);
   await ask(page, 'Protect the customer');
   await expect(chat(page)).toContainText('The AI is thinking.');
-  // Typed while the AI is thinking.
+  // Nothing can be typed in the contract while the AI is thinking, or taken out of it.
+  await expect(page.getByText('Locked while the AI is thinking')).toBeVisible();
+  await noFaults(page);
+  await expect(button(page, 'Undo this change')).toBeHidden();
   await clickWord(page, 'year', 2);
-  await page.keyboard.type('decade');
+  await page.keyboard.type('century');
+  await page.keyboard.press('Delete');
   answerNow();
   await putIn(page, 'within 30 days');
+  await expect(page.getByText('Locked while the AI is thinking')).toBeHidden();
+  await expect(contract(page)).toContainText('lasts for one year');
+  await expect(contract(page)).not.toContainText('century');
+  await clickWord(page, 'year', 2);
+  await page.keyboard.type('decade');
   await expect(contract(page)).toContainText('decade');
   await expect(contract(page)).toContainText('receiving it');
   await expect(chat(page).getByText('This one didn’t go in')).toHaveCount(2);
@@ -362,7 +371,7 @@ test('a page that is opened again waits for the answer, and an own-key instructi
   await asSystem((db) => db.query(`update app.work_log set detail = '{"route": "house AI"}' where attempt_id = $1 and event = 'route'`, [who.attemptId]));
   await page.goto(address);
   await opened(page);
-  await expect(chat(page)).toContainText('The AI is thinking.');
+  await expect(chat(page)).toContainText('The AI is still thinking.'); // The contract is open: these edits will wait.
   await asSystem((db) => db.query(`update app.work_log set detail = detail || '{"state": "answered", "problem": "", "edits": [{"target_text": "one year", "new_text": "two years"}]}' where id = $1`, [id]));
   await press(page, 'Put them in');
   await expect(contract(page)).toContainText('two', { timeout: 30_000 });
@@ -432,4 +441,36 @@ test('the chat can be made wider, and the contract shrinks to fit beside it', as
   await expect(line).toBeHidden();
   await press(page, 'AI chat');
   await expect.poll(chatWide).toBe(now);
+});
+
+test('someone can stop waiting for the AI, and its edits then wait for them', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1700, height: 768 }); // Room for the reply too.
+  const key = newKey();
+  let answerNow = () => {};
+  const late: Edits = [{ target_text: 'lasts for one year', new_text: 'lasts for two years' }, { target_text: 'within 14 days of its date', new_text: 'within 30 days of receiving it' }];
+  await anthropic(context, key, { ...says(late), wait: new Promise<void>((done) => { answerNow = done; }) });
+  const { who, address } = await sit(page, baseURL, 'running');
+  await withOwnKey(page, who.attemptId);
+  await page.goto(address);
+  await addKey(page, key);
+  await opened(page);
+  await ask(page, 'Protect the customer');
+  await expect(page.getByText('Locked while the AI is thinking')).toBeVisible();
+  await page.getByLabel('Your reply to the sales manager').fill('Written while the AI was thinking');
+  await press(page, 'Stop waiting');
+  await expect(page.getByText('Locked while the AI is thinking')).toBeHidden();
+  await expect(chat(page)).toContainText('Its edits will wait here for you.');
+  await clickWord(page, 'year', 2);
+  await page.keyboard.type('decade');
+  answerNow();
+  await expect(chat(page)).toContainText('These edits aren’t in the contract yet.');
+  await expect(contract(page)).not.toContainText('receiving it');
+  await expect(saving(page)).toHaveText('Saved', slow);
+  await press(page, 'Put them in');
+  await expect(contract(page)).toContainText('receiving it', { timeout: 30_000 });
+  await expect(saving(page)).toHaveText('Saved', slow);
+  // The clause that the candidate had changed is still theirs.
+  expect((await currentParagraphs(await fileOf(who.attemptId))).join()).toContain('lasts for one decade.');
+  expect(await outcomes(who.attemptId)).toEqual([['refused', 'kept']]);
+  expect(await kept(who.attemptId)).toMatchObject({ reply: 'Written while the AI was thinking' });
 });
