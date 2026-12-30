@@ -6,8 +6,9 @@ import { DocxEditor, type DocxEditorRef } from '@betteroffice/docx-react';
 import '@betteroffice/docx-react/styles.css';
 import './contract-editor.css';
 import { Minus, Plus, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { LineMoves } from '@/components/workspace';
 
 export type ContractEditorApi = Pick<DocxEditorRef, 'save' | 'loadDocumentBuffer' | 'readReview' | 'getTotalPages'>;
 
@@ -23,8 +24,10 @@ type Props = {
 };
 
 const sizes = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-// To start with, the page is as large as its room allows, up to 125%. It is 794 pixels wide at 100%.
-const sizeFor = (width: number) => Math.min(1.25, Math.max(0.5, Math.floor(((width - 50) / 794) * 20) / 20));
+// To start with, the page is as large as its room allows, up to 125%. It is 794 pixels wide at 100%,
+// and the space around it and the scroll bar take 71 at any size.
+const roomFor = (width: number) => (width - 72) / 794;
+const sizeFor = (width: number) => Math.min(1.25, Math.max(0.5, Math.floor(roomFor(width) * 20) / 20));
 
 export function ContractEditor({ file, author, onReady, onFailure, onChange, locked, onUndone }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -46,6 +49,15 @@ export function ContractEditor({ file, author, onReady, onFailure, onChange, loc
     return () => watch.disconnect();
   }, []);
   useLayoutEffect(() => { if (size) editor?.setZoom(size); }, [editor, size]);
+  // A size that someone chose stays when the window changes. When they move the line beside
+  // the contract, it stays only if the whole page still fits, or else the page shrinks to fit.
+  const moves = useContext(LineMoves);
+  const [seen, setSeen] = useState(moves);
+  useLayoutEffect(() => {
+    if (moves === seen) return;
+    setSeen(moves);
+    if (picked > roomFor(box.current!.clientWidth)) setLarge(false);
+  }, [moves, seen, picked]);
 
   const smaller = sizes.findLast((s) => s < (size ?? 0));
   const larger = sizes.find((s) => s > (size ?? 9));

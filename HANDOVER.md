@@ -6,9 +6,9 @@
 
 Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
-**His local database needs one new file,** `db/007-working-with-ai.sql`. It only adds, so nothing he has written is lost. The command is in section 6. Ask before `npm run reset`, because it wipes the tests he has written.
+**His local database is up to date,** with `db/007-working-with-ai.sql` in it. Ask before `npm run reset`, because it wipes the tests he has written.
 
-**Two things wait for the owner to set `AI=live`** in his `.env.local`: trying the real AI for writing tests (chunk 4b), and trying it in the chat, with the two redlines side by side that `BUILD-NOTES.md` asks for before he accepts chunk 6. Section 6 says how.
+**The owner set `AI=live` on 30 December 2026** and tried the real AI in the chat. Two instructions worked, in 3 and 23 seconds. Two things are still to do: trying it for writing tests (chunk 4b), and the two redlines side by side that `BUILD-NOTES.md` asks for before he accepts chunk 6. Section 6 says how.
 
 `SPEC.md` and `BUILD-NOTES.md` have the owner's decisions of 28 and 29 December 2026.
 
@@ -68,7 +68,7 @@ From chunk 5:
 - `lib/attempt.ts`: the same for the pages. `myTests`, `attempt`, `contractOf`, `acceptRules`, `chooseRoute`, `begin`, `saveWork` and `saveTwist`. `saveWork` keeps the Word file at `attempt/<id>/contract.docx`, inside the same transaction. Until something changes there is no file, and `contractOf` writes the contract afresh.
 - `lib/redline.ts`: `readContract` accepts only a Word file of a sensible size, and `measure` counts the words added and deleted and lists the clauses that changed. `lib/words.ts` counts words and holds the two limits. It is safe for the browser.
 - `lib/company.ts`: `requests`, `answerRequest`, `extraTimes`, and `waiting` on each role. The role's page and the company's home page use them.
-- `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels the files fold down to icons. The contract stays in place behind the other tabs, or the editor would lose its place. The preview and both parts of a test use it.
+- `components/workspace.tsx`: the layout for the workspace and the preview, with files on the left and the contract as the widest part. Below 1270 pixels, or 1570 with the chat open, the files fold down to icons. The line between the chat and the contract can be moved (`components/ui/resizable.tsx`), and `LineMoves` tells the editor when it was, so that the page shrinks to fit. The contract stays in place behind the other tabs, or the editor would lose its place. The preview and both parts of a test use it.
 - `components/lazy-contract-editor.tsx`: the editor, loaded only in a browser, and `openContract(address)`, which also reads the time left from the header `x-time-left`.
 - `components/contract-editor.tsx` now takes `onChange` and `locked`, and keeps its size fitting when the window changes. Its API has `readReview()`, which gives tracked changes and comments in one read. The bar above the contract is in the same file: "Undo this change", which runs the editor's own command `reviewReject` where the cursor is, and the size. `commentsSidebarOpen={false}` keeps the cards away, and `contract-editor.css` hides "Add comment". Saving still takes a list of comments, which is always empty now.
 - `components/ui/alert-dialog.tsx`: from shadcn/ui, for the "Hand in" question.
@@ -172,11 +172,13 @@ From earlier chunks:
 - The editor starts a new engine for every file it loads. Swapping in the AI's version took about 0.7 seconds in Chrome with a warm cache, and about a second in the tests. `onReady` fires after each swap, and `loadDocumentBuffer` finishes just after it.
 - The engine is 25 MB before compression. The laptop's server took 1.3 seconds to compress it every time, so `next.config.ts` turns that off. Vercel does its own.
 - Any new code that builds a file path from a variable needs the `turbopackIgnore` note, as in `lib/files.ts`. Without it the build packs the whole project folder, private notes included, into the server's files.
+- The cursor is gone once the AI's edits are in, because the editor has opened another file and can't be told where to put it. Someone who keeps typing has to click in the contract again. Whatever they typed before that moment is kept, and an edit by the AI to words that they have changed is left out, with a message in the chat.
+- The line beside the chat is made invisible while the chat is folded away, and not taken off the page, or it loses the numbers that a screen reader needs.
 - Never ask the editor for the contract while it opens another file. It shuts down, and the candidate sees "The editor stopped working". `swapping` in `sitting.tsx` stops the saves from doing that. It showed up only in WebKit on GitHub, but it could happen in any slow browser.
 - The editor's `applyEdits` refuses to insert text beside a word that is struck out (`tracked-revision-conflict`). That is why our server puts words back.
 - Adeu marks only the words that differ, so one edit by the AI can be several changes. They share a time in whole seconds. What is typed has a time ending in `.001Z`. Never round one into the other.
 - Loading another file into the editor brings a new set of commands. Anything that listens to `editor.commands` has to start again, as `UndoChange` does.
-- At 75% and 110% some letters look smeared, on screens of ordinary sharpness. On sharper ones they don't. It is inside the editor, and was there before chunk 6. With the chat open, 110% is the size that fits a window 1,280 pixels wide.
+- At 75% and 110% some letters look smeared, on screens of ordinary sharpness. On sharper ones they don't. It is inside the editor, and was there before chunk 6. Any size in steps of 5% can come up now, because the page fits the room beside the chat.
 - The words that the browser tests look for can wrap differently from what is drawn, so a click can land a line too low. Pick a word early in its line.
 - The two kinds of test share one database, and the laptop's account can't make another, so they take turns. While working, run only the files that a change touches.
 - In the browser tests, look for words inside `.canvas-page-mirror`. That text is a few pixels to the left of what is drawn, more so at larger sizes, so aim at the middle of a word (`clickWord`) and near its top. People see no such gap: the cursor was measured against the drawn letters from 100% to 200%.

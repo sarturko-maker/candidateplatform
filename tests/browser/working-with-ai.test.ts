@@ -377,3 +377,59 @@ test('a page that is opened again waits for the answer, and an own-key instructi
   await page.close();
   expect(await instructions(who.attemptId)).toMatchObject([{ way: 'house AI' }, { way: 'own key', instruction: 'My own instruction', state: 'waiting' }]);
 });
+
+test('the chat can be made wider, and the contract shrinks to fit beside it', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1700, height: 768 });
+  const { address } = await sit(page, baseURL, 'running');
+  await page.goto(address);
+  await opened(page);
+  const size = page.getByRole('button', { name: /^Zoom/ });
+  const line = page.getByRole('separator', { name: 'Width of the AI chat' });
+  const chatWide = async () => Math.round((await page.locator('#chat').boundingBox())!.width);
+  const cutOff = () => page.locator('.docx-editor__scroll-container').evaluate((e) => e.scrollWidth - e.clientWidth);
+  const drag = async (by: number) => {
+    const { x, y, height } = (await line.boundingBox())!;
+    await page.mouse.move(x, y + height / 4);
+    await page.mouse.down();
+    await page.mouse.move(x + by, y + height / 4, { steps: 10 });
+    await page.mouse.up();
+  };
+  await expect(line).toBeHidden(); // By hand, there is no chat to begin with.
+  await press(page, 'AI chat');
+  await expect.poll(chatWide).toBe(300);
+  await page.getByRole('button', { name: 'Files and writing' }).click(); // Folds the files away.
+  await expect(size).toHaveText('Zoom 125%');
+
+  await drag(400);
+  await expect.poll(chatWide).toBeGreaterThan(690);
+  await expect(size).toHaveText('Zoom 110%');
+  await expect.poll(cutOff).toBeLessThanOrEqual(1);
+  // It never takes more than half, and never takes the contract's place.
+  await drag(900);
+  await expect.poll(chatWide).toBeLessThanOrEqual(828);
+  await expect.poll(cutOff).toBeLessThanOrEqual(1);
+  await noFaults(page);
+
+  // A size that someone chose stays, unless the page would no longer fit beside the chat.
+  await drag(-400);
+  await press(page, 'Larger');
+  await press(page, 'Larger');
+  await expect(size).toHaveText(/Zoom 1[57]5?0?%/);
+  await drag(300);
+  await expect.poll(cutOff).toBeLessThanOrEqual(1);
+  for (let i = 0; i < 2; i++) await press(page, 'Smaller');
+  const small = await size.textContent();
+  await drag(-300);
+  await expect(size).toHaveText(small!);
+
+  // By keyboard, and it opens again as it was.
+  const before = await chatWide();
+  await line.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(chatWide).toBeGreaterThan(before);
+  const now = await chatWide();
+  await press(page, 'AI chat');
+  await expect(line).toBeHidden();
+  await press(page, 'AI chat');
+  await expect.poll(chatWide).toBe(now);
+});
