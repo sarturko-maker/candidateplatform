@@ -84,7 +84,7 @@ export async function suggest(fixed: { model: string; standing: string }, materi
         { role: 'user', content: question(material) },
       ],
       response_format: { type: 'json_schema', json_schema: { name: 'edits', schema: editsShape } },
-      max_tokens: 8_000,
+      max_tokens: 16_000, // A long answer is mostly thinking. The time limit stops one that goes on too long.
     }), limits.chat);
     const edits = readEdits(words);
     if (!edits) throw unusable('chat', 'its answer was in the wrong shape');

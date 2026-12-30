@@ -2,9 +2,11 @@
 
 ## 1. Where we are
 
-**Chunk 6, "Working with AI", is built,** on the branch `chunk-6-working-with-ai`, and its checks pass on GitHub. DeepSeek and Kimi have been compared, and the owner has the redlines to read. If he says "go", he accepts chunk 6: make sure that GitHub's checks have passed on the last commit, merge the pull request and start chunk 6b, "Candidates' own keys".
+**Chunk 6b, "Candidates' own keys", is built,** and the owner said "go" on 30 December 2026. No model had been tried with a real key through `scripts/try-models.ts` by then, so every one except Kimi K3.2 Flash on Fireworks is off the list, and Anthropic, OpenAI and OpenRouter with them. Kimi had edited a contract through the site's code that day. The code and the tests for all four companies are still there. **To bring a model back,** the owner tries it with a real key, and it moves from `untried` to `models` in `lib/own-ai.ts`.
 
-Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
+Next is chunk 7, "The result".
+
+Chunks 1 to 6 are merged into `main`, and the owner has accepted them.
 
 **His local database is up to date,** with `db/007-working-with-ai.sql` in it. Ask before `npm run reset`, because it wipes the tests he has written.
 
@@ -14,7 +16,9 @@ Chunks 1 to 5 are merged into `main`, and the owner has accepted them.
 
 ## 2. What works
 
-New in chunk 6, once the database matches the code (section 1): choose "With our AI" or "With your own AI key" for a test. The chat is between the files and the contract. Ask for a change, and it goes into the contract as tracked changes. With `AI=prepared` the answers are always three edits to the ends of clauses, and the chat says so. Someone who works by hand can open the chat with the button at the foot of the left strip.
+New in chunk 6b: with "With your own AI key", the brief and the chat ask which company the key is from. Only companies with a model that has been tried are offered, and the rules page and the brief list them. For now that is Fireworks, with Kimi K3.2 Flash. `node scripts/try-models.ts` tries a company's models on a made-up contract. It asks for the key, never shows or keeps it, and costs the key's owner a little.
+
+New in chunk 6: choose "With our AI" or "With your own AI key" for a test. The chat is between the files and the contract. Ask for a change, and it goes into the contract as tracked changes. With `AI=prepared` the answers are always three edits to the ends of clauses, and the chat says so. Someone who works by hand can open the chat with the button at the foot of the left strip.
 
 To sit a test: sign in as kit@candidate.example, who has two tests to sit, or as priya@larkfield.example, whose role has a request for more time from Rowan. The rest works as before.
 
@@ -43,7 +47,14 @@ To sit a test: sign in as kit@candidate.example, who has two tests to sit, or as
 
 ## 3. How it fits together
 
-New in chunk 6:
+New in chunk 6b:
+
+- `lib/own-ai.ts`: the four companies, the address of each, how its keys start and its models. The pages, `next.config.ts` and `startOwn` in `lib/attempt.ts` all read it, so a model or a company is added in one place. It is public.
+- `app/candidate/[id]/own-key.ts`: `held` is the key together with its company, so one can't be sent to another. `ways` says how to talk to each company: what to send, how to read the answer, and what is free to ask. `takeKey` fixes the key and the model at the moment when the candidate asks, so that the record names the model that answered. `why` puts every error into our own words. It compares the company's own codes with ours and never shows them.
+- `tests/unit/own-key.test.ts` has every way that each company can say no, and is quick. `tests/browser/working-with-ai.test.ts` sits a test with a key from each company and looks for the key everywhere afterwards. Both use `tests/own-keys.ts`.
+- `scripts/try-models.ts` runs the same code in a terminal.
+
+From chunk 6:
 
 - `lib/ai-chat.ts`: what an AI is told in the chat, the shape of its answer and how it is read. Our server and the candidate's browser both use it, so everything in it is public.
 - `suggest` and `houseAi` in `lib/ai.ts`: our AI. `AiProblem` has the reason alone in `why`.
@@ -54,9 +65,9 @@ New in chunk 6:
 - If the answer to a save that put edits in is lost, the page's later saves name that instruction in `without`. Its edits then count as never having gone in. That works only while they are `fresh`, which means that no later save has come with them. Otherwise a forged request could take "thrown out" off the record.
 - The order of events: the page saves, the AI answers, and the next save carries `ask`, the id of the answer. `saveWork` puts its edits into the contract in that save, and the page opens the result. If the answer to that save is lost, sending it again is safe, because the edits go into whatever contract the page sends.
 - `app/candidate/[id]/ask/route.ts`: asks our AI, or records an instruction to a candidate's own AI and then its answer. A `GET` lists them all, for a page that lost the connection while it waited.
-- `own-key.ts` holds a candidate's key in one variable and is the only file that talks to Anthropic. `key-box.tsx` is where it is typed, on the brief and in the chat. `chat.tsx` is the panel.
+- `own-key.ts` holds a candidate's key in one variable and is the only file that sends it anywhere. `key-box.tsx` is where it is typed, on the brief and in the chat. `chat.tsx` is the panel.
 - `save` in `use-test-clock.ts` makes one save now, in turn with the others.
-- `next.config.ts` sends the rule on where pages may connect. **A new outside service has to be added there** if the browser talks to it.
+- `next.config.ts` sends the rule on where pages may connect. It takes the AI companies from `lib/own-ai.ts`. **Any other outside service has to be added there** if the browser talks to it.
 - `tests/browser/sit.ts` has what the browser tests of sitting a test share.
 
 From chunk 5:
@@ -132,6 +143,9 @@ From earlier chunks:
 
 ## 4. Watch out for
 
+- Fireworks refuses a web page that sends a header it doesn't expect, and the browser then says only that there is no connection. So Anthropic's two headers go to Anthropic alone.
+- OpenRouter can put an error inside an answer with status 200. `askWith` in `own-key.ts` looks for one.
+- The browser tests already use all of the laptop's processor and leave about 2 GB of memory free. Running more than five at once would make them less reliable.
 - Merge with `gh pr merge <number> --merge --author-email "$(git config user.email)"`. If GitHub answers "Invalid email address", check that "Keep my email addresses private" is still on at https://github.com/settings/emails. Only the owner can change it. Don't merge without that option.
 - In development, Next.js writes whatever is sent to a form action in the terminal. `next.config.ts` switches that off, because a document could be in it. Leave it off.
 - An error from a JSON, PDF or Word reader can quote what it was reading. Never log one or show it.
@@ -197,9 +211,9 @@ From earlier chunks:
 - No emails about extra time (chunk 8).
 - The admin can't reopen an attempt.
 - Chunk 8 has to delete the files under `attempt/<id>/` along with the rest.
-- `npm run check:live` doesn't cover the chat. The owner has tried the real AI there by hand. One of its answers used 4,393 tokens for two small edits, and an answer is cut short at 8,000, so watch for that.
+- `npm run check:live` doesn't cover the chat. The owner has tried the real AI there by hand. One of its answers used 4,393 tokens for two small edits. An answer can be 16,000 tokens since chunk 6b, but at the speed measured on 30 December 2026 the 60 seconds run out at about 12,000.
 - The admin can't change the model that a test was first sat with. If Fireworks withdraws it, that needs a tool or a line of SQL.
-- The rule in `next.config.ts` lets every page connect to Anthropic, not only the test. Chunk 9a should look at a stricter rule for scripts too, because it now allows the small ones inside pages.
+- The rule in `next.config.ts` lets every page connect to the four AI companies, not only the test. Chunk 9a should look at a stricter rule for scripts too, because it now allows the small ones inside pages.
 - The privacy policy has to be linked on the rules page before the first real candidate.
 - The trial's numbers are counted and shown, and nothing refuses an invitation yet. Chunk 8 must, in the database.
 - The result has to say when AI hasn't been tried on a company's own test (chunk 7). `kind` and `copied_from` tell which tests those are.
@@ -245,7 +259,14 @@ On the same day he decided that nobody marks on the site. AI explains how a cand
 
 It ends with `GRANT`. Run a second time, it stops with an error and changes nothing.
 
-**Then chunk 6b, candidates' own keys.** `BUILD-NOTES.md` has its row, agreed with the owner on 30 December 2026. On that day Anthropic, OpenAI, OpenRouter and Fireworks all said that a web page may call them with a key. Nobody has made a real call from the page to any of them. The real AI that was tried is the house AI, which our server calls. `own-key.ts` and the rule in `next.config.ts` allow only Anthropic today. OpenRouter passes requests on to many other companies, so its list of models matters most.
+**First, finish chunk 6b with the owner.**
+
+1. He runs `node scripts/try-models.ts` once for each company that he has a key for. It prints "passed" or "FAILED" for each model, and the clauses as they would then read. He is a lawyer, so ask what he thinks of the wording too.
+2. Take the models that failed off `lib/own-ai.ts`. The tests read the list, so they need no change unless a company goes altogether.
+3. He makes one edit in a real test with a key from each company. That is the only proof that a real browser can do it. On 30 December 2026 all four said that a web page may call them, but nobody has made a real call from the page yet.
+4. He agrees the list and the words on the rules page and the brief.
+
+On that day he had keys for OpenRouter and Fireworks, expected credit from Anthropic, and still had to sort out OpenAI. If one stays without a key, ask whether to leave that company out for now. Mistral Large 4 is on the list for OpenRouter, so he can compare it without a key from Mistral.
 
 **After that, chunk 7, "The result".** Read "The AI's account" in `BUILD-NOTES.md`, and "The result" in `SPEC.md`. Tell the owner what one account by the AI costs before building it.
 
@@ -255,8 +276,8 @@ It ends with `GRANT`. Run a second time, it stops with an error and changes noth
 
 - Both did the work. No answer failed, and the site could place every edit. Both fixed the same clauses each time and left the rest alone.
 - DeepSeek took 1 to 29 seconds and its wording varied more. Kimi K3.2 Flash took 1 to 9 seconds. Once it struck out words that a clause needed. An instruction costs about 0.2 US cents with DeepSeek and 0.1 with Kimi.
-- DeepSeek thinks at length before it answers, although `BUILD-NOTES.md` says that asking for a fixed shape switches that off. It used up to 6,188 tokens for edits that came to about 350. `suggest` allows 8,000, so a longer contract could be cut short. The candidate would then see that the AI didn't answer, and wouldn't lose an instruction. Raise it with the owner, who has to agree any change to `BUILD-NOTES.md`.
-- **Mistral Large 4 hasn't been compared.** It isn't on Fireworks, so it needs the owner's own Mistral key. Add it to `run.ts`, which only allows Fireworks' addresses today.
+- DeepSeek thinks at length before it answers, although `BUILD-NOTES.md` says that asking for a fixed shape switches that off. It used up to 6,188 tokens for edits that came to about 350. `suggest` allowed 8,000 then and allows 16,000 now, which the owner agreed to. `BUILD-NOTES.md` still says the other thing about thinking, and only he can agree to change it.
+- **Mistral Large 4 hasn't been compared.** It isn't on Fireworks. `scripts/try-models.ts` tries it with an OpenRouter key.
 - Kimi K3.2 Flash has no US-only version, so the comparison used `https://api.fireworks.ai/inference/v1/chat/completions`. It can't become the house AI unless Fireworks offers it in the US or the owner changes that rule. Kimi K3.1 Pro does have a US version, `accounts/fireworks/routers/kimi-k3p1-pro-us`.
 - To run it again, put `node --env-file=.env.local` in front of the script. It never prints the key.
 
